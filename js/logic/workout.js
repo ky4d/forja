@@ -16,7 +16,8 @@ export function buildSteps(session, mod = null) {
   const rest = (secs, block) => { if (secs > 0) steps.push({ kind: 'rest', secs, block }); };
   session.blocks.forEach(b => {
     if (b.circuit) {
-      const c = CIRC[b.circuit];
+      const c = b.def || CIRC[b.circuit];
+      if (!c) return;
       const rounds = sets(c.rounds, mod), w = scale(c.work, mod);
       for (let r = 1; r <= rounds; r++) {
         c.items.forEach((id, i) => {
@@ -48,12 +49,12 @@ export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
 
 export function exercisesOf(session) {
   const ids = [];
-  session.blocks.forEach(b => (b.circuit ? CIRC[b.circuit].items : b.items.map(i => i.ex)).forEach(id => ids.includes(id) || ids.push(id)));
+  session.blocks.forEach(b => (b.circuit ? (b.def || CIRC[b.circuit])?.items ?? [] : b.items.map(i => i.ex)).forEach(id => ids.includes(id) || ids.push(id)));
   return ids;
 }
 
 // Sesiones "sintéticas" para entrenar un circuito o un ejercicio suelto
-export const circuitSession = c => ({ id: 'circuito:' + c.id, name: c.name, focus: 'Circuito', blocks: [{ name: 'Circuito', circuit: c.id }] });
+export const circuitSession = c => ({ id: 'circuito:' + c.id, name: c.name, focus: 'Circuito', blocks: [{ name: 'Circuito', circuit: c.id, def: c }] });
 export const exerciseSession = ex => ({ id: 'ejercicio:' + ex.id, name: ex.name, focus: 'Práctica', blocks: [{ name: 'Práctica', items: [{ ex: ex.id, ...ex.def }] }] });
 
 // ¿Qué toca un día concreto? Programa mensual activo > plan semanal activo

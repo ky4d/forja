@@ -1,9 +1,10 @@
 // Sesiones diarias y circuitos.
-import { SESSIONS, CIRCUITS, CIRC } from '../data/routines.js';
+import { SESSIONS, CIRCUITS, CIRC, SESS } from '../data/routines.js';
 import { EX } from '../data/exercises.js';
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs, circuitSession, exercisesOf } from '../logic/workout.js';
 import { startWorkout } from './player.js';
+import { editSession, editCircuit } from './builder.js';
 import { bindOpen, mountCanvases, prescription, levelDots } from './ui.js';
 import { esc, fmtMin } from '../util.js';
 
@@ -12,6 +13,7 @@ const exLink = id => `<button class="link" data-open="${id}">${esc(EX[id].name)}
 function blockHTML(b) {
   if (b.circuit) {
     const c = CIRC[b.circuit];
+    if (!c) return `<div class="blk"><h4>${esc(b.name)}</h4><p class="muted">Este circuito ya no existe.</p></div>`;
     return `<div class="blk"><h4>${esc(b.name)} · ${esc(c.name)}</h4><p class="muted">${c.rounds} vueltas · ${c.work} s trabajo / ${c.rest} s pausa</p>
       <ul class="items">${c.items.map(id => `<li>${exLink(id)}<span>${c.work} s</span></li>`).join('')}</ul></div>`;
   }
@@ -32,11 +34,14 @@ export function renderSessions(app) {
         <p class="muted">${levelDots(s.level)} ${LEVELS[s.level]} · ${fmtMin(secs)}</p>
         <p>${esc(s.desc)}</p>
         ${s.blocks.map(blockHTML).join('')}
-        <button class="btn primary wide" data-start="${s.id}">Empezar sesión</button>
+        <div class="pacts"><button class="btn primary" data-start="${s.id}">Empezar sesión</button>
+          ${s.custom ? `<button class="btn" data-edit="${s.id}">Editar</button>` : ''}<button class="btn" data-copy="${s.id}">${s.custom ? 'Duplicar' : 'Copiar y editar'}</button></div>
       </article>`;
     }).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.start)));
+  app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editSession(SESS[b.dataset.edit]));
+  app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => editSession(SESS[b.dataset.copy], true));
   bindOpen(app);
   mountCanvases(app, { autoplay: false });
 }
@@ -56,11 +61,14 @@ export function renderCircuits(app) {
         <p>${esc(c.desc)}</p>
         <div class="tl" aria-label="Una vuelta dura ${Math.round(roundLen / 60 * 10) / 10} minutos">${bar}</div>
         <ol class="citems">${c.items.map(id => `<li><canvas data-ex="${id}" aria-hidden="true"></canvas>${exLink(id)}</li>`).join('')}</ol>
-        <button class="btn primary wide" data-start="${c.id}">Empezar circuito</button>
+        <div class="pacts"><button class="btn primary" data-start="${c.id}">Empezar circuito</button>
+          ${c.custom ? `<button class="btn" data-edit="${c.id}">Editar</button>` : ''}<button class="btn" data-copy="${c.id}">${c.custom ? 'Duplicar' : 'Copiar y editar'}</button></div>
       </article>`;
     }).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRC[b.dataset.start])));
+  app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editCircuit(CIRC[b.dataset.edit]));
+  app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => editCircuit(CIRC[b.dataset.copy], true));
   bindOpen(app);
   mountCanvases(app, { autoplay: false });
 }

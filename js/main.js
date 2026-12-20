@@ -5,10 +5,12 @@ import { render as library } from './views/library.js';
 import { renderSessions, renderCircuits } from './views/routines.js';
 import { renderWeekly, renderMonthly } from './views/plans.js';
 import { render as player, snapshot, restore, activeWorkout } from './views/player.js';
+import { render as builder, snapshot as draftSnap, restore as draftRestore } from './views/builder.js';
+import { syncCustom } from './logic/custom.js';
 
 const ROUTES = {
   inicio: home, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, entrenar: player,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, entrenar: player,
 };
 
 const app = document.getElementById('app');
@@ -20,6 +22,7 @@ function go() {
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + name));
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
   app.innerHTML = '';
+  app.onclick = app.oninput = null;
   cleanup = ROUTES[name](app) || null;
   scrollTo(0, 0);
 }
@@ -29,8 +32,10 @@ addEventListener('hashchange', go);
 
 function start(data) {
   if (data?.workout) restore(data.workout);
+  if (data?.draft) draftRestore(data.draft);
   go();
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ workout: snapshot() }));
+syncCustom();
+hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

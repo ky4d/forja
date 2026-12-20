@@ -30,6 +30,8 @@ export function exerciseCard(ex) {
 
 // Abre la ficha al pulsar cualquier [data-open] dentro de root
 export function bindOpen(root) {
+  if (root.__open) return;
+  root.__open = true;
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-open]');
     if (b && root.contains(b)) { e.preventDefault(); openExercise(EX[b.dataset.open]); }

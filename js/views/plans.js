@@ -3,11 +3,14 @@ import { WEEKLY, MONTHLY, SESS, WEEK, MONTH } from '../data/routines.js';
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs } from '../logic/workout.js';
 import { store } from '../logic/store.js';
+import { setMyWeekDay } from '../logic/custom.js';
+import { SESSIONS } from '../data/routines.js';
 import { startWorkout } from './player.js';
 import { levelDots } from './ui.js';
 import { esc, $, $$, fmtMin, DAYS, DAYS_SHORT, today, addDays, mondayOf, iso, parseISO } from '../util.js';
 
 let selWeek = null, selMonth = null;
+export const showWeek = id => { selWeek = id; };
 
 const dayCell = (sid, i, mod, extra = '') => {
   const s = sid && SESS[sid];
@@ -31,11 +34,16 @@ export function renderWeekly(app) {
         <div class="kpis small"><div><b>${sessions}</b><span>sesiones</span></div><div><b>${fmtMin(mins)}</b><span>por semana</span></div><div><b>${levelDots(p.level)}</b><span>${LEVELS[p.level]}</span></div></div></div>
       ${p.id === st.weekly && !st.monthly ? '<span class="badge">Plan activo</span>' : `<button class="btn primary" id="use">Usar este plan</button>`}
     </div>
-    <div class="week">${p.days.map((sid, i) => dayCell(sid, i, null)).join('')}</div>
+    ${p.custom ? `<p class="muted">Elige la sesión de cada día. Las que crees en «Crear» también aparecen aquí.</p>
+    <div class="week edit">${p.days.map((sid, i) => `<label class="day${sid ? '' : ' rest'}"><span class="dname">${DAYS[i]}</span>
+      <select data-wd="${i}" aria-label="Sesión del ${DAYS[i]}"><option value="">Descanso</option>${SESSIONS.map(s => `<option value="${s.id}" ${s.id === sid ? 'selected' : ''}>${esc(s.name)}${s.custom ? ' (mía)' : ''}</option>`).join('')}</select>
+      <span class="muted">${sid ? fmtMin(totalSecs(buildSteps(SESS[sid]))) : 'Recupera'}</span></label>`).join('')}</div>`
+      : `<div class="week">${p.days.map((sid, i) => dayCell(sid, i, null)).join('')}</div>`}
   </section>`;
   $$('[data-w]', app).forEach(b => b.onclick = () => { selWeek = b.dataset.w; renderWeekly(app); });
   $('#use', app)?.addEventListener('click', () => { store.set({ weekly: p.id, monthly: null, monthlyStart: null }); renderWeekly(app); });
   $$('[data-sid]', app).forEach(b => b.onclick = () => startWorkout(SESS[b.dataset.sid]));
+  $$('[data-wd]', app).forEach(s => s.onchange = () => { setMyWeekDay(+s.dataset.wd, s.value); renderWeekly(app); });
 }
 
 export function renderMonthly(app) {
