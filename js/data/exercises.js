@@ -12,6 +12,7 @@ const stand = (x = {}) => ({ anchor: A0, torso: 0, arms: [4, 4], legs: [0, 0], .
 const MAT = { type: 'mat', x0: -.95, x1: 1.05 };
 
 import { MORE } from './exercises-more.js';
+import { BODY } from './exercises-body.js';
 
 const BASE = [
   {
@@ -336,6 +337,6 @@ const BASE = [
   },
 ];
 
-export const EXERCISES = [...BASE, ...MORE];
+export const EXERCISES = [...BASE, ...MORE, ...BODY];
 
 export const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));

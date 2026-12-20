@@ -5,7 +5,7 @@ import { EXERCISES } from './js/data/exercises.js';
 import { compile, sample, drawScene } from './js/anim/skeleton.js';
 const pal={fig:'#16181d',far:'#b4b8c2',hl:'#d4362b',hlFar:'#eea29c',plate:'#2b2e36',hub:'#fff',floor:'#ccc',prop:'#9aa0ad',mat:'#ddd',shadow:'rgba(0,0,0,.08)'};
 const g=document.getElementById('g');
-const only=location.search.includes('new')?EXERCISES.slice(21):EXERCISES;
+const only=location.search.includes('body')?EXERCISES.slice(38):location.search.includes('new')?EXERCISES.slice(21):EXERCISES;
 for(const ex of only){ const clip=compile(ex.anim);
   const n=clip.frames.length;
   for(let i=0;i<Math.max(n,2);i++){ const f=clip.frames[i%n]; const t=f.t0+f.hold*0.5;

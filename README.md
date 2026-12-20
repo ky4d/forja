@@ -8,7 +8,7 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/anim/skeleton.js`: motor de animación. Esqueleto 2D en vista lateral, poses por ángulos, IK de dos segmentos, anclajes (pie o mano fijos), interpolación y dibujo en canvas.
 - `js/anim/view.js`: `AnimationView`, un único bucle de animación para todos los canvas, con contador de repeticiones y etiquetas de fase.
 - `js/data/catalog.js`: tipos de ejercicio, músculos, material y niveles.
-- `js/data/exercises.js` y `js/data/exercises-more.js`: 38 ejercicios con su ficha técnica y sus fotogramas clave.
+- `js/data/exercises.js`, `js/data/exercises-more.js` y `js/data/exercises-body.js` (peso corporal): 50 ejercicios con su ficha técnica y sus fotogramas clave.
 - `js/data/routines.js`: circuitos, sesiones diarias, planes semanales y programas mensuales con progresión.
 - `js/logic/workout.js`: pasa una sesión a pasos de trabajo y descanso, estima la duración y dice qué toca cada día.
 - `js/logic/planner.js`: planificador por objetivos. Con objetivo, plazo, nivel, días y material genera cada sesión (eligiendo ejercicios por patrón de movimiento), los días de descanso, las fases de 4 semanas (carga, progresión, descarga) y avisos de ritmo realista. El plan no se guarda: se regenera igual a partir de los parámetros.

@@ -33,18 +33,18 @@ export const EQUIP_SETS = {
 // Patrones de movimiento: ejercicios candidatos por orden de preferencia
 const SLOTS = {
   squat: ['sentadilla-barra', 'sentadilla-goblet', 'sentadilla-bulgara', 'sentadilla'],
-  hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'puente-gluteos'],
-  glute: ['hip-thrust', 'puente-gluteos'],
+  hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'puente-una-pierna', 'puente-gluteos'],
+  glute: ['hip-thrust', 'puente-una-pierna', 'patada-gluteo', 'puente-gluteos'],
   lunge: ['sentadilla-bulgara', 'zancada'],
-  hpush: ['press-banca', 'press-banca-mancuernas', 'flexiones'],
-  hpull: ['remo-barra', 'remo-mancuerna', 'superman'],
-  vpull: ['dominadas', 'remo-mancuerna', 'superman'],
-  vpush: ['press-militar', 'flexiones'],
-  tri: ['extension-triceps', 'fondos-banco', 'flexiones'],
-  bi: ['curl-biceps', 'remo-mancuerna', 'superman'],
+  hpush: ['press-banca', 'press-banca-mancuernas', 'flexiones', 'flexiones-rodillas'],
+  hpull: ['remo-barra', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
+  vpull: ['dominadas', 'remo-invertido', 'remo-mancuerna', 'elevaciones-y', 'superman'],
+  vpush: ['press-militar', 'flexiones-pica', 'flexiones', 'flexiones-rodillas'],
+  tri: ['extension-triceps', 'fondos-banco', 'flexiones-diamante', 'fondos-suelo', 'flexiones-rodillas'],
+  bi: ['curl-biceps', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
   calves: ['elevacion-talones'],
-  core: ['plancha', 'dead-bug', 'crunch', 'bird-dog', 'elevacion-piernas', 'mountain-climbers', 'superman'],
-  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing'],
+  core: ['plancha', 'dead-bug', 'crunch', 'hollow', 'bird-dog', 'toques-hombro', 'elevacion-piernas', 'mountain-climbers', 'superman'],
+  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing'],
 };
 
 // Prescripción por objetivo y papel del ejercicio en la sesión
