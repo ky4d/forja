@@ -3,12 +3,12 @@
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs } from '../logic/workout.js';
 import { store } from '../logic/store.js';
-import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
+import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
 import { startWorkout } from './player.js';
 import { blockHTML } from './routines.js';
 import { bindOpen } from './ui.js';
 import { navigate } from '../nav.js';
-import { latest } from '../logic/profile.js';
+import { latest, saveMeasures, age as ageOf } from '../logic/profile.js';
 import { esc, $, $$, fmtMin, iso, parseISO, today, addDays, mondayOf, dayIndex, DAYS, DAYS_SHORT } from '../util.js';
 
 let editing = false;   // mostrando el asistente aunque haya plan
@@ -21,12 +21,13 @@ const GOAL_NAME = id => GOALS.find(x => x.id === id).name.toLowerCase();
 const startOf = which => which === 'lunes' ? addDays(mondayOf(today()), 7) : which === 'keep' ? parseISO(store.get().goal.start) : today();
 
 function draft() {
-  const g = store.get().goal;
-  if (g) return { ...g, goals: goalsOf(g), startWhen: 'keep', currentKg: lastKg() || g.currentKg || '' };
-  return { goals: [], weeks: 12, level: 0, days: null, equip: 'gimnasio', startWhen: dayIndex(today()) >= 4 ? 'lunes' : 'hoy', currentKg: lastKg(), targetKg: '' };
+  const g = store.get().goal, pf = store.get().profile || {};
+  const me = { sex: pf.sex || '', birth: pf.birth || '', height: pf.height || '' };
+  if (g) return { ...g, ...me, goals: goalsOf(g), startWhen: 'keep', currentKg: lastKg() || g.currentKg || '' };
+  return { ...me, goals: [], weeks: 12, level: 0, days: null, equip: 'gimnasio', startWhen: dayIndex(today()) >= 4 ? 'lunes' : 'hoy', currentKg: lastKg(), targetKg: '' };
 }
 const wantsKg = goals => goals.includes('grasa') || goals.includes('musculo');
-const paramsOf = d => ({ goal: goalsOf(d)[0], goals: goalsOf(d), weeks: d.weeks, level: d.level, days: d.days, equip: d.equip, start: iso(startOf(d.startWhen)),
+const paramsOf = d => ({ goal: goalsOf(d)[0], goals: goalsOf(d), sex: d.sex || '', age: ageOf({ birth: d.birth }) || '', height: +d.height || '', bodyKg: +d.currentKg || '', weeks: d.weeks, level: d.level, days: d.days, equip: d.equip, start: iso(startOf(d.startWhen)),
   ...(wantsKg(d.goals) && +d.currentKg > 0 && +d.targetKg > 0 ? { currentKg: +d.currentKg, targetKg: +d.targetKg } : {}) });
 
 const weekMins = (p, w) => weekPlan(p, w).reduce((t, s) => t + (s && !s.optional ? totalSecs(buildSteps(s, weekPhase(p, w))) : 0), 0);
@@ -53,14 +54,20 @@ function wizard(app) {
     <h2 class="step"><span>2</span>¿En cuánto tiempo?</h2>
     <div class="seg weeks" role="radiogroup" aria-label="Plazo">${WEEK_OPTIONS.map(w => `<button role="radio" aria-checked="${w === W.weeks}" class="${w === W.weeks ? 'on' : ''}" data-weeks="${w}"><b>${w}</b> semanas</button>`).join('')}</div>
     <p class="muted" id="weekshint"></p>
-    <h2 class="step"><span>3</span>Ajustes <small>tienen valores automáticos; cámbialos si quieres</small></h2>
+    <h2 class="step"><span>3</span>Sobre ti <small>adaptan el plan y calculan tus calorías; se guardan en «Mi perfil»</small></h2>
+    <div class="gset aboutyou">
+      <div><span class="lbl">Sexo</span><div class="seg" data-k="sex">${[['mujer', 'Mujer'], ['hombre', 'Hombre'], ['', 'Prefiero no decirlo']].map(([v, n]) => `<button class="${(W.sex || '') === v ? 'on' : ''}" data-v="${v}">${n}</button>`).join('')}</div></div>
+      <label class="fl"><span>Fecha de nacimiento</span><input type="date" data-f="birth" value="${esc(W.birth)}" max="${iso(today())}"></label>
+      <label class="fl"><span>Altura (cm)</span><input type="number" inputmode="numeric" min="100" max="250" step="1" data-f="height" value="${esc(W.height)}" placeholder="170"></label>
+      <label class="fl"><span>Peso actual (kg)</span><input type="number" inputmode="decimal" step="0.1" min="30" max="300" data-kg="currentKg" value="${esc(W.currentKg)}" placeholder="70"></label>
+    </div>
+    <h2 class="step"><span>4</span>Ajustes <small>tienen valores automáticos; cámbialos si quieres</small></h2>
     <div class="gset">
       <div><span class="lbl">Tu nivel</span><div class="seg" data-k="level">${LEVELS.map((l, i) => `<button class="${i === W.level ? 'on' : ''}" data-v="${i}">${esc(l)}</button>`).join('')}</div></div>
       <div><span class="lbl">Días por semana</span><div class="seg" data-k="days"><button class="${W.days == null ? 'on' : ''}" data-v="">Auto</button>${[2, 3, 4, 5, 6].map(n => `<button class="${n === W.days ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div></div>
       <div><span class="lbl">Dónde entrenas</span><div class="seg" data-k="equip">${Object.entries(EQUIP_SETS).map(([k, e]) => `<button class="${k === W.equip ? 'on' : ''}" data-v="${k}" title="${esc(e.desc)}">${esc(e.name)}</button>`).join('')}</div></div>
       <div><span class="lbl">Empezar</span><div class="seg" data-k="startWhen">${has ? `<button class="${W.startWhen === 'keep' ? 'on' : ''}" data-v="keep">Mantener (${esc(fmtD(parseISO(store.get().goal.start), { day: 'numeric', month: 'short' }))})</button>` : ''}<button class="${W.startWhen === 'hoy' ? 'on' : ''}" data-v="hoy">Hoy</button><button class="${W.startWhen === 'lunes' ? 'on' : ''}" data-v="lunes">El lunes ${addDays(mondayOf(today()), 7).getDate()}</button></div></div>
-      <div id="kgrow" class="kgrow"><label class="nf"><span>Peso actual (kg)</span><input type="number" inputmode="decimal" step="0.1" min="30" max="300" data-kg="currentKg" value="${esc(W.currentKg)}"></label>
-        <label class="nf"><span>Peso objetivo (kg)</span><input type="number" inputmode="decimal" step="0.1" min="30" max="300" data-kg="targetKg" value="${esc(W.targetKg)}" placeholder="Opcional"></label></div>
+      <div id="kgrow" class="kgrow"><label class="fl"><span>Peso objetivo (kg)</span><input type="number" inputmode="decimal" step="0.1" min="30" max="300" data-kg="targetKg" value="${esc(W.targetKg)}" placeholder="Opcional"></label></div>
     </div>
     <div id="preview"></div>
     <div class="actions gacts">
@@ -98,7 +105,9 @@ function wizard(app) {
       W[k] = k === 'level' ? +v : k === 'days' ? (v ? +v : null) : v;
       $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b));
     } else if (b.id === 'create') {
-      const p = paramsOf(W);
+      const p = paramsOf(W), pf = store.get().profile || {};
+      store.set({ profile: { ...pf, sex: W.sex || '', birth: W.birth || pf.birth || '', height: +W.height >= 100 && +W.height <= 250 ? +W.height : pf.height || '' } });
+      if (+W.currentKg >= 25 && +W.currentKg !== +lastKg()) saveMeasures(iso(today()), { peso: W.currentKg });
       store.set({ goal: { ...p, created: iso(today()) } });
       editing = false; W = null;
       navigate('objetivo');
@@ -107,7 +116,7 @@ function wizard(app) {
     else return;
     refresh();
   };
-  app.oninput = e => { const k = e.target.dataset.kg; if (k) { W[k] = e.target.value; refresh(); } };
+  app.oninput = e => { const k = e.target.dataset.kg || e.target.dataset.f; if (k) { W[k] = e.target.value; refresh(); } };
   refresh();
 }
 
@@ -122,6 +131,7 @@ function preview(p) {
     <h2>Tu plan</h2>
     <div class="kpis small"><div><b>${p.weeks}</b><span>semanas</span></div><div><b>${days}</b><span>entrenamientos por semana</span></div><div><b>${total}</b><span>sesiones en total</span></div><div><b>${fmtMin(mins / total)}</b><span>de media por sesión</span></div></div>
     ${adv.map(a => `<p class="gnote${a.warn ? ' alert' : ''}">${esc(a.text)}</p>`).join('')}
+    ${forYou(p, true)}
     <h3>Fases</h3>${phaseBar(p)}
     <h3>Primera semana</h3>
     <div class="week">${first.map((s, i) => {
@@ -130,6 +140,21 @@ function preview(p) {
         ? `<div class="day${s.optional ? ' opt' : ''}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${esc(s.name)}</strong><span class="muted">${s.optional ? 'Opcional · ' : ''}${fmtMin(totalSecs(buildSteps(s, m0)))}</span></div>`
         : `<div class="day rest"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${before ? '—' : 'Descanso'}</strong><span class="muted">${before ? 'Antes del inicio' : 'Recupera'}</span></div>`;
     }).join('')}</div>
+  </div>`;
+}
+
+// Lo que el plan ha adaptado a la persona y la alimentación orientativa
+function forYou(p, compact) {
+  const me = personal(p), n = nutrition(p), nfmt = x => x.toLocaleString('es-ES');
+  const missing = [!me.age && 'tu fecha de nacimiento', !me.height && 'tu altura', !me.kg && 'tu peso'].filter(Boolean);
+  const food = n ? `<p class="kcal"><b>${nfmt(n.kcal)} kcal</b> al día <span class="muted">· ${esc(n.why)}</span></p>
+      <p class="kcal"><b>${n.protein} g de proteína</b> al día <span class="muted">· ${String(n.perKg).replace('.', ',')} g por kg</span></p>
+      <p class="muted small">Tu gasto estimado es de unas ${nfmt(n.maint)} kcal con ${daysOf(p)} entrenamientos por semana (fórmula de Mifflin-St Jeor${n.sexKnown ? '' : ', sin sexo indicado'}). Es un punto de partida: si en 2 o 3 semanas tu peso no va como esperas, sube o baja 100–200 kcal. Si tienes alguna condición médica, consulta con un profesional.</p>`
+    : me.youth ? '<p class="muted">Para menores de 16 años no calculamos calorías: lo mejor es comer variado y suficiente, y consultar dudas con un profesional.</p>'
+    : `<p class="muted">Añade ${missing.join(', ').replace(/, ([^,]*)$/, ' y $1')} para calcular tus calorías y tu proteína diarias.</p>`;
+  return `<div class="two foryou${compact ? ' compact' : ''}">
+    <div class="panel"><h3>Ajustado a ti</h3>${me.notes.length ? `<ul class="tips">${me.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="muted">Con tu edad, altura y peso el plan se adapta a ti: sin saltos si conviene, descansos más largos con la edad y un ritmo realista para tu objetivo.</p>'}</div>
+    <div class="panel"><h3>Alimentación orientativa</h3>${food}</div>
   </div>`;
 }
 
@@ -217,6 +242,7 @@ function dashboard(app, p) {
       }).join('')}</ul><div class="actions"><a class="btn" href="#perfil">Anotar medidas</a><a class="btn" href="#progreso">Ver mi progreso</a></div></div>
     </div>
     ${advice(p).map(a => `<p class="gnote${a.warn ? ' alert' : ''}">${esc(a.text)}</p>`).join('')}
+    ${forYou(p)}
 
     <div class="actions gacts">
       <button class="btn" id="change">Cambiar objetivo o plazo</button>

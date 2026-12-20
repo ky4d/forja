@@ -70,7 +70,7 @@ const SLOTS = {
   bi: ['curl-biceps', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
   calves: ['elevacion-talones'],
   core: ['plancha', 'dead-bug', 'crunch', 'hollow', 'bird-dog', 'toques-hombro', 'elevacion-piernas', 'mountain-climbers', 'superman'],
-  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing'],
+  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing', 'toques-hombro'],
 };
 
 // Prescripción por objetivo y papel del ejercicio en la sesión
@@ -117,9 +117,27 @@ export const autoDays = (goals, level) => Math.max(...[].concat(goals).map(g => 
 export const daysOf = p => p.days || autoDays(goalsOf(p), p.level);
 const gkey = p => goalsOf(p).join('_');
 
+// --- Personalización por edad, sexo, altura y peso -------------------------
+// Se guardan en el plan al crearlo (p.age, p.sex, p.height, p.bodyKg) para que
+// el plan no cambie solo al actualizar el perfil.
+const JUMPS = new Set(['burpees', 'sentadilla-salto', 'zancada-salto', 'saltos-cajon']);
+export function personal(p) {
+  const age = +p.age || null, height = +p.height || null, kg = +p.bodyKg || +p.currentKg || null;
+  const bmi = height && kg ? kg / (height / 100) ** 2 : null;
+  const senior = age >= 60, lowImpact = senior || bmi >= 30, restMul = age >= 50 ? 1.25 : 1, youth = !!age && age < 16;
+  const notes = [];
+  if (senior) notes.push(`Por tu edad (${age} años): circuitos sin saltos, intervalos más suaves y descansos más largos entre series.`);
+  else if (age >= 50) notes.push(`Por tu edad (${age} años): descansos un 25 % más largos para recuperar mejor entre series.`);
+  if (bmi >= 30 && !senior) notes.push(`Con tu peso y tu altura (IMC ${nf(bmi)}): sin saltos para cuidar rodillas y tobillos; el cardio es de bajo impacto.`);
+  if (youth) notes.push('Por ser menor de 16 años: series de 8 repeticiones o más, sin cargas máximas. Entrena con la supervisión de un adulto o un profesional.');
+  if (age && age < 50 && !youth && !(bmi >= 30)) notes.push(`Con tus datos (${age} años${bmi ? `, IMC ${nf(bmi)}` : ''}) no hace falta ningún ajuste especial: el plan va a tu nivel.`);
+  return { age, sex: p.sex || '', height, kg, bmi, lowImpact, senior, restMul, youth, notes };
+}
+const persKey = p => { const x = personal(p); return `${x.lowImpact ? 'b' : ''}${x.restMul > 1 ? 'r' : ''}${x.youth ? 'j' : ''}`; };
+
 // --- Construcción de sesiones ---------------------------------------------
-function ctxOf(p) { return { avail: new Set(EQUIP_SETS[p.equip].set), level: p.level }; }
-const usable = (id, ctx) => EX[id] && EX[id].equip.every(e => ctx.avail.has(e)) && EX[id].level <= ctx.level + 1;
+function ctxOf(p) { return { avail: new Set(EQUIP_SETS[p.equip].set), level: p.level, lowImpact: personal(p).lowImpact }; }
+const usable = (id, ctx) => EX[id] && EX[id].equip.every(e => ctx.avail.has(e)) && EX[id].level <= ctx.level + 1 && !(ctx.lowImpact && JUMPS.has(id));
 
 function pick(slot, ctx, used, variant) {
   const c = SLOTS[slot].filter(id => usable(id, ctx) && !used.has(id))
@@ -131,11 +149,13 @@ function pick(slot, ctx, used, variant) {
 }
 
 function prescribe(ex, role, p) {
-  const [a, b] = goalsOf(p), r = RX[role === 'main' ? a : b || a][role];
+  const [a, b] = goalsOf(p), r = RX[role === 'main' ? a : b || a][role], me = personal(p);
   const sets = r.sets + (role === 'main' && p.level === 2 ? 1 : 0);
-  if (ex.mode === 'time') return { ex: ex.id, sets, secs: r.secs ?? ex.def.secs, rest: r.rest };
-  const reps = isWeighted(ex.id) ? r.reps : Math.max(r.reps, ex.def.reps);
-  return { ex: ex.id, sets, reps, rest: r.rest };
+  const rest = Math.round(r.rest * me.restMul / 5) * 5;
+  if (ex.mode === 'time') return { ex: ex.id, sets, secs: r.secs ?? ex.def.secs, rest };
+  let reps = isWeighted(ex.id) ? r.reps : Math.max(r.reps, ex.def.reps);
+  if (me.youth) reps = Math.max(reps, 8);
+  return { ex: ex.id, sets, reps, rest };
 }
 
 function circuitDef(kind, p, used, variant) {
@@ -147,7 +167,7 @@ function circuitDef(kind, p, used, variant) {
     cardio: { work: 30, rest: 30, rounds: 3 },
     finisher: { work: 30, rest: 15, rounds: 3 },
   }[kind];
-  if (lvl === 0) { timing.work = Math.min(timing.work, 30); timing.rest = Math.max(timing.rest, 30); timing.rounds = Math.min(timing.rounds, 3); }
+  if (lvl === 0 || personal(p).senior) { timing.work = Math.min(timing.work, 30); timing.rest = Math.max(timing.rest, 30); timing.rounds = Math.min(timing.rounds, 3); }
   const items = take({
     hiit: ['cardio', 'cardio', 'core', 'cardio', 'squat'],
     metcon: ['squat', 'hpush', 'hinge', 'hpull', 'cardio', 'core'],
@@ -155,7 +175,7 @@ function circuitDef(kind, p, used, variant) {
     finisher: ['cardio', 'cardio', 'core'],
   }[kind]);
   const names = { hiit: 'HIIT', metcon: 'Fuerza-resistencia', cardio: 'Cardio', finisher: 'Finisher' };
-  return { id: `${kind}-${gkey(p)}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
+  return { id: `${kind}-${gkey(p)}${persKey(p)}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
 }
 
 const WARM = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
@@ -177,11 +197,11 @@ const FIXED = {
 const cache = new Map();
 // Sesión generada para una plantilla y un bloque (el bloque cambia los accesorios)
 export function sessionFor(p, key, block) {
-  const ck = JSON.stringify([gkey(p), p.level, p.equip, key, block]);
+  const ck = JSON.stringify([gkey(p), persKey(p), p.level, p.equip, key, block]);
   if (cache.has(ck)) return cache.get(ck);
   const tpl = key.endsWith('+') ? withFinisher(key.slice(0, -1)) : T[key];
   const ctx = ctxOf(p), used = new Set();
-  const id = `obj-${gkey(p)}-${p.equip}-${p.level}-${key.replace('+', 'f')}-${block % 2}`;
+  const id = `obj-${gkey(p)}${persKey(p) ? '-' + persKey(p) : ''}-${p.equip}-${p.level}-${key.replace('+', 'f')}-${block % 2}`;
   let blocks;
   if (tpl.fixed) blocks = FIXED[tpl.fixed];
   else {
@@ -282,7 +302,11 @@ export function advice(p) {
   if (p.weeks < g.minWeeks) out.push({ warn: true, text: `En ${p.weeks} semanas notarás mejoras, pero para cambios claros en «${g.short.toLowerCase()}» se suelen necesitar al menos ${g.minWeeks}.` });
   const lose = ids.includes('grasa'), gain = ids.includes('musculo'), recomp = lose && gain;
   if (recomp) out.push({ text: 'En una recomposición el peso suele cambiar poco aunque el cuerpo sí cambie. Mide también la cintura y el % de grasa en «Mi perfil» para ver el progreso real.' });
-  const cur = +p.currentKg, tgt = +p.targetKg;
+  const cur = +p.currentKg, tgt = +p.targetKg, h = +p.height;
+  if (tgt > 0 && h > 0) {
+    const tb = tgt / (h / 100) ** 2, minKg = 18.5 * (h / 100) ** 2;
+    if (tb < 18.5) out.push({ warn: true, text: `Con ${nf(h)} cm, pesar ${nf(tgt)} kg es un IMC de ${nf(tb)}: por debajo de lo saludable (18,5). Para tu altura, un peso sano empieza en unos ${nf(Math.ceil(minKg))} kg.` });
+  }
   if (!(cur > 0 && tgt > 0) || !(lose || gain)) return out;
   if (tgt < cur && lose) {
     const perWeek = (cur - tgt) / p.weeks, pct = perWeek / cur * 100;
@@ -291,12 +315,33 @@ export function advice(p) {
       ? { warn: true, text: `Perder ${nf(cur - tgt)} kg en ${p.weeks} semanas son ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es muy rápido: un ritmo sostenible suele estar entre el 0,5 y el 1 % por semana.${need ? ` Con ${need} semanas sería más realista.` : ' Plantéalo como dos objetivos seguidos.'}` }
       : { text: `Ritmo previsto: ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es un ritmo realista y sostenible.` });
   } else if (tgt > cur && gain) {
-    const perMonth = (tgt - cur) / p.weeks * 4.33, max = [1, .7, .4][p.level] * (recomp ? .5 : 1);
+    const me = personal(p), perMonth = (tgt - cur) / p.weeks * 4.33, max = [1, .7, .4][p.level] * (recomp ? .5 : 1) * (me.sex === 'mujer' ? .5 : 1) * (me.age >= 40 ? .75 : 1);
     out.push(perMonth > max
-      ? { warn: true, text: `Ganar ${nf(tgt - cur)} kg en ${p.weeks} semanas son ${nf(perMonth)} kg al mes. ${recomp ? 'Si además quieres perder grasa' : 'A tu nivel'}, más de ${nf(max)} kg al mes suele ser sobre todo grasa. Considera un objetivo de ${nf(cur + max * p.weeks / 4.33)} kg.` }
+      ? { warn: true, text: `Ganar ${nf(tgt - cur)} kg en ${p.weeks} semanas son ${nf(perMonth)} kg al mes. ${recomp ? 'Si además quieres perder grasa' : `A tu nivel${me.sex === 'mujer' ? ', siendo mujer' : ''}${me.age >= 40 ? ` y con ${me.age} años` : ''}`}, más de ${nf(max)} kg al mes suele ser sobre todo grasa. Considera un objetivo de ${nf(cur + max * p.weeks / 4.33)} kg.` }
       : { text: `Ritmo previsto: ${nf(perMonth)} kg al mes. Es un ritmo razonable para ganar músculo con poca grasa.` });
   } else if (tgt !== cur && !recomp) {
     out.push({ warn: true, text: lose ? 'Para perder grasa, el peso objetivo debería ser menor que el actual.' : 'Para ganar músculo, el peso objetivo debería ser mayor que el actual.' });
   }
   return out;
+}
+
+// --- Alimentación orientativa ---------------------------------------------
+// Gasto en reposo con Mifflin-St Jeor, multiplicado por la actividad según los días
+// de entrenamiento y ajustado al objetivo. Es una estimación de partida.
+export function nutrition(p) {
+  const me = personal(p);
+  if (!me.age || !me.height || !me.kg || me.youth) return null;
+  const r50 = n => Math.round(n / 50) * 50;
+  const bmr = 10 * me.kg + 6.25 * me.height - 5 * me.age + (me.sex === 'hombre' ? 5 : me.sex === 'mujer' ? -161 : -78);
+  const d = daysOf(p), act = d <= 3 ? 1.375 : d <= 5 ? 1.55 : 1.725;
+  const ids = goalsOf(p), lose = ids.includes('grasa'), gain = ids.includes('musculo');
+  const adj = lose && gain ? -.1 : lose ? -.2 : gain ? .1 : ids.includes('fuerza') ? .05 : 0;
+  const maint = r50(bmr * act), kcal = Math.max(r50(bmr * act * (1 + adj)), r50(bmr));
+  const perKg = lose || gain || ids.includes('fuerza') ? 1.8 : 1.4;
+  const refKg = me.bmi > 30 ? 27 * (me.height / 100) ** 2 : me.kg; // con IMC alto, proteína sobre un peso de referencia
+  const why = lose && gain ? 'un 10 % menos que tu gasto: perder grasa sin frenar el músculo'
+    : lose ? 'un 20 % menos que tu gasto: un déficit moderado y sostenible'
+    : gain ? 'un 10 % más que tu gasto: un superávit pequeño para ganar músculo con poca grasa'
+    : adj > 0 ? 'un 5 % más que tu gasto para rendir en los entrenamientos' : 'lo mismo que gastas';
+  return { bmr: r50(bmr), maint, kcal, adj, why, protein: Math.round(refKg * perKg / 5) * 5, perKg, sexKnown: !!me.sex };
 }

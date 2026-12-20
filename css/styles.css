@@ -406,7 +406,7 @@ button.cd:hover{border-color:var(--ink)}
 .lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 .kgrow{display:flex;gap:12px;flex-wrap:wrap}
 .kgrow[hidden]{display:none}
-.kgrow .nf{flex:1;min-width:140px}
+.kgrow .fl{flex:1;min-width:140px;max-width:260px}
 .gprev{margin-top:32px;padding:20px;border-radius:var(--r);border:1.5px solid var(--line)}
 .gprev h2{margin-top:0}
 .gnote{padding:12px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--ink);font-size:15px;max-width:80ch;margin:12px 0}
@@ -493,3 +493,11 @@ button.cd:hover{border-color:var(--ink)}
 .tscroll{overflow-x:auto}
 .tscroll table{min-width:720px}
 .mform .actions,#pform .actions{margin-top:18px;align-items:center}
+
+/* ---- Sobre ti / ajustado a ti ---- */
+.aboutyou{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
+.foryou{margin-top:20px;gap:12px}
+.foryou .panel h3{font-size:24px}
+.foryou.compact .panel{background:var(--bg);border:1.5px solid var(--line)}
+.kcal{margin:0 0 6px;font-size:16px}
+.kcal b{font:700 26px/1.1 "Barlow Condensed",sans-serif}
