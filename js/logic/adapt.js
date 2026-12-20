@@ -15,7 +15,7 @@ const nf = n => (+n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const days = (a, b) => Math.round((b - a) / 864e5);
 
 // --- Carga por ejercicio (sobrecarga progresiva) ----------------------------
-const stepOf = id => EX[id].equip.includes('barra') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : 2;
+export const stepOf = id => EX[id].equip.includes('barra') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : 2;
 const roundTo = (n, s) => Math.max(s, Math.round(n / s) * s);
 
 // Sesiones recientes con ese ejercicio en las que se registró peso y objetivo de reps

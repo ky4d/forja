@@ -595,3 +595,39 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .rest .chips{flex-wrap:wrap}
 .rfoot{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
 @media (prefers-reduced-motion:reduce){.ring .arc{transition:none}.restbar.done{animation:none}}
+
+/* Entreno libre */
+.restcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:16px 0 8px}
+.restcards .restcard{margin:0}
+.fhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.fhead h1{margin:.1em 0 0}
+.fk{margin:16px 0}
+.fcur,.fpick{margin:16px 0}
+.fcurtop{display:flex;gap:16px;align-items:center}
+.fcurtop canvas{width:120px;height:120px;flex:none;border-radius:12px;background:var(--bg)}
+.fcurtop h2{margin:.1em 0 .4em}
+.fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0}
+.fstep>span{display:block;font-weight:600;margin-bottom:6px}
+.fstep>span small{color:var(--mute);font-weight:400}
+.fstep>div{display:flex;align-items:center;gap:10px}
+.fstep input{flex:1;min-width:0;height:60px;text-align:center;font:700 34px/1 "Barlow Condensed",sans-serif;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.fsave{width:100%}
+.fauto{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px;font-size:15px}
+.fauto input{width:22px;height:22px;accent-color:var(--red)}
+.fpickhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fpick input[type=search]{width:100%;height:48px;padding:0 14px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
+.fpick h3{margin:16px 0 8px;font-size:15px;color:var(--mute)}
+.fpick .list{max-height:none}
+.flog{display:grid;gap:10px}
+.fgroup{background:var(--panel);border-radius:var(--r);padding:12px 16px}
+.fgroup ol{margin:6px 0 0;padding-left:1.4em}
+.fgroup li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px}
+.fgroup li::marker{color:var(--mute)}
+.fgroup small{color:var(--mute)}
+.fsum p{margin:.4em 0 0}
+.warm{margin-top:16px;border:1.5px solid var(--line);border-radius:12px;padding:4px 14px;background:var(--bg)}
+.warm summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+.warm ol{margin:0 0 10px;padding-left:1.4em}
+.warm li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.warm small{color:var(--mute)}
+@media (max-width:600px){.fcurtop canvas{width:96px;height:96px}}

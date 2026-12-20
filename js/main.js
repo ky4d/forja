@@ -13,12 +13,13 @@ import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
 import { initTheme } from './theme.js';
 import { render as rest } from './views/rest.js';
+import { render as free, freeActive } from './views/free.js';
 import { restState, restActive } from './logic/rest.js';
 import { fmtTime } from './util.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free,
 };
 
 const app = document.getElementById('app');
@@ -39,6 +40,7 @@ function go() {
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + name));
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
   route = name; restBar();
+  document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;
   cleanup = ROUTES[name](app) || null;
