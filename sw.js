@@ -1,0 +1,73 @@
+// Service worker de Forja: guarda toda la app en el dispositivo para que funcione
+// sin internet (por ejemplo, en un gimnasio sin cobertura).
+// La lista y la versión las rellena tools/offline.py; no las edites a mano.
+const VERSION = '7c88133f7e';
+const FILES = [
+  "./",
+  "css/styles.css",
+  "fonts/barlow-400.woff2",
+  "fonts/barlow-500.woff2",
+  "fonts/barlow-600.woff2",
+  "fonts/barlowc-600.woff2",
+  "fonts/barlowc-700.woff2",
+  "fonts/fonts.css",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "index.html",
+  "js/anim/skeleton.js",
+  "js/anim/view.js",
+  "js/data/catalog.js",
+  "js/data/exercises-body.js",
+  "js/data/exercises-more.js",
+  "js/data/exercises.js",
+  "js/data/routines.js",
+  "js/logic/adapt.js",
+  "js/logic/custom.js",
+  "js/logic/demo.js",
+  "js/logic/planner.js",
+  "js/logic/profile.js",
+  "js/logic/stats.js",
+  "js/logic/store.js",
+  "js/logic/workout.js",
+  "js/main.js",
+  "js/nav.js",
+  "js/util.js",
+  "js/views/builder.js",
+  "js/views/charts.js",
+  "js/views/goal.js",
+  "js/views/home.js",
+  "js/views/library.js",
+  "js/views/plans.js",
+  "js/views/player.js",
+  "js/views/profile.js",
+  "js/views/progress.js",
+  "js/views/routines.js",
+  "js/views/ui.js",
+  "manifest.webmanifest"
+];
+const CACHE = 'forja-' + VERSION;
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('forja-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Primero la copia guardada (rápido y sin conexión); si falta, la red.
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(hit => {
+      if (hit) return hit;
+      if (req.mode === 'navigate') return caches.match('./index.html').then(r => r || fetch(req));
+      return fetch(req);
+    })
+  );
+});

@@ -522,3 +522,4 @@ button.cd:hover{border-color:var(--ink)}
 .rec p{margin:0;flex:1;min-width:240px}
 .rec .actions{margin:0}
 .applied{font-size:14px;color:var(--mute);padding-left:1.2em}
+body{padding-bottom:env(safe-area-inset-bottom)}

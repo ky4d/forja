@@ -22,3 +22,15 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 Añade un objeto a `EXERCISES` con sus `anim.frames`. Cada fotograma es una pose:
 `{ anchor:['ankleN',0,.05], torso:30, arms:[90,90], legs:[80,-20] }`
 (ángulos de las extremidades: 0 = abajo, 90 = adelante; tronco: 0 = vertical).
+
+## Instalar en el móvil y usar sin conexión
+
+Forja es una app web instalable (PWA). `sw.js` guarda en el dispositivo todos los archivos de la app, incluidas las fuentes de `fonts/`, y `manifest.webmanifest` le da nombre e icono (`icons/`). Así funciona sin internet ni cobertura.
+
+1. Sube la carpeta a un alojamiento con HTTPS (por ejemplo, GitHub Pages).
+2. En el iPhone, abre la dirección en Safari, toca Compartir y luego «Añadir a pantalla de inicio».
+3. Ábrela una vez con conexión desde el icono. A partir de ahí funciona sin red.
+
+Tus datos (perfil, medidas, historial) se guardan solo en ese dispositivo.
+
+Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes de subir la app. Actualiza la lista y la versión de `sw.js`, y el móvil descarga la versión nueva la próxima vez que abras Forja con conexión.

@@ -42,3 +42,12 @@ const hot = window.claude?.hot;
 syncCustom();
 hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+
+// Modo sin conexión: guarda la app en el dispositivo cuando se abre desde su propia web
+// (en sitios donde no se permite, como una vista incrustada, simplemente no se activa).
+try {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.storage?.persist?.().catch(() => {});
+  }
+} catch {}
