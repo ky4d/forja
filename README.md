@@ -11,7 +11,8 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/data/exercises.js`, `js/data/exercises-more.js` y `js/data/exercises-body.js` (peso corporal): 50 ejercicios con su ficha técnica y sus fotogramas clave.
 - `js/data/routines.js`: circuitos, sesiones diarias, planes semanales y programas mensuales con progresión.
 - `js/logic/workout.js`: pasa una sesión a pasos de trabajo y descanso, estima la duración y dice qué toca cada día.
-- `js/logic/planner.js`: planificador por objetivos. Con objetivo, plazo, nivel, días y material genera cada sesión (eligiendo ejercicios por patrón de movimiento), los días de descanso, las fases de 4 semanas (carga, progresión, descarga) y avisos de ritmo realista. El plan no se guarda: se regenera igual a partir de los parámetros.
+- `js/logic/planner.js`: planificador por objetivos. Con uno o dos objetivos combinados (el más orientado a fuerza marca la estructura y el otro la ajusta), plazo, nivel, días y material genera cada sesión (eligiendo ejercicios por patrón de movimiento), los días de descanso, las fases de 4 semanas (carga, progresión, descarga) y avisos de ritmo realista. El plan no se guarda: se regenera igual a partir de los parámetros.
+- `js/logic/profile.js`: perfil personal y medidas corporales con fecha (peso, grasa, masa muscular, perímetros) e IMC.
 - `js/logic/store.js`: plan activo e historial (localStorage).
 - `js/views/`: pantallas (inicio, biblioteca, sesiones y circuitos, planes, reproductor).
 - `debug.html`: muestra todos los fotogramas clave de todos los ejercicios (sirve para crear animaciones).

@@ -3,28 +3,31 @@
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs } from '../logic/workout.js';
 import { store } from '../logic/store.js';
-import { GOALS, GOAL, WEEK_OPTIONS, EQUIP_SETS, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
+import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
 import { startWorkout } from './player.js';
 import { blockHTML } from './routines.js';
 import { bindOpen } from './ui.js';
 import { navigate } from '../nav.js';
+import { latest } from '../logic/profile.js';
 import { esc, $, $$, fmtMin, iso, parseISO, today, addDays, mondayOf, dayIndex, DAYS, DAYS_SHORT } from '../util.js';
 
 let editing = false;   // mostrando el asistente aunque haya plan
 let W = null;          // borrador del asistente
 let selSess = null;    // sesión desplegada en el panel
 
-const lastKg = () => [...store.get().bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1).at(-1)?.kg ?? '';
+const lastKg = () => latest('peso')?.v ?? '';
 const fmtD = (d, o = { day: 'numeric', month: 'long' }) => d.toLocaleDateString('es-ES', o);
+const GOAL_NAME = id => GOALS.find(x => x.id === id).name.toLowerCase();
 const startOf = which => which === 'lunes' ? addDays(mondayOf(today()), 7) : which === 'keep' ? parseISO(store.get().goal.start) : today();
 
 function draft() {
   const g = store.get().goal;
-  if (g) return { ...g, startWhen: 'keep' };
-  return { goal: null, weeks: 12, level: 0, days: null, equip: 'gimnasio', startWhen: dayIndex(today()) >= 4 ? 'lunes' : 'hoy', currentKg: lastKg(), targetKg: '' };
+  if (g) return { ...g, goals: goalsOf(g), startWhen: 'keep', currentKg: lastKg() || g.currentKg || '' };
+  return { goals: [], weeks: 12, level: 0, days: null, equip: 'gimnasio', startWhen: dayIndex(today()) >= 4 ? 'lunes' : 'hoy', currentKg: lastKg(), targetKg: '' };
 }
-const paramsOf = d => ({ goal: d.goal, weeks: d.weeks, level: d.level, days: d.days, equip: d.equip, start: iso(startOf(d.startWhen)),
-  ...(['grasa', 'musculo'].includes(d.goal) && +d.currentKg > 0 && +d.targetKg > 0 ? { currentKg: +d.currentKg, targetKg: +d.targetKg } : {}) });
+const wantsKg = goals => goals.includes('grasa') || goals.includes('musculo');
+const paramsOf = d => ({ goal: goalsOf(d)[0], goals: goalsOf(d), weeks: d.weeks, level: d.level, days: d.days, equip: d.equip, start: iso(startOf(d.startWhen)),
+  ...(wantsKg(d.goals) && +d.currentKg > 0 && +d.targetKg > 0 ? { currentKg: +d.currentKg, targetKg: +d.targetKg } : {}) });
 
 const weekMins = (p, w) => weekPlan(p, w).reduce((t, s) => t + (s && !s.optional ? totalSecs(buildSteps(s, weekPhase(p, w))) : 0), 0);
 const sessCount = (p, w) => weekPlan(p, w).filter(s => s && !s.optional).length;
@@ -43,9 +46,10 @@ function wizard(app) {
   app.innerHTML = `<section class="wrap pad goalw">
     <h1>${has ? 'Cambiar mi objetivo' : 'Mi objetivo'}</h1>
     <p class="lead">Elige qué quieres conseguir y en cuánto tiempo. La app crea tu plan completo: qué entrenar cada día, cuándo descansar y cómo progresar semana a semana.</p>
-    <h2 class="step"><span>1</span>¿Qué quieres conseguir?</h2>
-    <div class="goals" role="radiogroup" aria-label="Objetivo">${GOALS.map(x => `<button role="radio" aria-checked="${x.id === W.goal}" class="gcard${x.id === W.goal ? ' on' : ''}" data-goal="${x.id}">
-      <strong>${esc(x.name)}</strong><span>${esc(x.desc)}</span></button>`).join('')}</div>
+    <h2 class="step"><span>1</span>¿Qué quieres conseguir? <small>puedes combinar hasta ${MAX_GOALS}</small></h2>
+    <div class="goals" role="group" aria-label="Objetivos">${GOALS.map(x => `<button role="checkbox" aria-checked="${W.goals.includes(x.id)}" class="gcard${W.goals.includes(x.id) ? ' on' : ''}" data-goal="${x.id}">
+      <i class="gchk" aria-hidden="true"></i><strong>${esc(x.name)}</strong><span>${esc(x.desc)}</span></button>`).join('')}</div>
+    <p class="gcombo" id="gcombo" role="status"></p>
     <h2 class="step"><span>2</span>¿En cuánto tiempo?</h2>
     <div class="seg weeks" role="radiogroup" aria-label="Plazo">${WEEK_OPTIONS.map(w => `<button role="radio" aria-checked="${w === W.weeks}" class="${w === W.weeks ? 'on' : ''}" data-weeks="${w}"><b>${w}</b> semanas</button>`).join('')}</div>
     <p class="muted" id="weekshint"></p>
@@ -66,20 +70,28 @@ function wizard(app) {
   </section>`;
 
   const refresh = () => {
-    const ok = !!W.goal;
+    const ok = W.goals.length > 0;
     $('#create', app).disabled = !ok;
-    $('#kgrow', app).hidden = !['grasa', 'musculo'].includes(W.goal);
-    const g = W.goal && GOAL[W.goal];
+    $('#kgrow', app).hidden = !wantsKg(W.goals);
+    const g = ok && goalInfo(W);
+    $$('[data-goal]', app).forEach(x => { const on = W.goals.includes(x.dataset.goal); x.classList.toggle('on', on); x.setAttribute('aria-checked', on); x.classList.toggle('dim', !on && W.goals.length >= MAX_GOALS); });
+    $('#gcombo', app).innerHTML = !ok ? '' : g.secondary
+      ? `<b>${esc(g.name)}.</b> ${esc(g.desc)} <span class="muted">El plan se basa en «${esc(GOAL_NAME(g.primary))}» y lo ajusta para «${esc(GOAL_NAME(g.secondary))}».</span>`
+      : `<span class="muted">Puedes añadir un segundo objetivo; por ejemplo, perder grasa y ganar músculo a la vez.</span>`;
     $('#weekshint', app).textContent = `Terminarías el ${fmtD(addDays(mondayOf(startOf(W.startWhen)), W.weeks * 7 - 1), { day: 'numeric', month: 'long', year: 'numeric' })}.${g ? ` Recomendado para «${g.short.toLowerCase()}»: ${g.minWeeks} semanas o más.` : ''}`;
     const autoBtn = $('[data-k=days] [data-v=""]', app);
-    autoBtn.textContent = g ? `Auto (${autoDays(W.goal, W.level)})` : 'Auto';
+    autoBtn.textContent = g ? `Auto (${autoDays(W.goals, W.level)})` : 'Auto';
     $('#preview', app).innerHTML = ok ? preview(paramsOf(W)) : '<p class="empty">Elige un objetivo para ver tu plan.</p>';
   };
 
   app.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.goal) { W.goal = b.dataset.goal; $$('[data-goal]', app).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }
+    if (b.dataset.goal) {
+      const id = b.dataset.goal;
+      // Al pasar del máximo se sustituye el último elegido
+      W.goals = W.goals.includes(id) ? W.goals.filter(x => x !== id) : [...W.goals.slice(0, MAX_GOALS - 1), id];
+    }
     else if (b.dataset.weeks) { W.weeks = +b.dataset.weeks; $$('[data-weeks]', app).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }
     else if (b.dataset.v != null && b.parentElement.dataset.k) {
       const k = b.parentElement.dataset.k, v = b.dataset.v;
@@ -131,7 +143,7 @@ function phaseBar(p, cur = -1) {
 
 // --- Panel del plan activo ---------------------------------------------------
 function dashboard(app, p) {
-  const g = GOAL[p.goal], t = today(), tk = iso(t);
+  const g = goalInfo(p), t = today(), tk = iso(t);
   const start = planStart(p), end = planEnd(p), mon0 = mondayOf(start);
   const hist = store.get().history;
   const done = new Set(hist.map(h => h.date + '|' + h.id));
@@ -201,8 +213,8 @@ function dashboard(app, p) {
       <div class="panel"><h3>Claves para «${esc(g.short.toLowerCase())}»</h3><ul class="tips">${g.keys.map(k => `<li>${esc(k)}</li>`).join('')}</ul></div>
       <div class="panel"><h3>Revisiones</h3><ul class="tips">${[...Array(Math.ceil(p.weeks / 4))].map((_, i) => {
         const w = Math.min(p.weeks, (i + 1) * 4), d = addDays(mon0, w * 7 - 1);
-        return `<li class="${d < t ? 'past' : ''}"><b>${esc(fmtD(d, { day: 'numeric', month: 'short' }))}</b> · semana ${w}: ${w === p.weeks ? 'revisión final: compara tus marcas y tu peso con los del inicio.' : 'mira tus gráficas y anota tu peso.'}</li>`;
-      }).join('')}</ul><a class="btn wide" href="#progreso">Ver mi progreso</a></div>
+        return `<li class="${d < t ? 'past' : ''}"><b>${esc(fmtD(d, { day: 'numeric', month: 'short' }))}</b> · semana ${w}: ${w === p.weeks ? 'revisión final: compara tus marcas y tu peso con los del inicio.' : 'mira tus gráficas y anota tu peso y medidas.'}</li>`;
+      }).join('')}</ul><div class="actions"><a class="btn" href="#perfil">Anotar medidas</a><a class="btn" href="#progreso">Ver mi progreso</a></div></div>
     </div>
     ${advice(p).map(a => `<p class="gnote${a.warn ? ' alert' : ''}">${esc(a.text)}</p>`).join('')}
 

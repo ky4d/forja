@@ -23,6 +23,32 @@ export const GOALS = [
     keys: ['La constancia importa más que la intensidad: mejor 3 sesiones moderadas que 1 durísima.', 'Las sesiones de movilidad son tan importantes como las de fuerza.', 'Si algo duele (no confundir con el esfuerzo), para y sustitúyelo por otro ejercicio.'] },
 ];
 export const GOAL = Object.fromEntries(GOALS.map(g => [g.id, g]));
+export const MAX_GOALS = 2;
+
+// Objetivos combinados: el más orientado a fuerza marca la estructura (principal)
+// y el otro ajusta el plan (secundario).
+const RANK = ['fuerza', 'musculo', 'salud', 'grasa', 'resistencia'];
+const CONDITIONING = ['grasa', 'resistencia'];
+export const goalsOf = p => [...new Set(p.goals?.length ? p.goals : [p.goal])].filter(g => GOAL[g]).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b)).slice(0, MAX_GOALS);
+const COMBOS = {
+  'musculo+grasa': { name: 'Recomposición corporal', desc: 'Ganar músculo y perder grasa a la vez: entrenamiento de hipertrofia con finishers para gastar más. Funciona mejor si empiezas o vuelves a entrenar.' },
+  'fuerza+musculo': { name: 'Fuerza y músculo', desc: 'Básicos pesados a pocas repeticiones y accesorios de 12 repeticiones para ganar volumen.' },
+  'fuerza+grasa': { name: 'Fuerza y definición', desc: 'Mantienes los básicos pesados mientras pierdes grasa con finishers y algo de HIIT.' },
+  'musculo+resistencia': { name: 'Músculo y resistencia', desc: 'Hipertrofia como base y circuitos cortos para mejorar el fondo.' },
+  'fuerza+resistencia': { name: 'Fuerza y resistencia', desc: 'Fuerza en los básicos y circuitos para aguantar más.' },
+  'grasa+resistencia': { name: 'Definición y resistencia', desc: 'Circuitos, HIIT y fuerza para quemar más y aguantar más.' },
+  'salud+grasa': { name: 'Salud y perder grasa', desc: 'Fuerza general y movilidad, con finishers e intervalos para gastar más.' },
+  'salud+resistencia': { name: 'Salud y resistencia', desc: 'Fuerza general, movilidad y circuitos para ganar fondo.' },
+  'musculo+salud': { name: 'Músculo y movilidad', desc: 'Hipertrofia con una sesión de movilidad para moverte mejor.' },
+  'fuerza+salud': { name: 'Fuerza y movilidad', desc: 'Básicos de fuerza con trabajo de movilidad para cuidar las articulaciones.' },
+};
+// Datos del objetivo (simple o combinado) para mostrar
+export function goalInfo(p) {
+  const ids = goalsOf(p), [a, b] = ids, A = GOAL[a];
+  if (!b) return { ids, primary: a, secondary: null, name: A.name, short: A.short, desc: A.desc, minWeeks: A.minWeeks, keys: A.keys };
+  const B = GOAL[b], c = COMBOS[a + '+' + b] || { name: `${A.short} y ${B.short.toLowerCase()}`, desc: `${A.desc} ${B.desc}` };
+  return { ids, primary: a, secondary: b, name: c.name, short: c.name, desc: c.desc, minWeeks: Math.max(A.minWeeks, B.minWeeks), keys: [...A.keys.slice(0, 2), ...B.keys.slice(0, 2)] };
+}
 export const WEEK_OPTIONS = [4, 8, 12, 16, 20, 24];
 export const EQUIP_SETS = {
   gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas y cajón.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon'] },
@@ -87,8 +113,9 @@ const SPLITS = {
 // Días de la semana (0 = lunes) en que se entrena
 const DAYMAP = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 
-export const autoDays = (goal, level) => GOAL[goal].days[level];
-export const daysOf = p => p.days || autoDays(p.goal, p.level);
+export const autoDays = (goals, level) => Math.max(...[].concat(goals).map(g => GOAL[g].days[level]));
+export const daysOf = p => p.days || autoDays(goalsOf(p), p.level);
+const gkey = p => goalsOf(p).join('_');
 
 // --- Construcción de sesiones ---------------------------------------------
 function ctxOf(p) { return { avail: new Set(EQUIP_SETS[p.equip].set), level: p.level }; }
@@ -104,7 +131,7 @@ function pick(slot, ctx, used, variant) {
 }
 
 function prescribe(ex, role, p) {
-  const r = RX[p.goal][role];
+  const [a, b] = goalsOf(p), r = RX[role === 'main' ? a : b || a][role];
   const sets = r.sets + (role === 'main' && p.level === 2 ? 1 : 0);
   if (ex.mode === 'time') return { ex: ex.id, sets, secs: r.secs ?? ex.def.secs, rest: r.rest };
   const reps = isWeighted(ex.id) ? r.reps : Math.max(r.reps, ex.def.reps);
@@ -115,7 +142,7 @@ function circuitDef(kind, p, used, variant) {
   const ctx = ctxOf(p), lvl = p.level;
   const take = (slots) => slots.map((s, i) => pick(s, ctx, used, variant + i)).filter(Boolean).map(e => e.id);
   const timing = {
-    hiit: p.goal === 'resistencia' ? { work: 45, rest: 15, rounds: 4 } : { work: 40, rest: 20, rounds: 4 },
+    hiit: goalsOf(p).includes('resistencia') ? { work: 45, rest: 15, rounds: 4 } : { work: 40, rest: 20, rounds: 4 },
     metcon: { work: 40, rest: 20, rounds: 3 },
     cardio: { work: 30, rest: 30, rounds: 3 },
     finisher: { work: 30, rest: 15, rounds: 3 },
@@ -128,7 +155,7 @@ function circuitDef(kind, p, used, variant) {
     finisher: ['cardio', 'cardio', 'core'],
   }[kind]);
   const names = { hiit: 'HIIT', metcon: 'Fuerza-resistencia', cardio: 'Cardio', finisher: 'Finisher' };
-  return { id: `${kind}-${p.goal}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
+  return { id: `${kind}-${gkey(p)}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
 }
 
 const WARM = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
@@ -150,11 +177,11 @@ const FIXED = {
 const cache = new Map();
 // Sesión generada para una plantilla y un bloque (el bloque cambia los accesorios)
 export function sessionFor(p, key, block) {
-  const ck = JSON.stringify([p.goal, p.level, p.equip, key, block]);
+  const ck = JSON.stringify([gkey(p), p.level, p.equip, key, block]);
   if (cache.has(ck)) return cache.get(ck);
   const tpl = key.endsWith('+') ? withFinisher(key.slice(0, -1)) : T[key];
   const ctx = ctxOf(p), used = new Set();
-  const id = `obj-${p.goal}-${p.equip}-${p.level}-${key.replace('+', 'f')}-${block % 2}`;
+  const id = `obj-${gkey(p)}-${p.equip}-${p.level}-${key.replace('+', 'f')}-${block % 2}`;
   let blocks;
   if (tpl.fixed) blocks = FIXED[tpl.fixed];
   else {
@@ -182,7 +209,7 @@ export function sessionFor(p, key, block) {
 // --- Fases y progresión ---------------------------------------------------
 export function weekPhase(p, w) {
   const blk = Math.floor(w / 4), pos = w % 4, last = w === p.weeks - 1;
-  const heavy = p.goal === 'fuerza';
+  const heavy = goalsOf(p)[0] === 'fuerza';
   const bonus = blk >= 2 && !heavy && pos < 3 ? 1 : 0;
   const repsBlk = heavy ? Math.max(.8, 1 - .1 * blk) : 1;
   if (last) return { kind: 'final', name: 'Semana final', sets: 0, reps: repsBlk, block: blk, note: 'Comprueba tu progreso: intenta superar tus mejores marcas y anota tu peso.' };
@@ -196,14 +223,30 @@ export function weekPhase(p, w) {
   return { ...P, sets: P.sets + bonus, reps: Math.round(P.reps * repsBlk * 100) / 100, block: blk };
 }
 
+// Sesiones de la semana según el objetivo principal, ajustadas por el secundario
+const STRENGTH_T = new Set(['fbA', 'fbB', 'fbC', 'torsoA', 'torsoB', 'piernaA', 'piernaB', 'empuje', 'tiron']);
+function splitFor(p, days, w) {
+  const [a, b] = goalsOf(p), opts = SPLITS[a][days], list = [...opts[w % opts.length]];
+  if (!b) return list;
+  const str = list.map((k, i) => STRENGTH_T.has(k) ? i : -1).filter(i => i >= 0);
+  const other = list.map((k, i) => STRENGTH_T.has(k) ? -1 : i).filter(i => i >= 0);
+  // Día que se puede cambiar: el último que no es de fuerza, o el último de fuerza si hay 4 o más
+  const swap = other.length ? other.at(-1) : str.length >= 4 ? str.at(-1) : -1;
+  if (CONDITIONING.includes(b)) {
+    if (days >= 5 && !CONDITIONING.includes(a) && swap >= 0) list[swap] = b === 'grasa' ? 'hiit' : 'metcon';
+    list.forEach((k, i) => { if (STRENGTH_T.has(k)) list[i] = k + '+'; });
+  }
+  if (b === 'salud' && days >= 4 && swap >= 0) list[swap] = 'movilidad';
+  return list;
+}
+
 // Plan de una semana: 7 entradas { key, session|null, optional }
 export function weekPlan(p, w) {
-  const days = daysOf(p), map = DAYMAP[days], opts = SPLITS[p.goal][days];
-  const list = opts[w % opts.length], blk = Math.floor(w / 4);
+  const days = daysOf(p), map = DAYMAP[days], list = splitFor(p, days, w), blk = Math.floor(w / 4);
   const out = [...Array(7)].map(() => null);
   map.forEach((d, i) => { out[d] = sessionFor(p, list[i], blk); });
   // Un día libre como recuperación activa opcional (sábado si está libre), domingo siempre descanso
-  if (days <= 5 && p.goal !== 'salud') {
+  if (days <= 5 && goalsOf(p)[0] !== 'salud') {
     const d = out[5] ? [2, 3, 4].find(x => !out[x]) : 5;
     if (d != null) out[d] = sessionFor(p, 'recuperacion', blk);
   }
@@ -235,29 +278,25 @@ export function plannedBetween(p, from, to) {
 // --- Expectativas realistas -----------------------------------------------
 const nf = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 export function advice(p) {
-  const g = GOAL[p.goal], out = [];
+  const g = goalInfo(p), ids = g.ids, out = [];
   if (p.weeks < g.minWeeks) out.push({ warn: true, text: `En ${p.weeks} semanas notarás mejoras, pero para cambios claros en «${g.short.toLowerCase()}» se suelen necesitar al menos ${g.minWeeks}.` });
+  const lose = ids.includes('grasa'), gain = ids.includes('musculo'), recomp = lose && gain;
+  if (recomp) out.push({ text: 'En una recomposición el peso suele cambiar poco aunque el cuerpo sí cambie. Mide también la cintura y el % de grasa en «Mi perfil» para ver el progreso real.' });
   const cur = +p.currentKg, tgt = +p.targetKg;
-  if (cur > 0 && tgt > 0) {
-    if (p.goal === 'grasa') {
-      if (tgt >= cur) out.push({ warn: true, text: 'Para perder grasa, el peso objetivo debería ser menor que el actual.' });
-      else {
-        const perWeek = (cur - tgt) / p.weeks, pct = perWeek / cur * 100;
-        const need = WEEK_OPTIONS.find(w => (cur - tgt) / w / cur * 100 <= 1);
-        out.push(pct > 1
-          ? { warn: true, text: `Perder ${nf(cur - tgt)} kg en ${p.weeks} semanas son ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es muy rápido: un ritmo sostenible suele estar entre el 0,5 y el 1 % por semana.${need ? ` Con ${need} semanas sería más realista.` : ' Plantéalo como dos objetivos seguidos.'}` }
-          : { text: `Ritmo previsto: ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es un ritmo realista y sostenible.` });
-      }
-    }
-    if (p.goal === 'musculo') {
-      if (tgt <= cur) out.push({ warn: true, text: 'Para ganar músculo, el peso objetivo debería ser mayor que el actual.' });
-      else {
-        const perMonth = (tgt - cur) / p.weeks * 4.33, max = [1, .7, .4][p.level];
-        out.push(perMonth > max
-          ? { warn: true, text: `Ganar ${nf(tgt - cur)} kg en ${p.weeks} semanas son ${nf(perMonth)} kg al mes. A tu nivel, más de ${nf(max)} kg al mes suele ser sobre todo grasa. Considera un objetivo de ${nf(cur + max * p.weeks / 4.33)} kg.` }
-          : { text: `Ritmo previsto: ${nf(perMonth)} kg al mes. Es un ritmo razonable para ganar músculo con poca grasa.` });
-      }
-    }
+  if (!(cur > 0 && tgt > 0) || !(lose || gain)) return out;
+  if (tgt < cur && lose) {
+    const perWeek = (cur - tgt) / p.weeks, pct = perWeek / cur * 100;
+    const need = WEEK_OPTIONS.find(w => (cur - tgt) / w / cur * 100 <= 1);
+    out.push(pct > 1
+      ? { warn: true, text: `Perder ${nf(cur - tgt)} kg en ${p.weeks} semanas son ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es muy rápido: un ritmo sostenible suele estar entre el 0,5 y el 1 % por semana.${need ? ` Con ${need} semanas sería más realista.` : ' Plantéalo como dos objetivos seguidos.'}` }
+      : { text: `Ritmo previsto: ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es un ritmo realista y sostenible.` });
+  } else if (tgt > cur && gain) {
+    const perMonth = (tgt - cur) / p.weeks * 4.33, max = [1, .7, .4][p.level] * (recomp ? .5 : 1);
+    out.push(perMonth > max
+      ? { warn: true, text: `Ganar ${nf(tgt - cur)} kg en ${p.weeks} semanas son ${nf(perMonth)} kg al mes. ${recomp ? 'Si además quieres perder grasa' : 'A tu nivel'}, más de ${nf(max)} kg al mes suele ser sobre todo grasa. Considera un objetivo de ${nf(cur + max * p.weeks / 4.33)} kg.` }
+      : { text: `Ritmo previsto: ${nf(perMonth)} kg al mes. Es un ritmo razonable para ganar músculo con poca grasa.` });
+  } else if (tgt !== cur && !recomp) {
+    out.push({ warn: true, text: lose ? 'Para perder grasa, el peso objetivo debería ser menor que el actual.' : 'Para ganar músculo, el peso objetivo debería ser mayor que el actual.' });
   }
   return out;
 }

@@ -140,7 +140,7 @@ function draw(app) {
 function bodyAndBackup(st, data) {
   const bw = [...data.bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1);
   const last = bw.at(-1), first = bw[0];
-  return `<h2>Peso corporal</h2>
+  return `<div class="sechead"><h2>Peso corporal</h2><a href="#perfil">Todas mis medidas ›</a></div>
     ${bw.length ? `<p class="muted">${bw.length > 1 ? `${nf(last.kg)} kg ahora · ${last.kg - first.kg >= 0 ? '+' : ''}${nf(last.kg - first.kg)} kg desde el ${esc(dshort(parseISO(first.date)))}` : `${nf(last.kg)} kg el ${esc(dshort(parseISO(last.date)))}`}</p>` : '<p class="muted">Anota tu peso de vez en cuando (mejor a la misma hora) para ver la tendencia.</p>'}
     ${demo ? '' : `<form class="bwform" id="bwform">
       <label class="nf"><span>Fecha</span><input type="date" id="bwdate" value="${iso(today())}" max="${iso(today())}"></label>

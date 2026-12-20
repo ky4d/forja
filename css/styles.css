@@ -445,3 +445,51 @@ button.cd:hover{border-color:var(--ink)}
 .gtips{margin-top:32px}
 .tips li.past{color:var(--mute);text-decoration:line-through}
 .hero h1 small{font-size:.5em;opacity:.85}
+
+/* ---- Objetivos combinados ---- */
+.gcard{position:relative}
+.gchk{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:var(--bg)}
+.gcard.on .gchk{background:var(--red);border-color:var(--red)}
+.gcard.on .gchk::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.gcard strong{padding-right:30px}
+.gcard.dim{opacity:.55}
+.gcombo{margin:12px 0 0;max-width:80ch;min-height:1.5em}
+
+/* ---- Mi perfil ---- */
+.pftop{margin-top:12px}
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.fl > span{font-weight:600}
+.fl small{font-weight:400}
+.fl input{min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;width:100%}
+.fl input:focus{outline:2px solid var(--red);outline-offset:1px}
+.fl .seg{flex-wrap:wrap}
+.pfsum dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.pfsum dt{font-size:13px;color:var(--mute);font-weight:600}
+.pfsum dd{margin:0;font:700 28px/1.1 "Barlow Condensed",sans-serif}
+.pfsum dd small{font:600 14px Barlow,sans-serif;color:var(--mute)}
+.mform{padding:18px;border-radius:var(--r);border:1.5px solid var(--line)}
+.mdate{max-width:220px;margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}
+.mgrid small.muted{font-size:12.5px;line-height:1.35}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mcard{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px;border-radius:var(--r);border:2px solid transparent;background:var(--panel);cursor:pointer}
+.mcard > span{font-size:14px;font-weight:600;color:var(--mute)}
+.mcard b{font:700 30px/1.1 "Barlow Condensed",sans-serif}
+.mcard b small{font-size:16px}
+.mcard small{font-size:13px;color:var(--mute)}
+.mcard small.good{color:var(--ink);font-weight:600}
+.mcard small.bad{color:var(--red);font-weight:600}
+.mcard:hover:not(.off):not(.static){border-color:var(--ink)}
+.mcard.on{border-color:var(--red)}
+.mcard.off{opacity:.5;cursor:default;background:transparent;border:1.5px dashed var(--line)}
+.mcard.static{cursor:default}
+.mdetail{margin-top:20px}
+.mdetail h3{margin-top:0}
+.mhist{margin-top:14px}
+.mhist .row{flex-wrap:nowrap}
+.mhist .row span{flex:1}
+.alldates{margin-top:20px}
+.tscroll{overflow-x:auto}
+.tscroll table{min-width:720px}
+.mform .actions,#pform .actions{margin-top:18px;align-items:center}

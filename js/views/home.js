@@ -4,7 +4,7 @@ import { SESS } from '../data/routines.js';
 import { AnimationView, ON_RED } from '../anim/view.js';
 import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
-import { GOAL, planStart } from '../logic/planner.js';
+import { goalInfo, planStart } from '../logic/planner.js';
 import { startWorkout, activeWorkout } from './player.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, DAYS } from '../util.js';
@@ -43,7 +43,7 @@ export function render(app) {
     </div>
   </section>
   <section class="wrap pad">
-    ${st.goal ? (planStart(st.goal) > d0 ? `<div class="banner"><div><span class="ctype">Mi objetivo</span><br><strong>${esc(GOAL[st.goal.goal].name)}</strong><p style="margin:.4em 0 0">Tu plan empieza el ${esc(fmtDate(planStart(st.goal)))}. Hasta entonces sigues con tu plan actual.</p></div><a class="btn primary" href="#objetivo">Ver mi plan</a></div>` : '') : `<div class="banner"><div><span class="ctype">Nuevo</span><br><strong>¿Tienes un objetivo?</strong><p style="margin:.4em 0 0">Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo con descansos y progresión.</p></div><a class="btn primary" href="#objetivo">Elegir mi objetivo</a></div>`}
+    ${st.goal ? (planStart(st.goal) > d0 ? `<div class="banner"><div><span class="ctype">Mi objetivo</span><br><strong>${esc(goalInfo(st.goal).name)}</strong><p style="margin:.4em 0 0">Tu plan empieza el ${esc(fmtDate(planStart(st.goal)))}. Hasta entonces sigues con tu plan actual.</p></div><a class="btn primary" href="#objetivo">Ver mi plan</a></div>` : '') : `<div class="banner"><div><span class="ctype">Nuevo</span><br><strong>¿Tienes un objetivo?</strong><p style="margin:.4em 0 0">Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo con descansos y progresión.</p></div><a class="btn primary" href="#objetivo">Elegir mi objetivo</a></div>`}
     <div class="sechead"><h2>Esta semana</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></div>
     <div class="week">${week.map((w, i) => {
       const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id);

@@ -5,7 +5,7 @@ import { CIRC, SESS, WEEK, MONTH } from '../data/routines.js';
 import { secPerRep } from '../anim/view.js';
 import { store } from './store.js';
 import { parseISO, dayIndex } from '../util.js';
-import { planDay, GOAL } from './planner.js';
+import { planDay, goalsOf, goalInfo } from './planner.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
 const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
@@ -61,9 +61,9 @@ export const exerciseSession = ex => ({ id: 'ejercicio:' + ex.id, name: ex.name,
 // ¿Qué toca un día concreto? Programa mensual activo > plan semanal activo
 export function plannedFor(date) {
   const st = store.get();
-  if (st.goal && GOAL[st.goal.goal]) {
+  if (st.goal && goalsOf(st.goal).length) {
     const r = planDay(st.goal, date);
-    if (r) return { ...r, source: `Objetivo: ${GOAL[st.goal.goal].short}`, goal: true };
+    if (r) return { ...r, source: `Objetivo: ${goalInfo(st.goal).short}`, goal: true };
   }
   if (st.monthly && st.monthlyStart && MONTH[st.monthly]) {
     const diff = Math.round((date - parseISO(st.monthlyStart)) / 864e5);

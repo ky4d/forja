@@ -9,9 +9,10 @@ import { render as builder, snapshot as draftSnap, restore as draftRestore } fro
 import { syncCustom } from './logic/custom.js';
 import { render as progress } from './views/progress.js';
 import { render as goal } from './views/goal.js';
+import { render as profile } from './views/profile.js';
 
 const ROUTES = {
-  inicio: home, objetivo: goal, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
+  inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player,
 };
 
