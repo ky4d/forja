@@ -16,10 +16,12 @@ import { render as rest } from './views/rest.js';
 import { render as free, freeActive } from './views/free.js';
 import { restState, restActive } from './logic/rest.js';
 import { fmtTime } from './util.js';
+import { render as achievements } from './views/achievements.js';
+import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements,
 };
 
 const app = document.getElementById('app');
@@ -39,13 +41,21 @@ function go() {
   cleanup?.(); cleanup = null;
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + name));
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
-  route = name; restBar();
+  route = name; restBar(); achBadge();
   document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;
   cleanup = ROUTES[name](app) || null;
   scrollTo(0, 0);
 }
+
+// Punto en «Logros» cuando hay medallas nuevas sin ver
+function achBadge() {
+  const a = document.querySelector('#nav a[href="#logros"]'), n = route === 'logros' ? 0 : unseenCount();
+  a?.classList.toggle('newdot', n > 0);
+  a?.setAttribute('aria-label', n ? `Logros (${n} ${n === 1 ? 'nuevo' : 'nuevos'})` : 'Logros');
+}
+document.addEventListener('forja:ach', achBadge);
 
 setRender(go);
 addEventListener('hashchange', go);
@@ -54,6 +64,7 @@ function start(data) {
   const live = data?.workout || loadLive();
   if (live) restore(live);
   if (data?.draft) draftRestore(data.draft);
+  try { syncAchievements(); } catch { /* sin logros si algo falla */ }
   go();
 }
 const hot = window.claude?.hot;

@@ -9,6 +9,8 @@ import { isWeighted, lastKg, loggedExercises, newRecords } from '../logic/stats.
 import { stepOf } from '../logic/adapt.js';
 import { startRest, restState } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
+import { syncAchievements } from '../logic/achievements.js';
+import { celebrateHTML } from './achievements.js';
 import { openExercise, muscleList } from './ui.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
@@ -56,9 +58,10 @@ export function render(app) {
 
   function summary(e) {
     const vol = e.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
-    return `<div class="banner dark fsum"><div><span class="ctype">Entreno guardado</span><br><strong>${e.sets} ${e.sets === 1 ? 'serie' : 'series'} · ${new Set(e.log.map(s => s.ex)).size} ejercicios · ${fmtTime(e.secs)}</strong>
+    return `<div class="banner dark fsum"><div><span class="ctype">Entreno guardado</span><br><strong>${e.sets} ${e.sets === 1 ? 'serie' : 'series'} · ${((n) => n + (n === 1 ? ' ejercicio' : ' ejercicios'))(new Set(e.log.map(s => s.ex)).size)} · ${fmtTime(e.secs)}</strong>
       ${vol ? `<p>${Math.round(vol).toLocaleString('es-ES')} kg levantados en total.</p>` : ''}
       ${e.prs.length ? `<p><b>${e.prs.length === 1 ? 'Nuevo récord' : e.prs.length + ' récords nuevos'}:</b> ${e.prs.map(p => `${esc(EX[p.id].name)} ${nf(p.value)} ${p.metric.unit}`).join(' · ')}</p>` : ''}</div>
+      ${celebrateHTML(e.ach)}</div>
       <a class="btn primary" href="#progreso">Ver mi progreso</a></div>`;
   }
 
@@ -177,7 +180,7 @@ export function render(app) {
       const prs = newRecords(entry, store.get().history);
       store.addHistory(entry);
       store.set({ free: null });
-      done = { ...entry, prs }; msg = ''; picking = false;
+      done = { ...entry, prs, ach: syncAchievements() }; msg = ''; picking = false;
       document.dispatchEvent(new CustomEvent('forja:workout', { detail: entry }));
       draw(); scrollTo(0, 0);
     });

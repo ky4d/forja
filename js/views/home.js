@@ -8,6 +8,7 @@ import { goalInfo, planStart } from '../logic/planner.js';
 import { startWorkout, activeWorkout } from './player.js';
 import { navigate } from '../nav.js';
 import { daysSinceBackup } from '../logic/backup.js';
+import { evaluate } from '../logic/achievements.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
@@ -27,6 +28,7 @@ export function render(app) {
   let streak = 0;
   for (let i = 0; i < 365; i++) { const k = iso(addDays(d0, -i)); if (hist.some(h => h.date === k)) streak++; else if (i > 0) break; }
 
+  const ev = evaluate(), L = ev.level, ch = ev.challenge, lp = (L.xp - L.from) / (L.to - L.from);
   app.innerHTML = `<section class="hero">
     <div class="wrap hgrid">
       <div class="htext">
@@ -60,6 +62,11 @@ export function render(app) {
       <div><b>${streak}</b><span>días seguidos</span></div>
       <div><b>${hist.length}</b><span>sesiones en total</span></div>
     </div>
+    <a class="achstrip" href="#logros">
+      <div class="lvring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${(lp * 100).toFixed(1)} 100"/></svg><b>${L.n}</b></div>
+      <div><strong>Nivel ${L.n} · ${esc(L.title)}</strong><span>Reto del mes: ${esc(ch.name)} · ${ch.done ? '¡superado!' : `${ch.value} de ${ch.target}`}</span><div class="abar" aria-hidden="true"><i style="width:${Math.round(ch.value / ch.target * 100)}%"></i></div></div>
+      <em>Logros ›</em>
+    </a>
 
     <div class="sechead"><h2>Últimos entrenamientos</h2><a href="#progreso">Ver mi progreso ›</a></div>
     ${hist.length ? `<div class="list">${hist.slice(0, 6).map(h => `<div class="row static"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.sets} series</span></div>`).join('')}</div>`

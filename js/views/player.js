@@ -11,6 +11,8 @@ import { navigate } from '../nav.js';
 import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
+import { syncAchievements } from '../logic/achievements.js';
+import { celebrateHTML } from './achievements.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -37,7 +39,7 @@ export function startWorkout(session, mod = null) {
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, ach: W.ach } : null;
 export function restore(s) {
   if (!s?.session) return;
   W = { log: [], kg: {}, sugg: {}, swaps: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps), reps: 0, running: false };
@@ -113,6 +115,7 @@ function renderSummary(app) {
     <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>ejercicios</span></div>
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
+    ${celebrateHTML(W.ach)}
     ${W.log.length ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
       ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
@@ -268,6 +271,7 @@ function renderLive(app) {
     W.prs = newRecords(entry, store.get().history);
     W.entryDate = entry.date; W.rpe = null;
     if (W.log.length) store.addHistory(entry);
+    W.ach = W.log.length ? syncAchievements() : null;
     persist();
     clearInterval(timer);
     renderSummary(app);

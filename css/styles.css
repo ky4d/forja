@@ -645,3 +645,95 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .swaplist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .warm [data-warm].on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pside .warm{margin:10px 0}
+
+/* --- Logros --- */
+.medal{flex:none;overflow:visible}
+.medal .rib{fill:var(--red-deep)}
+.medal .disc{fill:#b06a35}
+.medal.m2 .disc{fill:#87939f}
+.medal.m3 .disc{fill:#c38f12}
+.medal .ring{fill:none;stroke:rgba(255,255,255,.5);stroke-width:1.5}
+.medal .ico{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.medal.locked .rib{fill:var(--line)}
+.medal.locked .disc{fill:var(--panel2)}
+.medal.locked .ring{stroke:var(--line)}
+.medal.locked .ico{stroke:var(--mute)}
+.abar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:8px 0 6px}
+.abar i{display:block;height:100%;background:var(--red);border-radius:4px}
+.alevel{display:grid;grid-template-columns:auto 1fr auto;gap:20px 28px;align-items:center;background:var(--panel);border-radius:var(--r);padding:20px 22px;margin:8px 0 20px}
+.lvring{position:relative;width:112px;height:112px}
+.lvring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.lvring circle{fill:none;stroke-width:9}
+.lvring .bg{stroke:var(--panel2)}
+.lvring .fg{stroke:var(--red);stroke-linecap:round}
+.lvring b{position:absolute;inset:0;display:grid;place-items:center;font:700 46px/1 "Barlow Condensed",sans-serif}
+.lvtext h2{margin:0 0 .2em}
+.lvtext p{margin:0}
+.lvtext .abar{max-width:420px}
+.lvstats{display:flex;flex-direction:column;gap:10px}
+.lvstats div{display:flex;flex-direction:column}
+.lvstats b{font:700 28px/1 "Barlow Condensed",sans-serif}
+.lvstats span{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.alevel{grid-template-columns:auto 1fr;align-items:start}.lvstats{grid-column:1/-1;flex-direction:row;justify-content:space-between}.lvring{width:88px;height:88px}.lvring b{font-size:36px}}
+.achall h3,.achpage .panel h3{font-size:24px;margin:.1em 0 .2em}
+.achall.done{background:var(--red-deep);color:#fff}
+.achall.done .ctype{color:#fff;opacity:.85}
+.achall.done .abar{background:rgba(255,255,255,.25)}
+.achall.done .abar i{background:#fff}
+.amonths{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.amonths span{font-size:13px;padding:2px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);text-transform:capitalize}
+.amonths span.ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.achall.done .amonths span{border-color:rgba(255,255,255,.4);color:#fff}
+.achall.done .amonths span.ok{background:#fff;color:#16181d}
+.aup{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.aup>div{display:flex;gap:12px;align-items:center}
+.aup>div>div{flex:1;display:flex;flex-direction:column}
+.aup span{font-size:14px;color:var(--mute)}
+.aup .abar{margin:4px 0 0}
+.aup .medal{opacity:.7}
+.achpage .chips small{opacity:.7;font-weight:500}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:14px}
+.ach{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border-radius:var(--r);padding:14px 16px}
+.ach .abody{flex:1}
+.ach h3{font-size:21px;margin:2px 0 4px}
+.ach .adesc{font-size:15px;margin:0;color:var(--mute)}
+.ach.got .adesc{color:var(--ink)}
+.ach.secret{background:transparent;border:1.5px dashed var(--line)}
+.ach .aval,.ach .adone{font-size:14px;margin:0;color:var(--mute)}
+.ach .adone{margin-top:8px;color:var(--ink);font-weight:600}
+.anew{display:inline-block;vertical-align:middle;font:600 12px/1 Barlow,sans-serif;background:var(--red);color:#fff;padding:4px 7px;border-radius:999px;margin-left:4px}
+.atiers{display:flex;gap:4px;margin-top:8px}
+.atiers span{font-size:12px;padding:1px 8px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute)}
+.atiers span.on{color:#fff;border-color:transparent}
+.atiers .t1.on{background:#9a5a2a}
+.atiers .t2.on{background:#6f7b87}
+.atiers .t3.on{background:#a87a0c}
+#nav a.newdot{position:relative}
+#nav a.newdot::after{content:"";position:absolute;top:6px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
+.acele{position:relative;overflow:hidden;background:rgba(255,255,255,.14);border-radius:var(--r);padding:14px 16px;margin:0 0 20px;max-width:640px;display:flex;flex-direction:column;gap:8px}
+.acele .medal .rib{fill:rgba(255,255,255,.75)}
+.acele>strong{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.acele .link{color:inherit;font-weight:600}
+.acelist{display:flex;flex-wrap:wrap;gap:10px 18px}
+.acelist>div{display:flex;align-items:center;gap:8px}
+.acelist span{display:flex;flex-direction:column;font-size:14px;line-height:1.25}
+.acelist b{font-size:16px}
+.acele .medal{animation:medalin .6s cubic-bezier(.3,1.6,.5,1) both}
+.acelist>div:nth-child(2) .medal{animation-delay:.12s}
+.acelist>div:nth-child(3) .medal{animation-delay:.24s}
+@keyframes medalin{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-10px;left:calc(var(--i) * 5.6%);width:7px;height:11px;border-radius:2px;background:#fff;opacity:0;animation:confe 1.8s ease-in calc(var(--i) * 45ms) 2 both}
+.confetti i:nth-child(3n){background:#f5c54a}
+.confetti i:nth-child(3n+1){background:#ffb3ab}
+@keyframes confe{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(190px) rotate(540deg)}}
+.achstrip{display:flex;align-items:center;gap:16px;text-decoration:none;background:var(--panel);border-radius:var(--r);padding:12px 16px;margin:16px 0}
+.achstrip .lvring{width:54px;height:54px;flex:none}
+.achstrip .lvring circle{stroke-width:11}
+.achstrip .lvring b{font-size:24px}
+.achstrip>div:not(.lvring){flex:1;display:flex;flex-direction:column}
+.achstrip strong{font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.achstrip span{font-size:14px;color:var(--mute)}
+.achstrip .abar{margin:6px 0 0;max-width:360px}
+.achstrip em{font-style:normal;font-weight:600;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.acele .medal,.confetti i{animation:none}.confetti{display:none}}
