@@ -10,6 +10,7 @@ import { syncCustom } from './logic/custom.js';
 import { render as progress } from './views/progress.js';
 import { render as goal } from './views/goal.js';
 import { render as profile } from './views/profile.js';
+import { splash } from './splash.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
@@ -40,6 +41,7 @@ function start(data) {
 }
 const hot = window.claude?.hot;
 syncCustom();
+splash();
 hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 
