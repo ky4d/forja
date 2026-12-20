@@ -260,8 +260,17 @@ function splitFor(p, days, w) {
   return list;
 }
 
+// Si el plan se cambió a mitad (días, nivel), las semanas anteriores usan los valores de entonces
+export function paramsForWeek(p, w) {
+  if (!p.segments?.length) return p;
+  const mon = iso(addDays(mondayOf(planStart(p)), w * 7));
+  const seg = p.segments.find(s => mon < s.until);
+  return seg ? { ...p, ...seg.params, segments: null } : p;
+}
+
 // Plan de una semana: 7 entradas { key, session|null, optional }
 export function weekPlan(p, w) {
+  p = paramsForWeek(p, w);
   const days = daysOf(p), map = DAYMAP[days], list = splitFor(p, days, w), blk = Math.floor(w / 4);
   const out = [...Array(7)].map(() => null);
   map.forEach((d, i) => { out[d] = sessionFor(p, list[i], blk); });
@@ -336,12 +345,12 @@ export function nutrition(p) {
   const d = daysOf(p), act = d <= 3 ? 1.375 : d <= 5 ? 1.55 : 1.725;
   const ids = goalsOf(p), lose = ids.includes('grasa'), gain = ids.includes('musculo');
   const adj = lose && gain ? -.1 : lose ? -.2 : gain ? .1 : ids.includes('fuerza') ? .05 : 0;
-  const maint = r50(bmr * act), kcal = Math.max(r50(bmr * act * (1 + adj)), r50(bmr));
+  const extra = +p.kcalAdj || 0, maint = r50(bmr * act), kcal = Math.max(r50(bmr * act * (1 + adj) + extra), r50(bmr));
   const perKg = lose || gain || ids.includes('fuerza') ? 1.8 : 1.4;
   const refKg = me.bmi > 30 ? 27 * (me.height / 100) ** 2 : me.kg; // con IMC alto, proteína sobre un peso de referencia
   const why = lose && gain ? 'un 10 % menos que tu gasto: perder grasa sin frenar el músculo'
     : lose ? 'un 20 % menos que tu gasto: un déficit moderado y sostenible'
     : gain ? 'un 10 % más que tu gasto: un superávit pequeño para ganar músculo con poca grasa'
     : adj > 0 ? 'un 5 % más que tu gasto para rendir en los entrenamientos' : 'lo mismo que gastas';
-  return { bmr: r50(bmr), maint, kcal, adj, why, protein: Math.round(refKg * perKg / 5) * 5, perKg, sexKnown: !!me.sex };
+  return { bmr: r50(bmr), maint, kcal, adj, extra, why, protein: Math.round(refKg * perKg / 5) * 5, perKg, sexKnown: !!me.sex };
 }

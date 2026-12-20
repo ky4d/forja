@@ -5,9 +5,10 @@ import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView } from '../anim/view.js';
 import { buildSteps, totalSecs, circuitSession, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
-import { lastKg, isWeighted, newRecords } from '../logic/stats.js';
+import { isWeighted, newRecords } from '../logic/stats.js';
+import { suggestKg, RPE } from '../logic/adapt.js';
 import { navigate } from '../nav.js';
-import { esc, $, fmtTime, fmtMin, iso, today } from '../util.js';
+import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -15,17 +16,17 @@ let audio = null;
 export const activeWorkout = () => W && !W.done ? W : null;
 
 export function startWorkout(session, mod = null) {
-  W = { session, mod, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {} };
+  W = { session, mod, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
   navigate('entrenar');
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate } : null;
 export function restore(s) {
   if (!s?.session) return;
-  W = { log: [], kg: {}, ...s, steps: buildSteps(s.session, s.mod), reps: 0, running: false };
+  W = { log: [], kg: {}, sugg: {}, ...s, steps: buildSteps(s.session, s.mod), reps: 0, running: false };
 }
 
 function enter(i) {
@@ -35,7 +36,7 @@ function enter(i) {
   W.reps = 0;
   // Lo que se registrará de esta serie (editable): reps hechas y peso
   W.cur = s.kind === 'work' && s.mode === 'reps'
-    ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? lastKg(store.get().history, s.ex)) : null }
+    ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? (W.sugg[s.ex] ??= suggestKg(store.get().history, s.ex)).kg) : null }
     : null;
 }
 
@@ -44,7 +45,7 @@ function record() {
   if (s.kind !== 'work') return;
   if (s.mode === 'time') W.log.push({ ex: s.ex, secs: Math.max(1, Math.round(s.secs - Math.max(0, W.remaining))) });
   else {
-    W.log.push({ ex: s.ex, reps: W.cur.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}) });
+    W.log.push({ ex: s.ex, reps: W.cur.reps, target: s.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}) });
     if (W.cur.kg) W.kg[s.ex] = W.cur.kg;
   }
 }
@@ -94,9 +95,18 @@ function renderSummary(app) {
     <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>ejercicios</span></div>
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
+    ${W.log.length ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
+      <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
+      ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
     <div class="actions"><button class="btn light" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
   $('#again', app).onclick = () => startWorkout(W.session, W.mod);
+  $$('[data-rpe]', app).forEach(b => b.onclick = () => {
+    W.rpe = +b.dataset.rpe;
+    const h = store.get().history, e = h.find(x => x.date === W.entryDate && x.id === W.session.id);
+    if (e) { e.rpe = W.rpe; store.set({ history: h }); }
+    renderSummary(app);
+  });
   $('#home', app).onclick = () => { W = null; navigate('inicio'); };
   $('#prog', app).onclick = () => { W = null; navigate('progreso'); };
 }
@@ -156,7 +166,8 @@ function renderLive(app) {
     el('pstage').classList.toggle('resting', s.kind === 'rest');
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
-      ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}` : '';
+      ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
+      ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}` : '';
     paint();
   }
 
@@ -200,6 +211,7 @@ function renderLive(app) {
     W.doneSets = W.log.length;
     const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
     W.prs = newRecords(entry, store.get().history);
+    W.entryDate = entry.date; W.rpe = null;
     if (W.log.length) store.addHistory(entry);
     clearInterval(timer);
     renderSummary(app);

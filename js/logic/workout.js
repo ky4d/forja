@@ -6,6 +6,8 @@ import { secPerRep } from '../anim/view.js';
 import { store } from './store.js';
 import { parseISO, dayIndex } from '../util.js';
 import { planDay, goalsOf, goalInfo } from './planner.js';
+import { autoAdjust, withAdjust, makeup } from './adapt.js';
+import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
 const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
@@ -63,7 +65,17 @@ export function plannedFor(date) {
   const st = store.get();
   if (st.goal && goalsOf(st.goal).length) {
     const r = planDay(st.goal, date);
-    if (r) return { ...r, source: `Objetivo: ${goalInfo(st.goal).short}`, goal: true };
+    if (r) {
+      const t = todayOf(), src = `Objetivo: ${goalInfo(st.goal).short}`;
+      if (date < t) return { ...r, source: src, goal: true };
+      const adj = autoAdjust(st.history, t);
+      // Día libre (o solo recuperación opcional) con una sesión perdida esta semana: se ofrece hoy
+      if (isoOf(date) === isoOf(t) && (!r.session || r.optional)) {
+        const m = makeup(st.goal, st.history, date);
+        if (m) return { ...r, session: m.session, mod: withAdjust(m.mod, adj), optional: false, makeup: m, source: src, goal: true };
+      }
+      return { ...r, mod: withAdjust(r.mod, adj), source: src, goal: true };
+    }
   }
   if (st.monthly && st.monthlyStart && MONTH[st.monthly]) {
     const diff = Math.round((date - parseISO(st.monthlyStart)) / 864e5);

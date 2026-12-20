@@ -1,7 +1,8 @@
 // Mi objetivo: eliges objetivo y plazo, y la app genera el plan completo
 // (sesiones, días de descanso, fases y progresión). Si ya hay un plan, muestra su panel.
 import { LEVELS } from '../data/catalog.js';
-import { buildSteps, totalSecs } from '../logic/workout.js';
+import { buildSteps, totalSecs, plannedFor } from '../logic/workout.js';
+import { autoAdjust, recommendations, applyRec, dismissRec, matcher, adherence } from '../logic/adapt.js';
 import { store } from '../logic/store.js';
 import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
 import { startWorkout } from './player.js';
@@ -147,7 +148,7 @@ function preview(p) {
 function forYou(p, compact) {
   const me = personal(p), n = nutrition(p), nfmt = x => x.toLocaleString('es-ES');
   const missing = [!me.age && 'tu fecha de nacimiento', !me.height && 'tu altura', !me.kg && 'tu peso'].filter(Boolean);
-  const food = n ? `<p class="kcal"><b>${nfmt(n.kcal)} kcal</b> al día <span class="muted">· ${esc(n.why)}</span></p>
+  const food = n ? `<p class="kcal"><b>${nfmt(n.kcal)} kcal</b> al día <span class="muted">· ${esc(n.why)}${n.extra ? ` (con tu ajuste de ${n.extra > 0 ? '+' : '−'}${Math.abs(n.extra)} kcal)` : ''}</span></p>
       <p class="kcal"><b>${n.protein} g de proteína</b> al día <span class="muted">· ${String(n.perKg).replace('.', ',')} g por kg</span></p>
       <p class="muted small">Tu gasto estimado es de unas ${nfmt(n.maint)} kcal con ${daysOf(p)} entrenamientos por semana (fórmula de Mifflin-St Jeor${n.sexKnown ? '' : ', sin sexo indicado'}). Es un punto de partida: si en 2 o 3 semanas tu peso no va como esperas, sube o baja 100–200 kcal. Si tienes alguna condición médica, consulta con un profesional.</p>`
     : me.youth ? '<p class="muted">Para menores de 16 años no calculamos calorías: lo mejor es comer variado y suficiente, y consultar dudas con un profesional.</p>'
@@ -179,10 +180,10 @@ function dashboard(app, p) {
   const elapsed = Math.min(totalDays, Math.max(0, Math.round((t - start) / 864e5) + 1));
   // Adherencia: sesiones planificadas hasta ayer más la de hoy si ya está hecha
   const past = notYet ? [] : plannedBetween(p, start, addDays(over ? end : t, -1));
-  const todayP = notYet || over ? null : planDay(p, t);
+  const todayP = notYet || over ? null : plannedFor(t);
   const todayDone = todayP?.session && done.has(tk + '|' + todayP.session.id);
-  if (todayDone && !todayP.optional) past.push({ date: tk, session: todayP.session });
-  const hit = past.filter(x => done.has(x.date + '|' + x.session.id)).length;
+  if (todayDone && !todayP.optional && !todayP.makeup) past.push({ date: tk, session: todayP.session });
+  const match = matcher(hist), hit = past.filter(x => match(x.date, x.session.id)).length;
   const allPlanned = plannedBetween(p, start, end).length;
   const pct = past.length ? Math.round(hit / past.length * 100) : null;
   const wk = weekPlan(p, wNow), wMon = addDays(mon0, wNow * 7);
@@ -196,7 +197,7 @@ function dashboard(app, p) {
       <div class="tbar" role="progressbar" aria-label="Tiempo del plan" aria-valuemin="0" aria-valuemax="${totalDays}" aria-valuenow="${elapsed}"><i style="width:${elapsed / totalDays * 100}%"></i></div>
       <div class="kpis"><div><b>${elapsed}/${totalDays}</b><span>días del plan</span></div><div><b>${hit}</b><span>de ${allPlanned} sesiones hechas</span></div><div><b>${pct == null ? '—' : pct + ' %'}</b><span>cumplimiento hasta hoy</span></div><div><b>${esc(fmtD(end, { day: 'numeric', month: 'short' }))}</b><span>fecha objetivo</span></div></div>
       <div class="todaybox">
-        ${s ? `<div><span class="ctype">Hoy${todayP.optional ? ' · opcional' : ''}</span><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s, todayP.mod)))}${todayDone ? ' · hecha' : ''}</span></div>
+        ${s ? `<div><span class="ctype">Hoy${todayP.optional ? ' · opcional' : todayP.makeup ? ' · sesión pendiente de la semana' : ''}</span><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s, todayP.mod)))}${todayDone ? ' · hecha' : ''}</span></div>
           <button class="btn light" id="today">${todayDone ? 'Repetir' : 'Empezar'}</button>`
         : `<div><span class="ctype">Hoy</span><strong>${notYet ? 'Aún no ha empezado' : over ? 'Plan terminado' : 'Descanso'}</strong><span>${notYet ? 'Mientras tanto, prueba la técnica de los ejercicios.' : over ? 'Revisa tu progreso y elige un nuevo objetivo.' : 'Recuperar también es entrenar.'}</span></div>`}
       </div>
@@ -210,6 +211,8 @@ function dashboard(app, p) {
       const ok = done.has(k + '|' + x.id);
       return `<button class="day${k === tk ? ' today' : ''}${ok ? ' done' : ''}${x.optional ? ' opt' : ''}" data-w="${wNow}" data-d="${i}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${esc(x.name)}</strong><span class="muted">${ok ? 'Hecha' : (x.optional ? 'Opcional · ' : '') + fmtMin(totalSecs(buildSteps(x, ph)))}</span></button>`;
     }).join('')}</div>
+
+    ${adaptHTML(p, todayP, notYet || over)}
 
     <h2>Fases del plan</h2>
     <p class="muted">Bloques de 4 semanas: tres de carga creciente y una de descarga para recuperar. La intensidad se ajusta sola cada semana.</p>
@@ -259,11 +262,33 @@ function dashboard(app, p) {
     else if (b.dataset.sess) { selSess = selSess === b.dataset.sess ? null : b.dataset.sess; dashboard(app, p); }
     else if (b.dataset.go) { const x = uniq(p, Math.floor(wNow / 4)).find(y => y.id === b.dataset.go); if (x) startWorkout(x, ph); }
     else if (b.id === 'change') { editing = true; W = draft(); wizard(app); scrollTo(0, 0); }
+    else if (b.dataset.rec) {
+      const r = recommendations(p, hist, t).find(x => x.id === b.dataset.rec);
+      if (r) { store.set({ goal: applyRec(p, r, t) }); dashboard(app, store.get().goal); }
+    }
+    else if (b.dataset.skip) { store.set({ goal: dismissRec(p, b.dataset.skip, t) }); dashboard(app, store.get().goal); }
     else if (b.id === 'drop') {
       if (!confirm('¿Dejar el plan? Tu historial y tu progreso se conservan.')) return;
       store.set({ goal: null }); W = null; navigate('objetivo');
     }
   };
+}
+
+// Cómo se adapta el plan: ajustes activos, sesión a recuperar y recomendaciones
+function adaptHTML(p, todayP, inactive) {
+  const t = today(), hist = store.get().history;
+  const adj = autoAdjust(hist, t), recs = inactive ? [] : recommendations(p, hist, t);
+  const ad = adherence(p, hist, addDays(t, -14), addDays(t, -1));
+  const live = [];
+  if (todayP?.makeup) live.push(`Te saltaste «${esc(todayP.makeup.session.name)}» el ${esc(fmtD(parseISO(todayP.makeup.from), { weekday: 'long', day: 'numeric' }))}: hoy tienes el día libre, así que te la propongo para hoy.`);
+  if (adj) live.push(esc(adj.note));
+  if (ad.pct != null) live.push(`Cumplimiento de las dos últimas semanas: ${ad.hit} de ${ad.planned} sesiones (${Math.round(ad.pct * 100)} %).`);
+  return `<h2>Cómo se adapta tu plan</h2>
+    <p class="muted">El plan aprende de lo que haces: sube el peso cuando completas todas las repeticiones, ajusta las series según cómo valoras cada sesión, te recoloca las sesiones perdidas y te propone cambios según tu peso y tu constancia.</p>
+    <div class="adapt">${live.length ? live.map(x => `<p class="gnote">${x}</p>`).join('') : '<p class="gnote">Aún no hay ajustes: entrena, valora cada sesión al terminar y anota tu peso en «Mi perfil», y el plan empezará a adaptarse.</p>'}</div>
+    ${recs.length ? `<h3>Recomendaciones</h3><div class="recs">${recs.map(r => `<div class="rec"><p>${esc(r.text)}${r.structural ? ' <span class="muted">Se aplica desde el lunes; las semanas anteriores no cambian.</span>' : ''}</p>
+      <div class="actions"><button class="btn primary small" data-rec="${r.id}">${esc(r.label)}</button><button class="btn small" data-skip="${r.id}">Ahora no</button></div></div>`).join('')}</div>` : ''}
+    ${p.applied?.length ? `<details class="tview"><summary>Cambios aplicados (${p.applied.length})</summary><ul class="applied">${[...p.applied].reverse().map(a => `<li>${esc(fmtD(parseISO(a.date), { day: 'numeric', month: 'short' }))}: ${esc(a.text)}</li>`).join('')}</ul></details>` : ''}`;
 }
 
 // Sesiones distintas del bloque actual, en orden de aparición

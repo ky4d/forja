@@ -7,7 +7,7 @@ import { store } from '../logic/store.js';
 import { goalInfo, planStart } from '../logic/planner.js';
 import { startWorkout, activeWorkout } from './player.js';
 import { navigate } from '../nav.js';
-import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, DAYS } from '../util.js';
+import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
   const st = store.get();
@@ -31,7 +31,7 @@ export function render(app) {
       <div class="htext">
         <span class="ctype">${esc(fmtDate(d0))} · ${esc(p.source)}${p.week != null ? ` · semana ${p.week + 1}: ${esc(p.mod.name)}` : ''}</span>
         <h1>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : 'Hoy toca descanso'}</h1>
-        <p>${p.session ? esc(p.goal ? (p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
+        <p>${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
         <div class="kpis"><div><b>${fmtMin(totalSecs(steps))}</b><span>duración</span></div><div><b>${exercisesOf(s).length}</b><span>ejercicios</span></div><div><b>${steps.filter(x => x.kind === 'work').length}</b><span>series</span></div></div>
         <div class="actions">
           ${live ? `<button class="btn light" id="resume">Continuar «${esc(live.session.name)}»</button>` : ''}
