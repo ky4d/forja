@@ -8,9 +8,10 @@ import { render as player, snapshot, restore, activeWorkout } from './views/play
 import { render as builder, snapshot as draftSnap, restore as draftRestore } from './views/builder.js';
 import { syncCustom } from './logic/custom.js';
 import { render as progress } from './views/progress.js';
+import { render as goal } from './views/goal.js';
 
 const ROUTES = {
-  inicio: home, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
+  inicio: home, objetivo: goal, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player,
 };
 

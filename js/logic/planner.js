@@ -1,0 +1,263 @@
+// Planificador por objetivos: a partir de objetivo, plazo, nivel, días y material
+// genera el plan completo (sesiones, descansos, fases y progresión semana a semana).
+// El plan no se guarda: se vuelve a generar igual a partir de los parámetros.
+import { EX } from '../data/exercises.js';
+import { isWeighted } from './stats.js';
+import { addDays, dayIndex, iso, mondayOf, parseISO } from '../util.js';
+
+export const GOALS = [
+  { id: 'grasa', name: 'Perder grasa', short: 'Perder grasa', minWeeks: 8, days: [3, 4, 5],
+    desc: 'Fuerza para conservar el músculo y circuitos para gastar más energía.',
+    keys: ['Entrena fuerza aunque tu meta sea adelgazar: ayuda a que lo que pierdas sea grasa y no músculo.', 'Los circuitos y el HIIT suman gasto, pero el resultado depende sobre todo de la alimentación: un déficit moderado y sostenible.', 'Pésate 1 o 2 veces por semana a la misma hora y mira la tendencia, no el dato de un día.'] },
+  { id: 'musculo', name: 'Ganar músculo', short: 'Ganar músculo', minWeeks: 12, days: [3, 4, 5],
+    desc: 'Series de 8 a 12 repeticiones cerca del fallo y más volumen semana a semana.',
+    keys: ['Termina cada serie con 1 o 2 repeticiones en reserva: cerca del fallo, pero con buena técnica.', 'Sube el peso cuando completes todas las series y repeticiones con margen.', 'Come suficiente proteína y algo más de energía de la que gastas; duerme 7–9 horas.'] },
+  { id: 'fuerza', name: 'Ganar fuerza', short: 'Ganar fuerza', minWeeks: 8, days: [3, 4, 4],
+    desc: 'Ejercicios básicos pesados con pocas repeticiones y descansos largos.',
+    keys: ['Los ejercicios principales siempre son los mismos para poder medir el progreso.', 'Descansa lo que pide el plan (2–3 min): con poco descanso no se entrena fuerza.', 'Anota el peso de cada serie: la app te propone el último que usaste.'] },
+  { id: 'resistencia', name: 'Mejorar la resistencia', short: 'Resistencia', minWeeks: 6, days: [3, 4, 5],
+    desc: 'Circuitos e intervalos para aguantar más y recuperarte antes entre esfuerzos.',
+    keys: ['En los intervalos busca un esfuerzo alto pero repetible en todas las vueltas.', 'Si una sesión se te queda corta, añade una vuelta antes de subir la intensidad.', 'Notarás el progreso en que te cuesta menos el mismo circuito.'] },
+  { id: 'salud', name: 'Salud y movilidad', short: 'Salud', minWeeks: 4, days: [3, 3, 4],
+    desc: 'Fuerza general, core y movilidad para sentirte mejor y moverte sin molestias.',
+    keys: ['La constancia importa más que la intensidad: mejor 3 sesiones moderadas que 1 durísima.', 'Las sesiones de movilidad son tan importantes como las de fuerza.', 'Si algo duele (no confundir con el esfuerzo), para y sustitúyelo por otro ejercicio.'] },
+];
+export const GOAL = Object.fromEntries(GOALS.map(g => [g.id, g]));
+export const WEEK_OPTIONS = [4, 8, 12, 16, 20, 24];
+export const EQUIP_SETS = {
+  gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas y cajón.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon'] },
+  casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell y esterilla.', set: ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla'] },
+  nada: { name: 'Sin material', desc: 'Solo tu cuerpo y una esterilla.', set: ['corporal', 'esterilla'] },
+};
+
+// Patrones de movimiento: ejercicios candidatos por orden de preferencia
+const SLOTS = {
+  squat: ['sentadilla-barra', 'sentadilla-goblet', 'sentadilla-bulgara', 'sentadilla'],
+  hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'puente-gluteos'],
+  glute: ['hip-thrust', 'puente-gluteos'],
+  lunge: ['sentadilla-bulgara', 'zancada'],
+  hpush: ['press-banca', 'press-banca-mancuernas', 'flexiones'],
+  hpull: ['remo-barra', 'remo-mancuerna', 'superman'],
+  vpull: ['dominadas', 'remo-mancuerna', 'superman'],
+  vpush: ['press-militar', 'flexiones'],
+  tri: ['extension-triceps', 'fondos-banco', 'flexiones'],
+  bi: ['curl-biceps', 'remo-mancuerna', 'superman'],
+  calves: ['elevacion-talones'],
+  core: ['plancha', 'dead-bug', 'crunch', 'bird-dog', 'elevacion-piernas', 'mountain-climbers', 'superman'],
+  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing'],
+};
+
+// Prescripción por objetivo y papel del ejercicio en la sesión
+const RX = {
+  fuerza: { main: { sets: 4, reps: 5, rest: 150 }, acc: { sets: 3, reps: 8, rest: 90 }, core: { sets: 3, reps: 10, secs: 30, rest: 45 } },
+  musculo: { main: { sets: 4, reps: 8, rest: 90 }, acc: { sets: 3, reps: 12, rest: 60 }, core: { sets: 3, reps: 12, secs: 40, rest: 45 } },
+  grasa: { main: { sets: 3, reps: 12, rest: 60 }, acc: { sets: 3, reps: 15, rest: 45 }, core: { sets: 3, reps: 15, secs: 40, rest: 30 } },
+  resistencia: { main: { sets: 3, reps: 15, rest: 45 }, acc: { sets: 2, reps: 15, rest: 45 }, core: { sets: 3, reps: 15, secs: 45, rest: 30 } },
+  salud: { main: { sets: 3, reps: 10, rest: 75 }, acc: { sets: 2, reps: 12, rest: 60 }, core: { sets: 2, reps: 10, secs: 30, rest: 45 } },
+};
+
+// Plantillas de sesión: bloques con [patrón, papel]
+const T = {
+  fbA: { name: 'Cuerpo completo A', focus: 'Todo el cuerpo', main: [['squat', 'main'], ['hpush', 'main'], ['hinge', 'main'], ['hpull', 'main']], acc: [['core', 'core'], ['core', 'core']] },
+  fbB: { name: 'Cuerpo completo B', focus: 'Todo el cuerpo', main: [['hinge', 'main'], ['vpush', 'main'], ['lunge', 'main'], ['vpull', 'main']], acc: [['glute', 'acc'], ['core', 'core']] },
+  fbC: { name: 'Cuerpo completo C', focus: 'Todo el cuerpo', main: [['lunge', 'main'], ['hpush', 'main'], ['glute', 'main'], ['hpull', 'main']], acc: [['tri', 'acc'], ['bi', 'acc'], ['core', 'core']] },
+  torsoA: { name: 'Torso A', focus: 'Pecho, espalda y brazos', main: [['hpush', 'main'], ['hpull', 'main'], ['vpush', 'main'], ['vpull', 'main']], acc: [['bi', 'acc'], ['tri', 'acc'], ['core', 'core']] },
+  torsoB: { name: 'Torso B', focus: 'Espalda, pecho y brazos', main: [['vpull', 'main'], ['hpush', 'main'], ['hpull', 'main'], ['vpush', 'main']], acc: [['tri', 'acc'], ['bi', 'acc'], ['core', 'core']] },
+  piernaA: { name: 'Pierna A', focus: 'Cuádriceps y glúteos', main: [['squat', 'main'], ['hinge', 'main']], acc: [['lunge', 'acc'], ['glute', 'acc'], ['calves', 'acc'], ['core', 'core']] },
+  piernaB: { name: 'Pierna B', focus: 'Glúteos e isquiotibiales', main: [['hinge', 'main'], ['squat', 'main']], acc: [['glute', 'acc'], ['lunge', 'acc'], ['calves', 'acc'], ['core', 'core']] },
+  empuje: { name: 'Empuje', focus: 'Pecho, hombros y tríceps', main: [['hpush', 'main'], ['vpush', 'main']], acc: [['tri', 'acc'], ['tri', 'acc'], ['core', 'core']] },
+  tiron: { name: 'Tirón', focus: 'Espalda y bíceps', main: [['vpull', 'main'], ['hpull', 'main']], acc: [['bi', 'acc'], ['hpull', 'acc'], ['core', 'core']] },
+  hiit: { name: 'HIIT', focus: 'Intervalos de alta intensidad', circuit: 'hiit' },
+  metcon: { name: 'Circuito de fuerza-resistencia', focus: 'Todo el cuerpo por tiempo', circuit: 'metcon' },
+  coreCardio: { name: 'Core y cardio', focus: 'Abdomen, lumbares y pulso', main: [['core', 'core'], ['core', 'core'], ['core', 'core']], circuit: 'cardio' },
+  movilidad: { name: 'Movilidad', focus: 'Movilidad y core suave', fixed: 'movilidad' },
+  recuperacion: { name: 'Recuperación activa', focus: 'Opcional · suave, para recuperar', fixed: 'recuperacion' },
+};
+const withFinisher = k => ({ ...T[k], name: T[k].name + ' + finisher', finisher: true });
+
+// Qué sesiones van en cada día de entrenamiento según objetivo y días por semana.
+// Cada opción es una lista de semanas que se alternan.
+const SPLITS = {
+  fuerza: { 2: [['fbA', 'fbB']], 3: [['fbA', 'fbB', 'fbA'], ['fbB', 'fbA', 'fbB']], 4: [['torsoA', 'piernaA', 'torsoB', 'piernaB']], 5: [['torsoA', 'piernaA', 'torsoB', 'piernaB', 'fbC']], 6: [['torsoA', 'piernaA', 'torsoB', 'piernaB', 'torsoA', 'piernaB']] },
+  musculo: { 2: [['fbA', 'fbB']], 3: [['fbA', 'fbB', 'fbC']], 4: [['torsoA', 'piernaA', 'torsoB', 'piernaB']], 5: [['empuje', 'tiron', 'piernaA', 'torsoB', 'piernaB']], 6: [['empuje', 'tiron', 'piernaA', 'empuje', 'tiron', 'piernaB']] },
+  grasa: { 2: [['fbA+', 'fbB+']], 3: [['fbA+', 'hiit', 'fbB+']], 4: [['fbA+', 'hiit', 'fbB+', 'coreCardio']], 5: [['fbA+', 'hiit', 'fbB+', 'coreCardio', 'metcon']], 6: [['fbA+', 'hiit', 'fbB+', 'coreCardio', 'metcon', 'hiit']] },
+  resistencia: { 2: [['metcon', 'hiit']], 3: [['metcon', 'hiit', 'fbA']], 4: [['metcon', 'hiit', 'fbA', 'coreCardio']], 5: [['metcon', 'hiit', 'fbA', 'coreCardio', 'metcon']], 6: [['metcon', 'hiit', 'fbA', 'coreCardio', 'metcon', 'hiit']] },
+  salud: { 2: [['fbA', 'movilidad']], 3: [['fbA', 'movilidad', 'fbB']], 4: [['fbA', 'movilidad', 'fbB', 'coreCardio']], 5: [['fbA', 'movilidad', 'fbB', 'coreCardio', 'movilidad']], 6: [['fbA', 'movilidad', 'fbB', 'coreCardio', 'fbC', 'movilidad']] },
+};
+// Días de la semana (0 = lunes) en que se entrena
+const DAYMAP = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+
+export const autoDays = (goal, level) => GOAL[goal].days[level];
+export const daysOf = p => p.days || autoDays(p.goal, p.level);
+
+// --- Construcción de sesiones ---------------------------------------------
+function ctxOf(p) { return { avail: new Set(EQUIP_SETS[p.equip].set), level: p.level }; }
+const usable = (id, ctx) => EX[id] && EX[id].equip.every(e => ctx.avail.has(e)) && EX[id].level <= ctx.level + 1;
+
+function pick(slot, ctx, used, variant) {
+  const c = SLOTS[slot].filter(id => usable(id, ctx) && !used.has(id))
+    .sort((a, b) => (EX[a].level > ctx.level) - (EX[b].level > ctx.level));
+  if (!c.length) return null;
+  const id = c[variant % Math.min(2, c.length)];
+  used.add(id);
+  return EX[id];
+}
+
+function prescribe(ex, role, p) {
+  const r = RX[p.goal][role];
+  const sets = r.sets + (role === 'main' && p.level === 2 ? 1 : 0);
+  if (ex.mode === 'time') return { ex: ex.id, sets, secs: r.secs ?? ex.def.secs, rest: r.rest };
+  const reps = isWeighted(ex.id) ? r.reps : Math.max(r.reps, ex.def.reps);
+  return { ex: ex.id, sets, reps, rest: r.rest };
+}
+
+function circuitDef(kind, p, used, variant) {
+  const ctx = ctxOf(p), lvl = p.level;
+  const take = (slots) => slots.map((s, i) => pick(s, ctx, used, variant + i)).filter(Boolean).map(e => e.id);
+  const timing = {
+    hiit: p.goal === 'resistencia' ? { work: 45, rest: 15, rounds: 4 } : { work: 40, rest: 20, rounds: 4 },
+    metcon: { work: 40, rest: 20, rounds: 3 },
+    cardio: { work: 30, rest: 30, rounds: 3 },
+    finisher: { work: 30, rest: 15, rounds: 3 },
+  }[kind];
+  if (lvl === 0) { timing.work = Math.min(timing.work, 30); timing.rest = Math.max(timing.rest, 30); timing.rounds = Math.min(timing.rounds, 3); }
+  const items = take({
+    hiit: ['cardio', 'cardio', 'core', 'cardio', 'squat'],
+    metcon: ['squat', 'hpush', 'hinge', 'hpull', 'cardio', 'core'],
+    cardio: ['cardio', 'cardio', 'cardio'],
+    finisher: ['cardio', 'cardio', 'core'],
+  }[kind]);
+  const names = { hiit: 'HIIT', metcon: 'Fuerza-resistencia', cardio: 'Cardio', finisher: 'Finisher' };
+  return { id: `${kind}-${p.goal}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
+}
+
+const WARM = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
+const COOL = { name: 'Vuelta a la calma', items: [{ ex: 'estiramiento-isquios', sets: 1, secs: 30, rest: 10 }, { ex: 'estiramiento-flexores', sets: 1, secs: 30, rest: 10 }, { ex: 'postura-nino', sets: 1, secs: 40, rest: 0 }] };
+const FIXED = {
+  movilidad: [{ name: 'Movilidad', items: [
+    { ex: 'circulos-brazos', sets: 2, secs: 40, rest: 10 }, { ex: 'bird-dog', sets: 3, reps: 8, rest: 20 }, { ex: 'puente-gluteos', sets: 3, reps: 12, rest: 30 },
+    { ex: 'dead-bug', sets: 3, reps: 8, rest: 20 }, { ex: 'superman', sets: 2, reps: 10, rest: 20 }, { ex: 'plancha', sets: 2, secs: 30, rest: 30 },
+    { ex: 'estiramiento-flexores', sets: 2, secs: 40, rest: 10 }, { ex: 'estiramiento-isquios', sets: 2, secs: 40, rest: 10 },
+    { ex: 'estiramiento-cuadriceps', sets: 2, secs: 40, rest: 10 }, { ex: 'postura-nino', sets: 2, secs: 60, rest: 0 },
+  ] }],
+  recuperacion: [{ name: 'Recuperación', items: [
+    { ex: 'circulos-brazos', sets: 2, secs: 40, rest: 10 }, { ex: 'rodillas-altas', sets: 2, secs: 40, rest: 20 }, { ex: 'bird-dog', sets: 3, reps: 8, rest: 15 },
+    { ex: 'puente-gluteos', sets: 2, reps: 12, rest: 20 }, { ex: 'estiramiento-flexores', sets: 3, secs: 40, rest: 10 },
+    { ex: 'estiramiento-isquios', sets: 3, secs: 40, rest: 10 }, { ex: 'estiramiento-cuadriceps', sets: 2, secs: 40, rest: 10 }, { ex: 'postura-nino', sets: 2, secs: 60, rest: 0 },
+  ] }],
+};
+
+const cache = new Map();
+// Sesión generada para una plantilla y un bloque (el bloque cambia los accesorios)
+export function sessionFor(p, key, block) {
+  const ck = JSON.stringify([p.goal, p.level, p.equip, key, block]);
+  if (cache.has(ck)) return cache.get(ck);
+  const tpl = key.endsWith('+') ? withFinisher(key.slice(0, -1)) : T[key];
+  const ctx = ctxOf(p), used = new Set();
+  const id = `obj-${p.goal}-${p.equip}-${p.level}-${key.replace('+', 'f')}-${block % 2}`;
+  let blocks;
+  if (tpl.fixed) blocks = FIXED[tpl.fixed];
+  else {
+    blocks = [WARM];
+    // Los ejercicios principales no cambian (para medir el progreso); los accesorios rotan por bloque
+    if (tpl.main) {
+      const items = tpl.main.map(([s, role]) => { const ex = pick(s, ctx, used, role === 'main' ? 0 : block); return ex && prescribe(ex, role, p); }).filter(Boolean);
+      if (items.length) blocks.push({ name: tpl.circuit ? 'Core' : 'Principal', items });
+    }
+    if (tpl.acc) {
+      const items = tpl.acc.map(([s, role]) => { const ex = pick(s, ctx, used, block); return ex && prescribe(ex, role, p); }).filter(Boolean);
+      if (items.length) blocks.push({ name: 'Accesorios', items });
+    }
+    if (tpl.circuit) { const def = circuitDef(tpl.circuit, p, used, block); blocks.push({ name: 'Circuito', circuit: def.id, def }); }
+    // Con poco material algunas plantillas se quedan cortas: se completan con un finisher
+    const strength = blocks.slice(1).reduce((n, b) => n + (b.items ? b.items.filter(i => EX[i.ex].type === 'fuerza').length : 0), 0);
+    if (tpl.finisher || (tpl.main && !tpl.circuit && strength < 4)) { const def = circuitDef('finisher', p, used, block + 1); blocks.push({ name: 'Finisher', circuit: def.id, def }); }
+    blocks.push(COOL);
+  }
+  const s = { id, name: tpl.name, short: tpl.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), focus: tpl.focus, level: p.level, desc: '', blocks, generated: true, optional: key === 'recuperacion' };
+  cache.set(ck, s);
+  return s;
+}
+
+// --- Fases y progresión ---------------------------------------------------
+export function weekPhase(p, w) {
+  const blk = Math.floor(w / 4), pos = w % 4, last = w === p.weeks - 1;
+  const heavy = p.goal === 'fuerza';
+  const bonus = blk >= 2 && !heavy && pos < 3 ? 1 : 0;
+  const repsBlk = heavy ? Math.max(.8, 1 - .1 * blk) : 1;
+  if (last) return { kind: 'final', name: 'Semana final', sets: 0, reps: repsBlk, block: blk, note: 'Comprueba tu progreso: intenta superar tus mejores marcas y anota tu peso.' };
+  const P = [
+    blk === 0 ? { kind: 'adapt', name: 'Adaptación', sets: -1, reps: 1, note: 'Pesos cómodos y técnica perfecta. Deja 3 o 4 repeticiones en reserva.' }
+      : { kind: 'base', name: 'Base', sets: 0, reps: 1, note: 'Empieza el bloque con un poco más de peso que el anterior.' },
+    { kind: 'dev', name: 'Desarrollo', sets: 0, reps: 1, note: 'Si completaste todo la semana pasada, sube un poco el peso.' },
+    { kind: 'prog', name: 'Progresión', sets: 1, reps: heavy ? .85 : 1, note: heavy ? 'Menos repeticiones y más peso: la semana más exigente del bloque.' : 'Una serie más en cada ejercicio: la semana más exigente del bloque.' },
+    { kind: 'deload', name: 'Descarga', sets: -1, reps: .8, note: 'Semana suave para recuperar: menos series y menos peso. No te la saltes.' },
+  ][pos];
+  return { ...P, sets: P.sets + bonus, reps: Math.round(P.reps * repsBlk * 100) / 100, block: blk };
+}
+
+// Plan de una semana: 7 entradas { key, session|null, optional }
+export function weekPlan(p, w) {
+  const days = daysOf(p), map = DAYMAP[days], opts = SPLITS[p.goal][days];
+  const list = opts[w % opts.length], blk = Math.floor(w / 4);
+  const out = [...Array(7)].map(() => null);
+  map.forEach((d, i) => { out[d] = sessionFor(p, list[i], blk); });
+  // Un día libre como recuperación activa opcional (sábado si está libre), domingo siempre descanso
+  if (days <= 5 && p.goal !== 'salud') {
+    const d = out[5] ? [2, 3, 4].find(x => !out[x]) : 5;
+    if (d != null) out[d] = sessionFor(p, 'recuperacion', blk);
+  }
+  return out;
+}
+
+export const planStart = p => parseISO(p.start);
+export const planEnd = p => addDays(mondayOf(planStart(p)), p.weeks * 7 - 1);
+
+// ¿Qué toca un día? null si el día está fuera del plan
+export function planDay(p, date) {
+  const s = planStart(p), m = mondayOf(s);
+  const w = Math.floor(Math.round((date - m) / 864e5) / 7);
+  if (date < s || w < 0 || w >= p.weeks) return null;
+  const session = weekPlan(p, w)[dayIndex(date)];
+  return { session, mod: weekPhase(p, w), week: w, optional: !!session?.optional };
+}
+
+// Todas las sesiones planificadas (no opcionales) entre dos fechas, incluidas
+export function plannedBetween(p, from, to) {
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const r = planDay(p, d);
+    if (r?.session && !r.optional) out.push({ date: iso(d), session: r.session });
+  }
+  return out;
+}
+
+// --- Expectativas realistas -----------------------------------------------
+const nf = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+export function advice(p) {
+  const g = GOAL[p.goal], out = [];
+  if (p.weeks < g.minWeeks) out.push({ warn: true, text: `En ${p.weeks} semanas notarás mejoras, pero para cambios claros en «${g.short.toLowerCase()}» se suelen necesitar al menos ${g.minWeeks}.` });
+  const cur = +p.currentKg, tgt = +p.targetKg;
+  if (cur > 0 && tgt > 0) {
+    if (p.goal === 'grasa') {
+      if (tgt >= cur) out.push({ warn: true, text: 'Para perder grasa, el peso objetivo debería ser menor que el actual.' });
+      else {
+        const perWeek = (cur - tgt) / p.weeks, pct = perWeek / cur * 100;
+        const need = WEEK_OPTIONS.find(w => (cur - tgt) / w / cur * 100 <= 1);
+        out.push(pct > 1
+          ? { warn: true, text: `Perder ${nf(cur - tgt)} kg en ${p.weeks} semanas son ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es muy rápido: un ritmo sostenible suele estar entre el 0,5 y el 1 % por semana.${need ? ` Con ${need} semanas sería más realista.` : ' Plantéalo como dos objetivos seguidos.'}` }
+          : { text: `Ritmo previsto: ${nf(perWeek)} kg por semana (${nf(pct)} % de tu peso). Es un ritmo realista y sostenible.` });
+      }
+    }
+    if (p.goal === 'musculo') {
+      if (tgt <= cur) out.push({ warn: true, text: 'Para ganar músculo, el peso objetivo debería ser mayor que el actual.' });
+      else {
+        const perMonth = (tgt - cur) / p.weeks * 4.33, max = [1, .7, .4][p.level];
+        out.push(perMonth > max
+          ? { warn: true, text: `Ganar ${nf(tgt - cur)} kg en ${p.weeks} semanas son ${nf(perMonth)} kg al mes. A tu nivel, más de ${nf(max)} kg al mes suele ser sobre todo grasa. Considera un objetivo de ${nf(cur + max * p.weeks / 4.33)} kg.` }
+          : { text: `Ritmo previsto: ${nf(perMonth)} kg al mes. Es un ritmo razonable para ganar músculo con poca grasa.` });
+      }
+    }
+  }
+  return out;
+}

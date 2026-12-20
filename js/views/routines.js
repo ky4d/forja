@@ -10,9 +10,9 @@ import { esc, fmtMin } from '../util.js';
 
 const exLink = id => `<button class="link" data-open="${id}">${esc(EX[id].name)}</button>`;
 
-function blockHTML(b) {
+export function blockHTML(b) {
   if (b.circuit) {
-    const c = CIRC[b.circuit];
+    const c = b.def || CIRC[b.circuit];
     if (!c) return `<div class="blk"><h4>${esc(b.name)}</h4><p class="muted">Este circuito ya no existe.</p></div>`;
     return `<div class="blk"><h4>${esc(b.name)} · ${esc(c.name)}</h4><p class="muted">${c.rounds} vueltas · ${c.work} s trabajo / ${c.rest} s pausa</p>
       <ul class="items">${c.items.map(id => `<li>${exLink(id)}<span>${c.work} s</span></li>`).join('')}</ul></div>`;

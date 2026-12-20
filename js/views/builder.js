@@ -30,7 +30,10 @@ export function editSession(s, copy = false) {
   delete draft.custom;
   isNew = copy || !s;
   if (isNew) { draft.id = newId('mi'); if (copy) draft.name = `${s.name} (copia)`; }
-  draft.blocks = draft.blocks.map(b => b.circuit ? { name: b.name, circuit: b.circuit } : { name: b.name, items: b.items.map(i => ({ ...i })) });
+  draft.blocks = draft.blocks.map(b => b.circuit && b.def && !CIRC[b.circuit]
+    ? { name: b.name, items: b.def.items.map(ex => ({ ex, sets: b.def.rounds, secs: b.def.work, rest: b.def.rest })) }
+    : b.circuit ? { name: b.name, circuit: b.circuit } : { name: b.name, items: b.items.map(i => ({ ...i })) });
+  delete draft.generated; delete draft.optional;
   mode = 'session'; navigate('crear');
 }
 export function editCircuit(c, copy = false) {

@@ -28,6 +28,7 @@ export function renderWeekly(app) {
   app.innerHTML = `<section class="wrap pad">
     <h1>Plan semanal</h1>
     <p class="lead">Qué sesión toca cada día de la semana. El plan activo decide lo que ves en Inicio.</p>
+    ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, decide lo que toca cada día. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${WEEKLY.map(w => `<button role="tab" data-w="${w.id}" class="${w.id === selWeek ? 'on' : ''}">${esc(w.name)}${w.id === st.weekly ? ' · activo' : ''}</button>`).join('')}</div>
     <div class="phead">
       <div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p>
@@ -59,6 +60,7 @@ export function renderMonthly(app) {
   app.innerHTML = `<section class="wrap pad">
     <h1>Programa mensual</h1>
     <p class="lead">Cuatro semanas sobre un plan semanal con progresión: el volumen sube y la última semana se ajusta para recuperar.</p>
+    ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, tiene prioridad sobre los programas mensuales. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${MONTHLY.map(x => `<button role="tab" data-m="${x.id}" class="${x.id === selMonth ? 'on' : ''}">${esc(x.name)}${x.id === st.monthly ? ' · activo' : ''}</button>`).join('')}</div>
     <div class="phead">
       <div><h2>${esc(m.name)}</h2><p>${esc(m.desc)}</p><p class="muted">Basado en el plan «${esc(plan.name)}»${active ? ` · empezó el ${esc(start.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}` : ''}.</p></div>

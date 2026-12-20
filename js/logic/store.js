@@ -1,7 +1,7 @@
 // Preferencias e historial guardados en este navegador (localStorage).
 const KEY = 'forja.v1';
 const DEFAULTS = { weekly: 'principiante-3', monthly: null, monthlyStart: null, history: [], sound: true,
-  mySessions: [], myCircuits: [], bodyWeight: [], myWeek: [null, null, null, null, null, null, null] };
+  mySessions: [], myCircuits: [], bodyWeight: [], goal: null, myWeek: [null, null, null, null, null, null, null] };
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }

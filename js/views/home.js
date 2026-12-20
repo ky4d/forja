@@ -4,6 +4,7 @@ import { SESS } from '../data/routines.js';
 import { AnimationView, ON_RED } from '../anim/view.js';
 import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
+import { GOAL, planStart } from '../logic/planner.js';
 import { startWorkout, activeWorkout } from './player.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, DAYS } from '../util.js';
@@ -29,8 +30,8 @@ export function render(app) {
     <div class="wrap hgrid">
       <div class="htext">
         <span class="ctype">${esc(fmtDate(d0))} · ${esc(p.source)}${p.week != null ? ` · semana ${p.week + 1}: ${esc(p.mod.name)}` : ''}</span>
-        <h1>${p.session ? esc(s.name) : 'Hoy toca descanso'}</h1>
-        <p>${p.session ? esc(s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
+        <h1>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : 'Hoy toca descanso'}</h1>
+        <p>${p.session ? esc(p.goal ? (p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
         <div class="kpis"><div><b>${fmtMin(totalSecs(steps))}</b><span>duración</span></div><div><b>${exercisesOf(s).length}</b><span>ejercicios</span></div><div><b>${steps.filter(x => x.kind === 'work').length}</b><span>series</span></div></div>
         <div class="actions">
           ${live ? `<button class="btn light" id="resume">Continuar «${esc(live.session.name)}»</button>` : ''}
@@ -42,11 +43,12 @@ export function render(app) {
     </div>
   </section>
   <section class="wrap pad">
-    <div class="sechead"><h2>Esta semana</h2><a href="#${st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></div>
+    ${st.goal ? (planStart(st.goal) > d0 ? `<div class="banner"><div><span class="ctype">Mi objetivo</span><br><strong>${esc(GOAL[st.goal.goal].name)}</strong><p style="margin:.4em 0 0">Tu plan empieza el ${esc(fmtDate(planStart(st.goal)))}. Hasta entonces sigues con tu plan actual.</p></div><a class="btn primary" href="#objetivo">Ver mi plan</a></div>` : '') : `<div class="banner"><div><span class="ctype">Nuevo</span><br><strong>¿Tienes un objetivo?</strong><p style="margin:.4em 0 0">Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo con descansos y progresión.</p></div><a class="btn primary" href="#objetivo">Elegir mi objetivo</a></div>`}
+    <div class="sechead"><h2>Esta semana</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></div>
     <div class="week">${week.map((w, i) => {
       const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id);
       return w.session
-        ? `<button class="day${isT ? ' today' : ''}${ok ? ' done' : ''}" data-i="${i}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>${esc(w.session.name)}</strong><span class="muted">${ok ? 'Hecha' : fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></button>`
+        ? `<button class="day${isT ? ' today' : ''}${ok ? ' done' : ''}${w.optional ? ' opt' : ''}" data-i="${i}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>${esc(w.session.name)}</strong><span class="muted">${ok ? 'Hecha' : (w.optional ? 'Opcional · ' : '') + fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></button>`
         : `<div class="day rest${isT ? ' today' : ''}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>Descanso</strong><span class="muted">Recupera</span></div>`;
     }).join('')}</div>
 
