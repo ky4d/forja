@@ -3,6 +3,7 @@ import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
 import { lineChart } from './charts.js';
 import { backupHTML, bindBackup, resetBackup } from './backup.js';
+import { THEMES, themePref, setTheme } from '../theme.js';
 import { esc, $, $$, iso, parseISO, today } from '../util.js';
 
 let sel = 'peso', msg = '', pmsg = '';
@@ -13,7 +14,9 @@ const SEX = [['mujer', 'Mujer'], ['hombre', 'Hombre'], ['', 'Prefiero no decirlo
 
 export function render(app) {
   draw(app);
-  return () => { msg = ''; pmsg = ''; resetBackup(); };
+  const onTheme = () => { const y = scrollY; draw(app); scrollTo(0, y); };
+  document.addEventListener('forja:theme', onTheme);
+  return () => { msg = ''; pmsg = ''; resetBackup(); document.removeEventListener('forja:theme', onTheme); };
 }
 
 function draw(app) {
@@ -70,10 +73,17 @@ function draw(app) {
       </details>`
       : '<p class="empty">Aún no has registrado ninguna medida. Empieza por tu peso: es la más fácil de seguir.</p>'}
 
+    <section class="panel appearance">
+      <h3>Apariencia</h3>
+      <p class="muted">En automático, Forja usa el modo claro u oscuro de tu móvil y cambia sola cuando él cambia.</p>
+      <div class="seg" id="ptheme" role="group" aria-label="Apariencia">${THEMES.map(([v, n]) => `<button type="button" data-theme-pick="${v}" class="${themePref() === v ? 'on' : ''}" aria-pressed="${themePref() === v}">${n}</button>`).join('')}</div>
+    </section>
+
     ${backupHTML()}
   </section>`;
   bind(app);
   bindBackup(app, () => { const y = scrollY; draw(app); scrollTo(0, y); });
+  $$('[data-theme-pick]', app).forEach(b => b.onclick = () => { setTheme(b.dataset.themePick); const y = scrollY; draw(app); scrollTo(0, y); });
 }
 
 function card(m) {

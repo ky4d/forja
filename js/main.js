@@ -11,6 +11,7 @@ import { render as progress } from './views/progress.js';
 import { render as goal } from './views/goal.js';
 import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
+import { initTheme } from './theme.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
@@ -41,6 +42,7 @@ function start(data) {
 }
 const hot = window.claude?.hot;
 syncCustom();
+initTheme();
 splash();
 hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

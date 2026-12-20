@@ -553,3 +553,13 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .bkpaste summary::-webkit-details-marker{display:none}
 .bkpaste summary::before{content:'';width:0;height:0;border:6px solid transparent;border-left:8px solid currentColor;border-right:0;transition:transform .15s}
 .bkpaste[open] summary::before{transform:rotate(90deg)}
+
+/* Botón de modo claro / oscuro */
+.themebtn{flex:none;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+@media (hover:hover){.themebtn:hover{background:var(--panel)}}
+.themebtn svg{width:22px;height:22px}
+.themebtn .moon{fill:currentColor}
+.themebtn .sun{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.themebtn .sun circle{fill:currentColor;stroke:none}
+.themebtn[data-mode=light] .sun,.themebtn[data-mode=dark] .moon,.themebtn:not([data-mode]) .sun{display:none}
+.appearance{margin-top:32px}
