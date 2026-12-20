@@ -12,20 +12,33 @@ import { render as goal } from './views/goal.js';
 import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
 import { initTheme } from './theme.js';
+import { render as rest } from './views/rest.js';
+import { restState, restActive } from './logic/rest.js';
+import { fmtTime } from './util.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest,
 };
 
 const app = document.getElementById('app');
-let cleanup = null;
+let cleanup = null, route = '';
+
+// Barra «Descanso · 0:42» en las demás pantallas mientras el temporizador cuenta
+function restBar() {
+  const bar = document.getElementById('navrest'), s = restState();
+  bar.hidden = route === 'descanso' || !(restActive() || s.done);
+  if (!bar.hidden) bar.textContent = s.done ? '¡Descanso terminado! · Volver al temporizador' : `Descanso · ${fmtTime(s.remaining)}${s.running ? '' : ' (en pausa)'} · Volver`;
+  bar.classList.toggle('done', s.done);
+}
+document.addEventListener('forja:rest', restBar);
 
 function go() {
   const name = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
   cleanup?.(); cleanup = null;
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + name));
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
+  route = name; restBar();
   app.innerHTML = '';
   app.onclick = app.oninput = null;
   cleanup = ROUTES[name](app) || null;

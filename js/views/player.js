@@ -73,6 +73,7 @@ function renderPicker(app) {
     <h1>Entrenar</h1>
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
+    <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>¿Entrenas por tu cuenta? Cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
     <h2>Sesiones</h2>
     <div class="list">${SESSIONS.map(s => `<button class="row" data-s="${s.id}"><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s)))}</span></button>`).join('')}</div>
     <h2>Circuitos</h2>

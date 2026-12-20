@@ -563,3 +563,35 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .themebtn .sun circle{fill:currentColor;stroke:none}
 .themebtn[data-mode=light] .sun,.themebtn[data-mode=dark] .moon,.themebtn:not([data-mode]) .sun{display:none}
 .appearance{margin-top:32px}
+
+/* Temporizador de descanso */
+.restbar{background:var(--red-deep);color:#fff}
+.restbar.done{animation:rblink 1s ease-in-out 3}
+@keyframes rblink{50%{background:var(--ink);color:var(--bg)}}
+.restcard{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;margin:16px 0 8px;border-radius:var(--r);background:var(--panel);text-decoration:none;color:inherit;border:1.5px solid var(--line)}
+.restcard strong{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.restcard span span{color:var(--mute);font-size:15px}
+.restcard>span:last-child{font-size:28px;color:var(--red)}
+.restbox{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 16px;border-radius:var(--r);background:var(--panel);margin:8px 0 24px;transition:background .3s}
+.ring{position:relative;width:min(78vw,320px);aspect-ratio:1}
+.ring svg{width:100%;height:100%}
+.ring circle{fill:none;stroke-width:7}
+.ring .track{stroke:var(--line)}
+.ring .arc{stroke:var(--red);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.ringtxt b{font:700 clamp(64px,20vw,96px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.rstate{font-weight:600;color:var(--mute)}
+.rsets{font-size:14px;color:var(--mute);min-height:1.2em}
+.rctl{display:flex;align-items:center;gap:14px}
+.btn.round{width:60px;height:60px;padding:0;border-radius:50%;font-size:17px}
+.btn.big{min-height:60px;padding:12px 26px;font-size:19px;min-width:190px}
+.rstop{color:var(--mute)}
+.restbox.done{background:var(--red-deep);color:#fff}
+.restbox.done .rstate,.restbox.done .rsets,.restbox.done .rstop{color:#fff}
+.restbox.done .ring .track{stroke:rgba(255,255,255,.35)}
+.restbox.done .ring .arc{stroke:#fff}
+.restbox.done .btn.primary{background:#fff;color:#16181d;border-color:#fff}
+.restbox.done .btn.round{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.rest .chips{flex-wrap:wrap}
+.rfoot{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+@media (prefers-reduced-motion:reduce){.ring .arc{transition:none}.restbar.done{animation:none}}
