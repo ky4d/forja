@@ -127,7 +127,7 @@ export function compile(anim) {
     if (e) grow(e, (clip.equip.r ?? .08) + (clip.equip.type === 'kettlebell' ? .12 : 0));
   }
   for (const pr of clip.props) {
-    if (pr.type === 'bench' || pr.type === 'mat') { grow([pr.x0, pr.h ?? 0]); grow([pr.x1, 0]); }
+    if (pr.type === 'bench' || pr.type === 'mat' || pr.type === 'box') { grow([pr.x0, pr.h ?? 0]); grow([pr.x1, 0]); }
     if (pr.type === 'bar') { grow([pr.x + .12, pr.y + .05]); grow([pr.x - .75, pr.y]); }
   }
   clip.bbox = b;
@@ -169,6 +169,7 @@ export function drawScene(ctx, W, H, clip, pose, pal) {
   // Accesorios
   for (const pr of clip.props) {
     if (pr.type === 'mat') rect(pr.x0, 0, pr.x1, .025, pal.mat);
+    if (pr.type === 'box') rect(pr.x0, 0, pr.x1, pr.h, pal.prop);
     if (pr.type === 'bench') {
       rect(pr.x0, pr.h - .07, pr.x1, pr.h, pal.prop);
       rect(pr.x0 + .06, 0, pr.x0 + .1, pr.h - .07, pal.prop);

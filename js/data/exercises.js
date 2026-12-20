@@ -11,7 +11,9 @@ const A0 = ['ankleN', 0, .05];
 const stand = (x = {}) => ({ anchor: A0, torso: 0, arms: [4, 4], legs: [0, 0], ...x });
 const MAT = { type: 'mat', x0: -.95, x1: 1.05 };
 
-export const EXERCISES = [
+import { MORE } from './exercises-more.js';
+
+const BASE = [
   {
     id: 'sentadilla', name: 'Sentadilla', type: 'fuerza', primary: ['piernas', 'gluteos'], secondary: ['core'],
     equip: ['corporal'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 60 },
@@ -333,5 +335,7 @@ export const EXERCISES = [
     },
   },
 ];
+
+export const EXERCISES = [...BASE, ...MORE];
 
 export const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));

@@ -23,11 +23,16 @@ export const CIRCUITS = [
     desc: 'Sin material y para cualquier sitio. Perfecto para días con poco tiempo.',
     items: ['sentadilla', 'flexiones', 'crunch', 'rodillas-altas'],
   },
+  {
+    id: 'pliometria', name: 'Pliometría', level: 2, work: 30, rest: 30, rounds: 3, roundRest: 90,
+    desc: 'Saltos explosivos con pausas largas para llegar fresco a cada intervalo. Potencia y agilidad.',
+    items: ['saltos-cajon', 'sentadilla-salto', 'burpees', 'rodillas-altas'],
+  },
 ];
 
 // Sesiones diarias: bloques con ejercicios (series × reps o segundos) o un circuito.
-const warm = { name: 'Calentamiento', items: [{ ex: 'rodillas-altas', sets: 1, secs: 60, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
-const cool = { name: 'Vuelta a la calma', items: [{ ex: 'estiramiento-isquios', sets: 1, secs: 30, rest: 10 }, { ex: 'estiramiento-cuadriceps', sets: 1, secs: 30, rest: 0 }] };
+const warm = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 60, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
+const cool = { name: 'Vuelta a la calma', items: [{ ex: 'estiramiento-isquios', sets: 1, secs: 30, rest: 10 }, { ex: 'estiramiento-cuadriceps', sets: 1, secs: 30, rest: 10 }, { ex: 'postura-nino', sets: 1, secs: 40, rest: 0 }] };
 
 export const SESSIONS = [
   {
@@ -81,10 +86,46 @@ export const SESSIONS = [
     id: 'movilidad', name: 'Movilidad y recuperación', short: 'MO', focus: 'Recuperación activa', level: 0,
     desc: 'Movimiento suave para recuperar entre días duros.',
     blocks: [{ name: 'Movilidad', items: [
-      { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'puente-gluteos', sets: 2, reps: 12, rest: 30 },
-      { ex: 'estiramiento-isquios', sets: 2, secs: 40, rest: 15 }, { ex: 'estiramiento-cuadriceps', sets: 2, secs: 30, rest: 15 },
-      { ex: 'plancha', sets: 2, secs: 20, rest: 20 },
+      { ex: 'circulos-brazos', sets: 1, secs: 40, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 },
+      { ex: 'bird-dog', sets: 2, reps: 8, rest: 20 }, { ex: 'puente-gluteos', sets: 2, reps: 12, rest: 30 },
+      { ex: 'estiramiento-flexores', sets: 2, secs: 30, rest: 10 }, { ex: 'estiramiento-isquios', sets: 2, secs: 40, rest: 15 },
+      { ex: 'estiramiento-cuadriceps', sets: 2, secs: 30, rest: 15 }, { ex: 'postura-nino', sets: 1, secs: 60, rest: 0 },
     ] }],
+  },
+  {
+    id: 'gluteo', name: 'Glúteo y femoral', short: 'GL', focus: 'Glúteos e isquiotibiales', level: 1,
+    desc: 'Hip thrust pesado y trabajo a una pierna para la parte de atrás del muslo y el glúteo.',
+    blocks: [warm, { name: 'Principal', items: [
+      { ex: 'hip-thrust', sets: 4, reps: 10, rest: 90 }, { ex: 'peso-muerto-rumano', sets: 3, reps: 10, rest: 75 },
+    ] }, { name: 'Accesorios', items: [
+      { ex: 'sentadilla-bulgara', sets: 3, reps: 10, rest: 75 }, { ex: 'elevacion-talones', sets: 3, reps: 20, rest: 45 },
+      { ex: 'superman', sets: 3, reps: 12, rest: 45 },
+    ] }, cool],
+  },
+  {
+    id: 'mancuernas', name: 'Torso con mancuernas', short: 'TM', focus: 'Pecho, espalda, hombros y brazos', level: 0,
+    desc: 'Todo el tren superior con un par de mancuernas y un banco. Perfecto para entrenar en casa.',
+    blocks: [warm, { name: 'Principal', items: [
+      { ex: 'press-banca-mancuernas', sets: 3, reps: 10, rest: 90 }, { ex: 'remo-mancuerna', sets: 3, reps: 12, rest: 60 },
+      { ex: 'press-militar', sets: 3, reps: 10, rest: 75 },
+    ] }, { name: 'Accesorios', items: [
+      { ex: 'elevaciones-frontales', sets: 2, reps: 12, rest: 45 }, { ex: 'curl-biceps', sets: 3, reps: 12, rest: 45 },
+      { ex: 'extension-triceps', sets: 3, reps: 12, rest: 45 },
+    ] }, cool],
+  },
+  {
+    id: 'core-completo', name: 'Core completo', short: 'CC', focus: 'Abdomen y lumbares', level: 0,
+    desc: 'Abdomen, lumbares y estabilidad con ejercicios controlados, sin impacto.',
+    blocks: [{ name: 'Principal', items: [
+      { ex: 'dead-bug', sets: 3, reps: 10, rest: 30 }, { ex: 'bird-dog', sets: 3, reps: 10, rest: 30 },
+      { ex: 'elevacion-piernas', sets: 3, reps: 12, rest: 45 }, { ex: 'superman', sets: 3, reps: 12, rest: 45 },
+      { ex: 'plancha', sets: 3, secs: 40, rest: 30 },
+    ] }, cool],
+  },
+  {
+    id: 'potencia', name: 'Potencia y saltos', short: 'PO', focus: 'Explosividad', level: 2,
+    desc: 'Sentadilla goblet para preparar las piernas y el circuito de pliometría.',
+    blocks: [warm, { name: 'Activación', items: [{ ex: 'sentadilla-goblet', sets: 2, reps: 10, rest: 60 }] }, { name: 'Circuito', circuit: 'pliometria' }, cool],
   },
 ];
 
@@ -104,6 +145,11 @@ export const WEEKLY = [
     id: 'quema-5', name: 'Quema y tono · 5 días', level: 1,
     desc: 'Mezcla de HIIT, fuerza general y core para perder grasa manteniendo músculo.',
     days: ['hiit', 'cuerpo-a', 'core', 'cuerpo-b', 'hiit', 'movilidad', null],
+  },
+  {
+    id: 'casa-4', name: 'En casa con mancuernas · 4 días', level: 0,
+    desc: 'Solo necesitas mancuernas, un banco y una esterilla: torso, glúteo, core y cuerpo completo.',
+    days: ['mancuernas', null, 'gluteo', 'core-completo', null, 'cuerpo-b', 'movilidad'],
   },
 ];
 
