@@ -2,6 +2,7 @@
 import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
 import { lineChart } from './charts.js';
+import { backupHTML, bindBackup, resetBackup } from './backup.js';
 import { esc, $, $$, iso, parseISO, today } from '../util.js';
 
 let sel = 'peso', msg = '', pmsg = '';
@@ -12,7 +13,7 @@ const SEX = [['mujer', 'Mujer'], ['hombre', 'Hombre'], ['', 'Prefiero no decirlo
 
 export function render(app) {
   draw(app);
-  return () => { msg = ''; pmsg = ''; };
+  return () => { msg = ''; pmsg = ''; resetBackup(); };
 }
 
 function draw(app) {
@@ -68,8 +69,11 @@ function draw(app) {
         <tbody>${dates.map(d => `<tr><td>${esc(dshort(parseISO(d)))}</td>${METRICS.map(m => { const e = series(m.id).find(x => x.date === d); return `<td>${e ? `${nf(e.v)} ${m.unit}` : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
       </details>`
       : '<p class="empty">Aún no has registrado ninguna medida. Empieza por tu peso: es la más fácil de seguir.</p>'}
+
+    ${backupHTML()}
   </section>`;
   bind(app);
+  bindBackup(app, () => { const y = scrollY; draw(app); scrollTo(0, y); });
 }
 
 function card(m) {

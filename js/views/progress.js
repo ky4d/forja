@@ -1,16 +1,15 @@
 // Progreso: resumen, actividad semanal, constancia, evolución por ejercicio,
-// músculos trabajados, récords, peso corporal y copia de seguridad.
+// músculos trabajados, récords y peso corporal.
 import { EX } from '../data/exercises.js';
 import { MUSCLES } from '../data/catalog.js';
 import { store } from '../logic/store.js';
-import { syncCustom } from '../logic/custom.js';
 import { demoData } from '../logic/demo.js';
 import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercises, records, muscleLoad, metricOf, isWeighted } from '../logic/stats.js';
 import { barChart, lineChart, heatmap } from './charts.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
-let demo = false, metric = 'mins', exSel = null, importing = false, msg = '';
+let demo = false, metric = 'mins', exSel = null, msg = '';
 
 const nf = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const dshort = d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -27,7 +26,7 @@ const METRICS = {
 
 export function render(app) {
   draw(app);
-  return () => { demo = false; importing = false; };
+  return () => { demo = false; };
 }
 
 function draw(app) {
@@ -149,12 +148,7 @@ function bodyAndBackup(st, data) {
     ${bw.length > 1 ? '<div id="cbw"></div>' : ''}
     ${bw.length ? table(['Fecha', 'Peso'], [...bw].reverse().map(b => [dshort(parseISO(b.date)), `${nf(b.kg)} kg`])) : ''}
     ${!demo && bw.length ? `<p class="small"><button class="link" id="bwundo">Borrar el último registro (${esc(dshort(parseISO(last.date)))}, ${nf(last.kg)} kg)</button></p>` : ''}
-    ${demo ? '' : `<h2>Copia de seguridad</h2>
-    <p class="muted">Tus datos solo están en este navegador. Copia la copia de seguridad y guárdala donde quieras; para recuperarla, pégala aquí.</p>
-    <div class="actions"><button class="btn" id="bkcopy">Copiar mis datos</button><button class="btn" id="bkopen">${importing ? 'Cancelar' : 'Restaurar una copia'}</button></div>
-    <textarea id="bktext" class="bk" rows="5" ${importing ? '' : 'hidden'} placeholder="Pega aquí tu copia de seguridad"></textarea>
-    ${importing ? '<button class="btn primary" id="bkdo">Reemplazar mis datos por esta copia</button>' : ''}
-    <p class="muted small" id="bkmsg" role="status"></p>`}`;
+    ${demo ? '' : `<p class="small"><a class="link" href="#perfil">Copia de seguridad de tus datos: en Mi perfil ›</a></p>`}`;
 }
 
 function bindBody(app, data) {
@@ -173,21 +167,5 @@ function bindBody(app, data) {
   $('#bwundo', app)?.addEventListener('click', () => {
     const list = [...store.get().bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1);
     list.pop(); store.set({ bodyWeight: list }); msg = 'Registro borrado.'; draw(app);
-  });
-  const out = $('#bkmsg', app), ta = $('#bktext', app);
-  $('#bkcopy', app).onclick = async () => {
-    const json = JSON.stringify({ app: 'forja', version: 1, ...store.get() });
-    try { await navigator.clipboard.writeText(json); out.textContent = 'Copiado. Pégalo en una nota o un archivo para guardarlo.'; }
-    catch { ta.hidden = false; ta.value = json; ta.select(); out.textContent = 'No se pudo copiar automáticamente: selecciona el texto de arriba y cópialo.'; }
-  };
-  $('#bkopen', app).onclick = () => { importing = !importing; draw(app); };
-  $('#bkdo', app)?.addEventListener('click', () => {
-    try {
-      const d = JSON.parse(ta.value);
-      if (d.app !== 'forja' || !Array.isArray(d.history)) throw new Error();
-      const { app: _a, version: _v, ...rest } = d;
-      store.set(rest); syncCustom(); importing = false;
-      msg = `Copia restaurada: ${d.history.length} sesiones.`; draw(app);
-    } catch { out.textContent = 'Ese texto no es una copia de seguridad de Forja válida.'; }
   });
 }
