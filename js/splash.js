@@ -1,12 +1,12 @@
 // Pantalla de bienvenida al abrir la app: logo, una figura entrenando y lo que toca hoy.
 // Se ve una vez por apertura (al recargar dentro de la misma sesión no vuelve a salir).
 import { EX } from './data/exercises.js';
-import { AnimationView, ON_RED, reducedMotion } from './anim/view.js';
+import { AnimationView, ON_RED } from './anim/view.js';
 import { plannedFor } from './logic/workout.js';
 import { store } from './logic/store.js';
 import { today } from './util.js';
 
-const MIN_MS = reducedMotion ? 700 : 1800;
+const MIN_MS = 3000; // unos 3 segundos desde que se abre la app
 
 function greeting() {
   const h = new Date().getHours();
