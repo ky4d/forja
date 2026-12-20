@@ -57,7 +57,7 @@ export const EQUIP_SETS = {
 };
 
 // Patrones de movimiento: ejercicios candidatos por orden de preferencia
-const SLOTS = {
+export const SLOTS = {
   squat: ['sentadilla-barra', 'sentadilla-goblet', 'sentadilla-bulgara', 'sentadilla'],
   hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'puente-una-pierna', 'puente-gluteos'],
   glute: ['hip-thrust', 'puente-una-pierna', 'patada-gluteo', 'puente-gluteos'],

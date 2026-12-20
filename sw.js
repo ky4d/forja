@@ -1,7 +1,7 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'e47e69949e';
+const VERSION = '9c262cb4fc';
 const FILES = [
   "./",
   "css/styles.css",
@@ -32,6 +32,7 @@ const FILES = [
   "js/logic/rest.js",
   "js/logic/stats.js",
   "js/logic/store.js",
+  "js/logic/swap.js",
   "js/logic/workout.js",
   "js/main.js",
   "js/nav.js",

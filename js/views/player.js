@@ -9,24 +9,38 @@ import { isWeighted, newRecords } from '../logic/stats.js';
 import { suggestKg, RPE } from '../logic/adapt.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
+import { alternatives, equipText, saveSwap } from '../logic/swap.js';
+import { warmupHTML } from './warmup.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
 
 export const activeWorkout = () => W && !W.done ? W : null;
 
+// La sesión guiada en curso se guarda en el móvil a cada paso: si iOS cierra la app
+// o se recarga, al volver se retoma donde estaba (en pausa).
+const LIVE = 'forja.live';
+export function persist() {
+  try {
+    const s = W && !W.done ? snapshot() : null;
+    if (s) localStorage.setItem(LIVE, JSON.stringify(s)); else localStorage.removeItem(LIVE);
+  } catch {}
+}
+export function loadLive() { try { return JSON.parse(localStorage.getItem(LIVE)); } catch { return null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+
 export function startWorkout(session, mod = null) {
-  W = { session, mod, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
+  W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
   navigate('entrenar');
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps } : null;
 export function restore(s) {
   if (!s?.session) return;
-  W = { log: [], kg: {}, sugg: {}, ...s, steps: buildSteps(s.session, s.mod), reps: 0, running: false };
+  W = { log: [], kg: {}, sugg: {}, swaps: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps), reps: 0, running: false };
 }
 
 function enter(i) {
@@ -38,6 +52,7 @@ function enter(i) {
   W.cur = s.kind === 'work' && s.mode === 'reps'
     ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? (W.sugg[s.ex] ??= suggestKg(store.get().history, s.ex)).kg) : null }
     : null;
+  persist();
 }
 
 function record() {
@@ -48,6 +63,7 @@ function record() {
     W.log.push({ ex: s.ex, reps: W.cur.reps, target: s.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}) });
     if (W.cur.kg) W.kg[s.ex] = W.cur.kg;
   }
+  persist();
 }
 
 function beep(freq = 880, dur = .12) {
@@ -109,8 +125,8 @@ function renderSummary(app) {
     if (e) { e.rpe = W.rpe; store.set({ history: h }); }
     renderSummary(app);
   });
-  $('#home', app).onclick = () => { W = null; navigate('inicio'); };
-  $('#prog', app).onclick = () => { W = null; navigate('progreso'); };
+  $('#home', app).onclick = () => { W = null; persist(); navigate('inicio'); };
+  $('#prog', app).onclick = () => { W = null; persist(); navigate('progreso'); };
 }
 
 function renderLive(app) {
@@ -131,6 +147,8 @@ function renderLive(app) {
         <div class="pside">
           <p class="pset" id="pset"></p>
           <h1 id="pname"></h1>
+          <div class="pswapline" id="pswapline"></div>
+          <div class="pswap panel" id="pswap" hidden></div>
           <div class="count" id="pcount" aria-live="polite"></div>
           <div class="logrow" id="plog"></div>
           <p class="hint" id="phint"></p>
@@ -167,10 +185,45 @@ function renderLive(app) {
     view.speed = s.kind === 'rest' ? .6 : 1;
     el('pstage').classList.toggle('resting', s.kind === 'rest');
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
+    const orig = s.kind === 'work' ? (W.steps0?.[W.idx]?.ex ?? s.ex) : null;
+    el('pswapline').innerHTML = s.kind === 'work' && !s.round
+      ? `<button class="btn small" id="pswapbtn" type="button">Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : ''}` : '';
+    el('pswap').hidden = true;
+    $('#pswapbtn', app)?.addEventListener('click', openSwap);
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
-      ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}` : '';
+      ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}
+      ${W.cur.kg && s.set === 1 ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
+    $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
     paint();
+  }
+
+  // Cambiar el ejercicio actual por una alternativa (solo hoy o siempre)
+  function openSwap() {
+    const s = W.steps[W.idx], box = el('pswap'), alts = alternatives(s.ex, 6);
+    W.running = false; paint();
+    box.innerHTML = `<div class="fpickhead"><strong>Cambiar ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+      <p class="small muted">Si la máquina está ocupada o no tienes el material. Se cambia en todas las series que quedan de este ejercicio.</p>
+      <div class="list">${alts.map(a => `<button class="row" type="button" data-swap="${a.ex.id}"><strong>${esc(a.ex.name)}</strong><span>${esc(a.why)} · ${esc(equipText(a.ex))}</span></button>`).join('')}</div>
+      <label class="fauto"><input type="checkbox" id="pswapall"><span>Usarlo siempre en lugar de ${esc(EX[s.ex].name)}, en todas mis sesiones</span></label>`;
+    box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    $$('[data-swap]', box).forEach(b => b.onclick = () => {
+      const to = b.dataset.swap, from = s.ex;
+      W.steps0 ??= W.steps.map(x => ({ ex: x.ex }));
+      W.swaps = { ...W.swaps, [from]: to };
+      if ($('#pswapall', box).checked) saveSwap(from, to);
+      // Sin historial del nuevo ejercicio: peso equivalente aproximado (barra ↔ mancuernas)
+      const kg0 = W.cur?.kg, hasHist = store.get().history.some(h => (h.log || []).some(x => x.ex === to && x.kg));
+      if (kg0 && isWeighted(to) && !hasHist && W.kg[to] == null) {
+        const bar = x => EX[x].equip.includes('barra'), f = bar(from) && !bar(to) ? .4 : !bar(from) && bar(to) ? 2.4 : 1;
+        const stp = bar(to) ? 2.5 : 1;
+        W.kg[to] = Math.max(stp, Math.round(kg0 * f / stp) * stp);
+      }
+      W.steps = buildSteps(W.session, W.mod, W.swaps);
+      enter(W.idx); show();
+    });
   }
 
   function paint() {
@@ -215,6 +268,7 @@ function renderLive(app) {
     W.prs = newRecords(entry, store.get().history);
     W.entryDate = entry.date; W.rpe = null;
     if (W.log.length) store.addHistory(entry);
+    persist();
     clearInterval(timer);
     renderSummary(app);
   }
@@ -225,7 +279,11 @@ function renderLive(app) {
     const b = e.target.closest('[data-adj]'); if (!b || !W.cur) return;
     const d = +b.dataset.d;
     if (b.dataset.adj === 'reps') W.cur.reps = Math.max(0, Math.min(100, W.cur.reps + d));
-    else { const stp = EX[W.steps[W.idx].ex].equip.includes('barra') ? 2.5 : 1; W.cur.kg = Math.max(0, Math.round((W.cur.kg + d * stp) * 10) / 10); }
+    else {
+      const stp = EX[W.steps[W.idx].ex].equip.includes('barra') ? 2.5 : 1; W.cur.kg = Math.max(0, Math.round((W.cur.kg + d * stp) * 10) / 10);
+      const wb = $('#fwarm', app), st = W.steps[W.idx];
+      if (wb && st.set === 1) { wb.outerHTML = warmupHTML(st.ex, W.cur.kg, st.reps, wb.open); $$('[data-warm]', app).forEach(x => x.onclick = () => { x.classList.toggle('on'); x.textContent = x.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; }); }
+    }
     paint();
   };
   el('pprev').onclick = () => { enter(W.idx - 1); show(); };

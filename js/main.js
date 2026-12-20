@@ -4,7 +4,7 @@ import { render as home } from './views/home.js';
 import { render as library } from './views/library.js';
 import { renderSessions, renderCircuits } from './views/routines.js';
 import { renderWeekly, renderMonthly } from './views/plans.js';
-import { render as player, snapshot, restore, activeWorkout } from './views/player.js';
+import { render as player, snapshot, restore, activeWorkout, loadLive } from './views/player.js';
 import { render as builder, snapshot as draftSnap, restore as draftRestore } from './views/builder.js';
 import { syncCustom } from './logic/custom.js';
 import { render as progress } from './views/progress.js';
@@ -51,7 +51,8 @@ setRender(go);
 addEventListener('hashchange', go);
 
 function start(data) {
-  if (data?.workout) restore(data.workout);
+  const live = data?.workout || loadLive();
+  if (live) restore(live);
   if (data?.draft) draftRestore(data.draft);
   go();
 }

@@ -5,6 +5,7 @@ import { AnimationView, reducedMotion } from '../anim/view.js';
 import { esc, $, $$ } from '../util.js';
 import { startWorkout } from './player.js';
 import { exerciseSession } from '../logic/workout.js';
+import { alternatives, equipText } from '../logic/swap.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -39,6 +40,12 @@ export function bindOpen(root) {
 }
 
 const SPEEDS = [.5, .75, 1, 1.25];
+
+function altHTML(ex) {
+  const alts = alternatives(ex.id, 5);
+  return alts.length ? `<h3>Alternativas</h3><p class="small muted">Si no tienes el material o está ocupado. Puedes cambiarlo durante el entrenamiento.</p>
+    <ul class="alts">${alts.map(a => `<li><button class="link" data-alt="${a.ex.id}">${esc(a.ex.name)}</button> <small>${esc(a.why)} · ${esc(equipText(a.ex))}</small></li>`).join('')}</ul>` : '';
+}
 
 export function openExercise(ex) {
   const dlg = $('#dlg');
@@ -75,6 +82,7 @@ export function openExercise(ex) {
         <ul class="bad">${ex.mistakes.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
         <h3>Respiración</h3>
         <p>${esc(ex.breath)}</p>
+        ${altHTML(ex)}
         <button class="btn primary wide" id="dtrain">Practicar ahora · ${prescription(d)}</button>
       </div>
     </div>`;
@@ -97,5 +105,6 @@ export function openExercise(ex) {
   dlg.onclick = e => { if (e.target === dlg) close(); };
   dlg.onclose = () => v.destroy();
   $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
-  dlg.showModal();
+  $$('[data-alt]', dlg).forEach(x => x.onclick = () => { v.destroy(); openExercise(EX[x.dataset.alt]); dlg.scrollTop = 0; });
+  if (!dlg.open) dlg.showModal();
 }

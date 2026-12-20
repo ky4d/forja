@@ -631,3 +631,17 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .warm li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
 .warm small{color:var(--mute)}
 @media (max-width:600px){.fcurtop canvas{width:96px;height:96px}}
+
+/* Cambiar ejercicio */
+.pswapline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
+.pswap{margin:0 0 14px}
+.pswap .list{margin:8px 0}
+.swapped{color:var(--mute);font-size:13px}
+.alts{padding-left:1.2em}
+.alts li{margin:.3em 0}
+.alts small{color:var(--mute)}
+.swaps{margin-top:32px}
+.swaplist{list-style:none;padding:0;margin:0}
+.swaplist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.warm [data-warm].on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pside .warm{margin:10px 0}

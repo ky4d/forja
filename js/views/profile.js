@@ -4,6 +4,8 @@ import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, 
 import { lineChart } from './charts.js';
 import { backupHTML, bindBackup, resetBackup } from './backup.js';
 import { THEMES, themePref, setTheme } from '../theme.js';
+import { savedSwaps, removeSwap } from '../logic/swap.js';
+import { EX } from '../data/exercises.js';
 import { esc, $, $$, iso, parseISO, today } from '../util.js';
 
 let sel = 'peso', msg = '', pmsg = '';
@@ -79,10 +81,17 @@ function draw(app) {
       <div class="seg" id="ptheme" role="group" aria-label="Apariencia">${THEMES.map(([v, n]) => `<button type="button" data-theme-pick="${v}" class="${themePref() === v ? 'on' : ''}" aria-pressed="${themePref() === v}">${n}</button>`).join('')}</div>
     </section>
 
+    ${Object.keys(savedSwaps()).length ? `<section class="panel swaps">
+      <h3>Ejercicios cambiados</h3>
+      <p class="muted">Los que elegiste cambiar siempre. Se aplican en todas tus sesiones y en tu plan.</p>
+      <ul class="swaplist">${Object.entries(savedSwaps()).filter(([a, b]) => EX[a] && EX[b]).map(([a, b]) => `<li><span><b>${esc(EX[b].name)}</b> en lugar de ${esc(EX[a].name)}</span><button class="btn small" type="button" data-unswap="${a}">Deshacer</button></li>`).join('')}</ul>
+    </section>` : ''}
+
     ${backupHTML()}
   </section>`;
   bind(app);
   bindBackup(app, () => { const y = scrollY; draw(app); scrollTo(0, y); });
+  $$('[data-unswap]', app).forEach(b => b.onclick = () => { removeSwap(b.dataset.unswap); const y = scrollY; draw(app); scrollTo(0, y); });
   $$('[data-theme-pick]', app).forEach(b => b.onclick = () => { setTheme(b.dataset.themePick); const y = scrollY; draw(app); scrollTo(0, y); });
 }
 

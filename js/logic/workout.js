@@ -7,13 +7,16 @@ import { store } from './store.js';
 import { parseISO, dayIndex } from '../util.js';
 import { planDay, goalsOf, goalInfo } from './planner.js';
 import { autoAdjust, withAdjust, makeup } from './adapt.js';
+import { applySwaps } from './swap.js';
 import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
 const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
 
 // Paso: { kind:'work'|'rest', ex, mode:'reps'|'time', reps?, secs?, set, of, block, round?, rounds?, next? }
-export function buildSteps(session, mod = null) {
+// extra: cambios solo para este entrenamiento ({ ejercicio: sustituto }), además de los guardados
+export function buildSteps(session, mod = null, extra = null) {
+  session = applySwaps(session, extra);
   const steps = [];
   const work = s => steps.push({ kind: 'work', ...s });
   const rest = (secs, block) => { if (secs > 0) steps.push({ kind: 'rest', secs, block }); };
@@ -51,6 +54,7 @@ export const stepSecs = s => s.kind === 'rest' || s.mode === 'time' ? s.secs : s
 export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
 
 export function exercisesOf(session) {
+  session = applySwaps(session);
   const ids = [];
   session.blocks.forEach(b => (b.circuit ? (b.def || CIRC[b.circuit])?.items ?? [] : b.items.map(i => i.ex)).forEach(id => ids.includes(id) || ids.push(id)));
   return ids;
