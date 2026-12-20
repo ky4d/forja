@@ -120,3 +120,21 @@ export function muscleLoad(hist, days = 30) {
   }
   return Object.entries(load).sort((a, b) => b[1] - a[1]);
 }
+
+// Cada récord batido, en orden: { date, id, metric, value, prev }
+export function recordEvents(hist) {
+  const best = {}, out = [];
+  for (const h of [...hist].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) {
+    const day = {};
+    for (const s of h.log || []) {
+      if (!EX[s.ex]) continue;
+      const v = metricOf(s.ex).of(s);
+      if (v != null) day[s.ex] = Math.max(day[s.ex] ?? -Infinity, v);
+    }
+    for (const [id, v] of Object.entries(day)) {
+      if (best[id] != null && v > best[id]) out.push({ date: h.date, id, metric: metricOf(id), value: v, prev: best[id] });
+      best[id] = Math.max(best[id] ?? -Infinity, v);
+    }
+  }
+  return out;
+}

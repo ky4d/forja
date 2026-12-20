@@ -737,3 +737,24 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .achstrip .abar{margin:6px 0 0;max-width:360px}
 .achstrip em{font-style:normal;font-weight:600;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.acele .medal,.confetti i{animation:none}.confetti{display:none}}
+
+/* --- Resumen del mes --- */
+.mhead{display:flex;align-items:center;gap:14px}
+.mhead>div{flex:1;text-align:center}
+.mhead h1{margin:0}
+.mhead .btn{min-width:48px;font-size:22px;line-height:1}
+.mhead .btn:disabled{opacity:.35;cursor:default}
+.mstats small{display:block;font-size:13px;margin-top:4px;font-weight:600}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:420px}
+.mcal .mdh{text-align:center;font-size:13px;font-weight:600;color:var(--mute)}
+.mcal .mday{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--panel);font-variant-numeric:tabular-nums;font-size:15px}
+.mcal .mday.on{background:var(--red-deep);color:#fff;font-weight:700}
+.mcal .mday.fut{opacity:.4}
+.mcal .mday.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.mplan{font-size:17px}
+.macha{display:flex;flex-direction:column;gap:10px}
+.macha>div{display:flex;align-items:center;gap:10px}
+.macha span{display:flex;flex-direction:column;line-height:1.25;color:var(--mute);font-size:14px}
+.macha b{color:var(--ink);font-size:16px}
+.monthpage .achall h3{font-size:24px;margin:0 0 .2em}
+.monthpage .sechead h1{margin-bottom:0}

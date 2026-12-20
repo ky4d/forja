@@ -17,11 +17,12 @@ import { render as free, freeActive } from './views/free.js';
 import { restState, restActive } from './logic/rest.js';
 import { fmtTime } from './util.js';
 import { render as achievements } from './views/achievements.js';
+import { render as month } from './views/month.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month,
 };
 
 const app = document.getElementById('app');

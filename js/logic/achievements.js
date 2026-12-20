@@ -235,8 +235,8 @@ export function levelOf(xp) {
 }
 
 // --- Evaluación ------------------------------------------------------------------
-export function evaluate(st = store.get()) {
-  const c = context(st), saved = st.ach || {};
+export function evaluate(st = store.get(), now = today()) {
+  const c = context(st, now), saved = st.ach || {};
   const list = ACHIEVEMENTS.map(a => {
     const value = a.value(c) || 0;
     const reached = a.tiers.filter(t => value >= t).length;
@@ -251,11 +251,35 @@ export function evaluate(st = store.get()) {
 }
 
 // Guarda los grados nuevos y devuelve lo conseguido desde la última vez.
+// La primera vez, los logros que ya estaban conseguidos se fechan en el mes en que
+// se consiguieron (repasando el historial mes a mes), no en el día de hoy.
+const UNDATED = new Set(['plan', 'semana-plan', 'peso-meta', 'plan-cumplido', 'creador', 'copia', 'a-medida']);
+function backdate(st, ev) {
+  const dates = (st.history || []).map(h => h.date).sort(), out = {};
+  if (!dates.length) return out;
+  const cur = iso(today()).slice(0, 7);
+  for (let k = dates[0].slice(0, 7); k < cur;) {
+    const [y, m] = k.split('-').map(Number), end = new Date(y, m, 0), cut = iso(end);
+    const upTo = l => (l || []).filter(e => e.date <= cut);
+    const sub = { ...st, ach: {}, history: st.history.filter(h => h.date <= cut), bodyWeight: upTo(st.bodyWeight),
+      measures: Object.fromEntries(Object.entries(st.measures || {}).map(([id, l]) => [id, upTo(l)])) };
+    const lastDay = dates.filter(d => d <= cut).at(-1);
+    for (const r of evaluate(sub, end).list) {
+      const final = ev.list.find(x => x.a.id === r.a.id).tier;
+      if (!out[r.a.id] && final && r.tier >= final && !UNDATED.has(r.a.id) && lastDay) out[r.a.id] = lastDay;
+    }
+    k = keyOfMonth(y, m + 1);
+  }
+  return out;
+}
+const keyOfMonth = (y, m) => m > 12 ? `${y + 1}-01` : `${y}-${String(m).padStart(2, '0')}`;
+
 export function syncAchievements() {
   const st = store.get(), before = st.ach || {}, ev = evaluate(st), ach = { ...before }, gained = [];
+  const past = st.ach ? {} : backdate(st, ev);
   for (const r of ev.list) {
     const old = before[r.a.id]?.t || 0;
-    if (r.tier > old) { ach[r.a.id] = { t: r.tier, d: iso(today()), seen: false }; gained.push({ id: r.a.id, tier: r.tier }); }
+    if (r.tier > old) { ach[r.a.id] = { t: r.tier, d: past[r.a.id] || iso(today()), seen: false }; gained.push({ id: r.a.id, tier: r.tier }); }
   }
   const lvlBefore = st.achLevel || 0;
   if (gained.length || lvlBefore !== ev.level.n) store.set({ ach, achLevel: ev.level.n });
