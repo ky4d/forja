@@ -2,15 +2,17 @@
 // Sirve para no perderlos al cambiar de móvil o borrar la app.
 import { store, DEFAULTS } from './store.js';
 import { syncCustom } from './custom.js';
+import { importPhotos } from './photos.js';
 import { iso, today } from '../util.js';
 
 const APP = 'forja', FORMAT = 1;
 
 export const backupName = () => `forja-copia-${iso(today())}.json`;
 
-export function backupText() {
+// photos: lista { id, b64 } de exportPhotos() para incluir las imágenes
+export function backupText(photos = null) {
   const { lastBackup, ...data } = store.get();
-  return JSON.stringify({ app: APP, format: FORMAT, exported: new Date().toISOString(), data }, null, 1);
+  return JSON.stringify({ app: APP, format: FORMAT, exported: new Date().toISOString(), data, ...(photos?.length ? { photos } : {}) }, null, photos?.length ? 0 : 1);
 }
 
 export function markBackup() { store.set({ lastBackup: iso(today()) }); }
@@ -23,6 +25,7 @@ export function summary(d) {
     measures,
     custom: (d.mySessions?.length || 0) + (d.myCircuits?.length || 0),
     goal: !!d.goal,
+    photos: d.photos?.length || 0,
     name: d.profile?.name || '',
   };
 }
@@ -34,6 +37,7 @@ export function summaryText(s) {
     n(s.measures, 'medida', 'medidas'),
     n(s.custom, 'rutina propia', 'rutinas propias'),
     s.goal ? 'plan de objetivo activo' : 'sin plan de objetivo',
+    ...(s.photos ? [n(s.photos, 'foto', 'fotos')] : []),
   ].join(' · ');
 }
 
@@ -50,12 +54,18 @@ export function parseBackup(text) {
   for (const k of lists) if (k in d && !Array.isArray(d[k])) throw new Error('La copia está dañada: faltan datos o tienen otro formato.');
   const data = {};
   for (const k of known) data[k] = d[k];
-  return { data, exported: o.exported || null };
+  const photos = Array.isArray(o.photos) ? o.photos.filter(p => p && typeof p.id === 'string' && typeof p.b64 === 'string') : null;
+  return { data, exported: o.exported || null, photos };
 }
 
-export function restore(data) {
+// Con photos (de la copia), sustituye también las imágenes guardadas
+export async function restore(data, photos = null) {
   store.replace({ ...data, lastBackup: iso(today()) });
   syncCustom();
+  if (photos) {
+    try { await importPhotos(photos); }
+    catch { store.set({ photos: [] }); throw new Error('Datos restaurados, pero las fotos no se han podido guardar en este dispositivo.'); }
+  }
 }
 
 // Días desde la última copia (null si nunca se hizo)

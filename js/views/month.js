@@ -168,6 +168,7 @@ function draw(app, months) {
     ${body.length ? `<div class="list">${body.map(b => { const d = Math.round((b.end - b.start) * 10) / 10, good = b.m.better ? Math.sign(d) === b.m.better : null;
       return `<div class="row static"><strong>${esc(b.m.name)}</strong><span>${nf(b.end)} ${b.m.unit}${d ? ` · <b class="${good == null ? '' : good ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${nf(Math.abs(d))} ${b.m.unit}</b>` : ' · sin cambios'}</span></div>`; }).join('')}</div>`
       : `<p class="empty">No anotaste medidas este mes. <a class="link" href="#perfil">Anotarlas en Mi perfil ›</a></p>`}
+    ${(() => { const n = (st.photos || []).filter(p => inMonth(key, p.date)).length; return n ? `<p><a class="link" href="#fotos">${n} ${n === 1 ? 'foto de progreso' : 'fotos de progreso'} este mes ›</a></p>` : ''; })()}
 
     ${cur.sessions ? `<div class="actions"><button class="btn primary" id="mshare">Compartir resumen</button></div>` : ''}
   </section>`;

@@ -75,6 +75,8 @@ function draw(app) {
       </details>`
       : '<p class="empty">Aún no has registrado ninguna medida. Empieza por tu peso: es la más fácil de seguir.</p>'}
 
+    <a class="panel phlink" href="#fotos"><span><b>Fotos de progreso</b><br><span class="muted">${(st.photos || []).length ? `${st.photos.length} ${st.photos.length === 1 ? 'foto' : 'fotos'} · la última del ${esc(new Date([...st.photos].sort((a, b) => a.date < b.date ? 1 : -1)[0].date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}` : 'Compara cómo cambias de una fecha a otra. Se quedan solo en tu móvil.'}</span></span><em>›</em></a>
+
     <section class="panel appearance">
       <h3>Apariencia</h3>
       <p class="muted">En automático, Forja usa el modo claro u oscuro de tu móvil y cambia sola cuando él cambia.</p>

@@ -3,8 +3,9 @@
 import { store } from '../logic/store.js';
 import { backupText, backupName, markBackup, summary, summaryText, parseBackup, restore, daysSinceBackup } from '../logic/backup.js';
 import { esc, $ } from '../util.js';
+import { exportPhotos, photosBytes } from '../logic/photos.js';
 
-let pending = null, msg = '', showText = false;
+let pending = null, msg = '', showText = false, withPhotos = true;
 export const resetBackup = () => { pending = null; msg = ''; showText = false; };
 
 const fmtDay = s => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -22,6 +23,7 @@ export function backupHTML() {
     <h3>Copia de seguridad</h3>
     <p class="muted">Tus datos solo están en este dispositivo: ${esc(summaryText(summary(st)))}. Guarda una copia en Archivos, iCloud o donde quieras, y restáurala si cambias de móvil o borras la app.</p>
     <p class="bkstate${s.warn ? ' late' : ''}">${esc(s.text)}</p>
+    ${st.photos?.length ? `<label class="fauto bkph"><input type="checkbox" id="bkphotos" ${withPhotos ? 'checked' : ''}> Incluir las fotos de progreso (${st.photos.length}, ${photosBytes() * 1.37 < 1e6 ? 'menos de 1 MB' : `unos ${Math.round(photosBytes() * 1.37 / 1e6)} MB`}). «Copiar como texto» no las incluye.</label>` : ''}
     <div class="actions">
       <button class="btn primary" id="bksave" type="button">Guardar copia</button>
       <button class="btn" id="bkcopy" type="button">Copiar como texto</button>
@@ -45,7 +47,10 @@ export function bindBackup(root, redraw) {
   const say = t => { msg = t; redraw(); };
 
   $('#bksave', root).onclick = async () => {
-    const text = backupText(), name = backupName();
+    const inc = !!$('#bkphotos', root)?.checked;
+    let photos = null;
+    if (inc) { $('#bkmsg', root).textContent = 'Preparando la copia con fotos…'; try { photos = await exportPhotos(); } catch { return say('No se han podido leer las fotos. Prueba sin incluirlas.'); } }
+    const text = backupText(photos), name = backupName();
     const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
     // En el móvil: menú de compartir (Guardar en Archivos, iCloud, AirDrop, correo…)
     if (file && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
@@ -63,6 +68,7 @@ export function bindBackup(root, redraw) {
     } catch { say('No se pudo guardar el archivo aquí. Usa «Copiar como texto».'); }
   };
 
+  $('#bkphotos', root)?.addEventListener('change', e => { withPhotos = e.target.checked; });
   $('#bkcopy', root).onclick = async () => {
     const text = backupText();
     try { await navigator.clipboard.writeText(text); markBackup(); say('Copiado. Pégalo en una nota o un mensaje para guardarlo.'); }
@@ -81,14 +87,15 @@ export function bindBackup(root, redraw) {
   };
   $('#bkfile', root).onchange = async e => {
     const f = e.target.files?.[0]; if (!f) return;
-    if (f.size > 5e6) return say('Ese archivo es demasiado grande para ser una copia de Forja.');
+    if (f.size > 4e8) return say('Ese archivo es demasiado grande para ser una copia de Forja.');
     check(await f.text());
   };
   $('#bkread', root).onclick = () => { showText = true; check($('#bktext', root).value); };
   $('#bkno', root)?.addEventListener('click', () => { pending = null; msg = ''; redraw(); });
-  $('#bkdo', root)?.addEventListener('click', () => {
-    const s = summary(pending.data);
-    restore(pending.data); pending = null; showText = false;
-    say(`Copia restaurada: ${summaryText(s)}.`);
+  $('#bkdo', root)?.addEventListener('click', async () => {
+    const s = summary(pending.data), p = pending;
+    pending = null; showText = false;
+    try { await restore(p.data, p.photos); say(`Copia restaurada: ${summaryText(s)}.`); }
+    catch (e) { say(e.message); }
   });
 }

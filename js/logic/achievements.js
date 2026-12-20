@@ -206,6 +206,7 @@ export const ACHIEVEMENTS = [
   { id: 'bitacora', cat: 'cuerpo', icon: 'regla', name: 'Bitácora', tiers: [1, 10, 30], desc: t => t === 1 ? 'Anota tu peso o tus medidas' : `Anota tus medidas en ${t} días distintos`, value: c => measureDays(c.st), fmt: v => v + (v === 1 ? ' día' : ' días') },
   { id: 'cintura', cat: 'cuerpo', icon: 'regla', name: 'Cintura de avispa', tiers: [2, 5, 10], desc: t => `Reduce ${t} cm de cintura desde tu primera medida`, value: c => change(c.st, 'cintura', -1), fmt: v => fmtN(v) + ' cm' },
   { id: 'masa', cat: 'cuerpo', icon: 'cuerpo', name: 'Construyendo', tiers: [1, 2, 4], desc: t => `Gana ${t} kg de masa muscular desde tu primera medida`, value: c => change(c.st, 'musculo', 1), fmt: v => fmtN(v) + ' kg' },
+  { id: 'fotos', cat: 'cuerpo', icon: 'camara', name: 'Antes y después', tiers: [1, 5, 12], desc: t => t === 1 ? 'Hazte una foto de progreso' : `Hazte fotos de progreso en ${t} días distintos`, value: c => new Set((c.st.photos || []).map(p => p.date)).size, fmt: v => v + (v === 1 ? ' día' : ' días') },
   { id: 'brazo', cat: 'cuerpo', icon: 'pesa', name: 'Manga corta', tiers: [1, 2, 3], desc: t => `Gana ${t} cm de brazo desde tu primera medida`, value: c => change(c.st, 'brazo', 1), fmt: v => fmtN(v) + ' cm' },
   // Secretos
   { id: 'doblete', cat: 'secreto', secret: true, icon: 'rayo', name: 'Doblete', tiers: [1], hint: 'Un día, dos veces…', desc: () => 'Completa dos entrenamientos el mismo día', value: c => c.hist.length - c.dates.length > 0 ? 1 : 0 },
