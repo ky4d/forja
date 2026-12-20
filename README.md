@@ -1,0 +1,21 @@
+# Forja · App de entrenamiento con animaciones 2D
+
+Web app sin compilación (HTML + módulos JS). Para probarla en local:
+
+    python3 -m http.server 8000   # y abre http://localhost:8000
+
+## Estructura
+- `js/anim/skeleton.js`: motor de animación. Esqueleto 2D en vista lateral, poses por ángulos, IK de dos segmentos, anclajes (pie o mano fijos), interpolación y dibujo en canvas.
+- `js/anim/view.js`: `AnimationView`, un único bucle de animación para todos los canvas, con contador de repeticiones y etiquetas de fase.
+- `js/data/catalog.js`: tipos de ejercicio, músculos, material y niveles.
+- `js/data/exercises.js`: 21 ejercicios con su ficha técnica y sus fotogramas clave.
+- `js/data/routines.js`: circuitos, sesiones diarias, planes semanales y programas mensuales con progresión.
+- `js/logic/workout.js`: pasa una sesión a pasos de trabajo y descanso, estima la duración y dice qué toca cada día.
+- `js/logic/store.js`: plan activo e historial (localStorage).
+- `js/views/`: pantallas (inicio, biblioteca, sesiones y circuitos, planes, reproductor).
+- `debug.html`: muestra todos los fotogramas clave de todos los ejercicios (sirve para crear animaciones).
+
+## Añadir un ejercicio
+Añade un objeto a `EXERCISES` con sus `anim.frames`. Cada fotograma es una pose:
+`{ anchor:['ankleN',0,.05], torso:30, arms:[90,90], legs:[80,-20] }`
+(ángulos de las extremidades: 0 = abajo, 90 = adelante; tronco: 0 = vertical).

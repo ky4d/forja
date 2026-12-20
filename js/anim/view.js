@@ -1,0 +1,97 @@
+// Vista de animación sobre <canvas>. Un único bucle requestAnimationFrame
+// anima todas las vistas visibles; las que salen del DOM se liberan solas.
+import { compile, sample, drawScene } from './skeleton.js';
+
+const clips = new Map();
+export function clipOf(ex) {
+  if (!clips.has(ex.id)) clips.set(ex.id, compile(ex.anim));
+  return clips.get(ex.id);
+}
+// Segundos que dura una repetición guiada
+export const secPerRep = ex => { const c = clipOf(ex); return c.total / c.repsPerCycle; };
+
+// Colores del tema, leídos de las variables CSS
+const KEYS = { fig: '--fig', far: '--fig-far', hl: '--red', hlFar: '--red-soft', plate: '--plate', hub: '--hub', floor: '--line', prop: '--prop', mat: '--mat', shadow: '--shadow' };
+let theme = null;
+function themePalette() {
+  if (theme) return theme;
+  const probe = document.createElement('i');
+  probe.style.display = 'none';
+  document.body.append(probe);
+  theme = {};
+  for (const [k, v] of Object.entries(KEYS)) { probe.style.color = `var(${v})`; theme[k] = getComputedStyle(probe).color; }
+  probe.remove();
+  return theme;
+}
+const resetTheme = () => { theme = null; for (const v of views) v.draw(); };
+new MutationObserver(resetTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', resetTheme);
+
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const views = new Set();
+let raf = 0, last = 0;
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000);
+  last = now;
+  for (const v of views) {
+    if (!v.c.isConnected) { v.destroy(); continue; }
+    if (v.visible) v.step(dt);
+  }
+  raf = views.size ? requestAnimationFrame(tick) : 0;
+}
+function ensureLoop() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+
+const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target.__av; if (v) { v.visible = e.isIntersecting; if (v.visible) v.draw(); } }));
+const ro = new ResizeObserver(es => es.forEach(e => e.target.__av?.resize()));
+
+export class AnimationView {
+  constructor(canvas, ex, opts = {}) {
+    this.c = canvas; canvas.__av = this;
+    this.ctx = canvas.getContext('2d');
+    this.speed = opts.speed ?? 1;
+    this.playing = opts.autoplay ?? !reducedMotion;
+    this.palette = opts.palette || null;
+    this.onRep = opts.onRep; this.onLabel = opts.onLabel;
+    this.visible = true;
+    this.set(ex, opts.at);
+    views.add(this); io.observe(canvas); ro.observe(canvas);
+    ensureLoop();
+  }
+  set(ex, at = 0) {
+    this.ex = ex; this.clip = clipOf(ex);
+    this.t = at * this.clip.total; this.reps = 0; this.label = null;
+    this.resize();
+  }
+  restart() { this.t = 0; this.reps = 0; this.draw(); }
+  resize() {
+    const r = this.c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    this.draw();
+  }
+  step(dt) {
+    if (!this.playing) return;
+    this.t += dt * this.speed;
+    if (this.t >= this.clip.total) {
+      const n = Math.floor(this.t / this.clip.total);
+      this.t -= n * this.clip.total;
+      this.reps += n * this.clip.repsPerCycle;
+      this.onRep?.(this.reps);
+    }
+    this.draw();
+  }
+  draw() {
+    const s = sample(this.clip, this.t);
+    if (s.label !== this.label) { this.label = s.label; this.onLabel?.(s.label); }
+    drawScene(this.ctx, this.c.width, this.c.height, this.clip, s.pose, this.palette || themePalette());
+  }
+  destroy() { views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }
+}
+
+// Paleta para dibujar sobre la franja roja
+export const ON_RED = {
+  fig: '#ffffff', far: 'rgba(255,255,255,.42)', hl: '#16181d', hlFar: 'rgba(22,24,29,.4)',
+  plate: '#16181d', hub: '#ffffff', floor: 'rgba(255,255,255,.45)', prop: 'rgba(255,255,255,.35)',
+  mat: 'rgba(0,0,0,.16)', shadow: 'rgba(0,0,0,.14)',
+};

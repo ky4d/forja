@@ -1,0 +1,79 @@
+// Inicio: la sesión de hoy con su animación, la semana y el historial.
+import { EX } from '../data/exercises.js';
+import { SESS } from '../data/routines.js';
+import { AnimationView, ON_RED } from '../anim/view.js';
+import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
+import { store } from '../logic/store.js';
+import { startWorkout, activeWorkout } from './player.js';
+import { navigate } from '../nav.js';
+import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, DAYS } from '../util.js';
+
+export function render(app) {
+  const st = store.get();
+  const d0 = today(), p = plannedFor(d0);
+  const s = p.session || SESS['movilidad'];
+  const steps = buildSteps(s, p.mod);
+  const ids = exercisesOf(s).filter(id => EX[id].type !== 'movilidad' || !p.session);
+  const live = activeWorkout();
+
+  const mon = mondayOf(d0);
+  const week = [...Array(7)].map((_, i) => { const d = addDays(mon, i); return { d, ...plannedFor(d) }; });
+  const weekKeys = week.map(w => iso(w.d));
+  const hist = st.history;
+  const thisWeek = hist.filter(h => weekKeys.includes(h.date));
+  const doneKeys = new Set(hist.map(h => h.date + '|' + h.id));
+  let streak = 0;
+  for (let i = 0; i < 365; i++) { const k = iso(addDays(d0, -i)); if (hist.some(h => h.date === k)) streak++; else if (i > 0) break; }
+
+  app.innerHTML = `<section class="hero">
+    <div class="wrap hgrid">
+      <div class="htext">
+        <span class="ctype">${esc(fmtDate(d0))} · ${esc(p.source)}${p.week != null ? ` · semana ${p.week + 1}: ${esc(p.mod.name)}` : ''}</span>
+        <h1>${p.session ? esc(s.name) : 'Hoy toca descanso'}</h1>
+        <p>${p.session ? esc(s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
+        <div class="kpis"><div><b>${fmtMin(totalSecs(steps))}</b><span>duración</span></div><div><b>${exercisesOf(s).length}</b><span>ejercicios</span></div><div><b>${steps.filter(x => x.kind === 'work').length}</b><span>series</span></div></div>
+        <div class="actions">
+          ${live ? `<button class="btn light" id="resume">Continuar «${esc(live.session.name)}»</button>` : ''}
+          <button class="btn ${live ? 'ghost' : 'light'}" id="start">${p.session ? 'Empezar sesión' : 'Hacer movilidad'}</button>
+          <a class="btn ghost" href="#sesiones">Ver todas las sesiones</a>
+        </div>
+      </div>
+      <figure class="hstage"><canvas id="hcanvas" aria-label="Animación del ejercicio"></canvas><figcaption id="hcap"></figcaption></figure>
+    </div>
+  </section>
+  <section class="wrap pad">
+    <div class="sechead"><h2>Esta semana</h2><a href="#${st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></div>
+    <div class="week">${week.map((w, i) => {
+      const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id);
+      return w.session
+        ? `<button class="day${isT ? ' today' : ''}${ok ? ' done' : ''}" data-i="${i}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>${esc(w.session.name)}</strong><span class="muted">${ok ? 'Hecha' : fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></button>`
+        : `<div class="day rest${isT ? ' today' : ''}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>Descanso</strong><span class="muted">Recupera</span></div>`;
+    }).join('')}</div>
+
+    <div class="stats">
+      <div><b>${thisWeek.length}</b><span>sesiones esta semana</span></div>
+      <div><b>${Math.round(thisWeek.reduce((t, h) => t + h.secs, 0) / 60)}</b><span>minutos esta semana</span></div>
+      <div><b>${streak}</b><span>días seguidos</span></div>
+      <div><b>${hist.length}</b><span>sesiones en total</span></div>
+    </div>
+
+    <div class="sechead"><h2>Últimos entrenamientos</h2></div>
+    ${hist.length ? `<div class="list">${hist.slice(0, 6).map(h => `<div class="row static"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.sets} series</span></div>`).join('')}</div>`
+      : '<p class="empty">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
+  </section>`;
+
+  // Animación de la portada: recorre los ejercicios de la sesión de hoy
+  let k = 0;
+  const cap = $('#hcap', app);
+  const label = () => { cap.textContent = `${EX[ids[k]].name} · ${k + 1} de ${ids.length}`; };
+  const v = new AnimationView($('#hcanvas', app), EX[ids[0]], {
+    palette: ON_RED,
+    onRep: n => { if (n % 2 === 0) { k = (k + 1) % ids.length; v.set(EX[ids[k]]); label(); } },
+  });
+  label();
+
+  $('#start', app).onclick = () => startWorkout(s, p.mod);
+  $('#resume', app)?.addEventListener('click', () => navigate('entrenar'));
+  $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; startWorkout(w.session, w.mod); });
+}
+

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja · Entrenamiento</title>
+<meta name="claude:search" content="Aplicación de entrenamiento de gimnasio con animaciones 2D que enseñan cómo se hace cada ejercicio. Incluye biblioteca de ejercicios por tipo y músculo, sesiones diarias, circuitos por intervalos, planes semanales y programas mensuales. Un reproductor en tiempo real guía cada serie con contador de repeticiones, temporizador y descansos. Estilo de app de fitness en rojo, blanco y negro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#inicio"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg>Forja</a>
+    <nav class="nav scroll" id="nav" aria-label="Secciones">
+      <a href="#inicio">Inicio</a>
+      <a href="#ejercicios">Ejercicios</a>
+      <a href="#sesiones">Sesiones</a>
+      <a href="#circuitos">Circuitos</a>
+      <a href="#semanal">Semanal</a>
+      <a href="#mensual">Mensual</a>
+      <a href="#entrenar" class="cta">Entrenar</a>
+    </nav>
+  </div>
+  <a id="navlive" class="livebar" href="#entrenar" hidden>Tienes una sesión en curso · Volver</a>
+</header>
+<main id="app"><p class="wrap pad">Cargando…</p></main>
+<dialog id="dlg" aria-label="Ficha del ejercicio"></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

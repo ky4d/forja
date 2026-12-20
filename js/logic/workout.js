@@ -1,0 +1,73 @@
+// Convierte una sesión en la lista de pasos que sigue el reproductor,
+// aplicando la progresión semanal (mod) si la hay.
+import { EX } from '../data/exercises.js';
+import { CIRC, SESS, WEEK, MONTH } from '../data/routines.js';
+import { secPerRep } from '../anim/view.js';
+import { store } from './store.js';
+import { parseISO, dayIndex } from '../util.js';
+
+const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
+const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
+
+// Paso: { kind:'work'|'rest', ex, mode:'reps'|'time', reps?, secs?, set, of, block, round?, rounds?, next? }
+export function buildSteps(session, mod = null) {
+  const steps = [];
+  const work = s => steps.push({ kind: 'work', ...s });
+  const rest = (secs, block) => { if (secs > 0) steps.push({ kind: 'rest', secs, block }); };
+  session.blocks.forEach(b => {
+    if (b.circuit) {
+      const c = CIRC[b.circuit];
+      const rounds = sets(c.rounds, mod), w = scale(c.work, mod);
+      for (let r = 1; r <= rounds; r++) {
+        c.items.forEach((id, i) => {
+          work({ ex: id, mode: 'time', secs: w, set: r, of: rounds, block: `${b.name} · ${c.name}`, round: true });
+          if (i < c.items.length - 1) rest(c.rest, b.name);
+        });
+        if (r < rounds) rest(c.roundRest, b.name);
+      }
+      rest(60, b.name);
+    } else {
+      b.items.forEach(it => {
+        const n = sets(it.sets, mod);
+        for (let s = 1; s <= n; s++) {
+          const ex = EX[it.ex];
+          work(it.reps ? { ex: it.ex, mode: 'reps', reps: scale(it.reps, mod), set: s, of: n, block: b.name }
+            : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block: b.name });
+          rest(it.rest ?? ex.def.rest, b.name);
+        }
+      });
+    }
+  });
+  while (steps.length && steps.at(-1).kind === 'rest') steps.pop();
+  steps.forEach((s, i) => { if (s.kind === 'rest') s.next = steps.slice(i + 1).find(x => x.kind === 'work')?.ex; });
+  return steps;
+}
+
+export const stepSecs = s => s.kind === 'rest' || s.mode === 'time' ? s.secs : s.reps * secPerRep(EX[s.ex]);
+export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
+
+export function exercisesOf(session) {
+  const ids = [];
+  session.blocks.forEach(b => (b.circuit ? CIRC[b.circuit].items : b.items.map(i => i.ex)).forEach(id => ids.includes(id) || ids.push(id)));
+  return ids;
+}
+
+// Sesiones "sintéticas" para entrenar un circuito o un ejercicio suelto
+export const circuitSession = c => ({ id: 'circuito:' + c.id, name: c.name, focus: 'Circuito', blocks: [{ name: 'Circuito', circuit: c.id }] });
+export const exerciseSession = ex => ({ id: 'ejercicio:' + ex.id, name: ex.name, focus: 'Práctica', blocks: [{ name: 'Práctica', items: [{ ex: ex.id, ...ex.def }] }] });
+
+// ¿Qué toca un día concreto? Programa mensual activo > plan semanal activo
+export function plannedFor(date) {
+  const st = store.get();
+  if (st.monthly && st.monthlyStart && MONTH[st.monthly]) {
+    const diff = Math.round((date - parseISO(st.monthlyStart)) / 864e5);
+    if (diff >= 0 && diff < 28) {
+      const prog = MONTH[st.monthly], week = Math.floor(diff / 7);
+      const sid = WEEK[prog.weekly].days[dayIndex(date)];
+      return { session: sid ? SESS[sid] : null, mod: prog.weeks[week], week, source: prog.name };
+    }
+  }
+  const plan = WEEK[st.weekly] || WEEK['principiante-3'];
+  const sid = plan.days[dayIndex(date)];
+  return { session: sid ? SESS[sid] : null, mod: null, source: plan.name };
+}

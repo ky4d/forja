@@ -1,0 +1,16 @@
+// Preferencias e historial guardados en este navegador (localStorage).
+const KEY = 'forja.v1';
+const DEFAULTS = { weekly: 'principiante-3', monthly: null, monthlyStart: null, history: [], sound: true };
+
+function load() {
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  catch { return { ...DEFAULTS }; }
+}
+let st = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* sin almacenamiento */ } };
+
+export const store = {
+  get: () => st,
+  set(patch) { Object.assign(st, patch); save(); },
+  addHistory(entry) { st.history = [entry, ...st.history].slice(0, 300); save(); },
+};

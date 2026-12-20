@@ -1,0 +1,66 @@
+// Sesiones diarias y circuitos.
+import { SESSIONS, CIRCUITS, CIRC } from '../data/routines.js';
+import { EX } from '../data/exercises.js';
+import { LEVELS } from '../data/catalog.js';
+import { buildSteps, totalSecs, circuitSession, exercisesOf } from '../logic/workout.js';
+import { startWorkout } from './player.js';
+import { bindOpen, mountCanvases, prescription, levelDots } from './ui.js';
+import { esc, fmtMin } from '../util.js';
+
+const exLink = id => `<button class="link" data-open="${id}">${esc(EX[id].name)}</button>`;
+
+function blockHTML(b) {
+  if (b.circuit) {
+    const c = CIRC[b.circuit];
+    return `<div class="blk"><h4>${esc(b.name)} · ${esc(c.name)}</h4><p class="muted">${c.rounds} vueltas · ${c.work} s trabajo / ${c.rest} s pausa</p>
+      <ul class="items">${c.items.map(id => `<li>${exLink(id)}<span>${c.work} s</span></li>`).join('')}</ul></div>`;
+  }
+  return `<div class="blk"><h4>${esc(b.name)}</h4><ul class="items">${b.items.map(it => `<li>${exLink(it.ex)}<span>${prescription(it)}</span></li>`).join('')}</ul></div>`;
+}
+
+export function renderSessions(app) {
+  app.innerHTML = `<section class="wrap pad">
+    <h1>Sesiones diarias</h1>
+    <p class="lead">Cada sesión es un entrenamiento de un día: calentamiento, bloque principal y vuelta a la calma. Pulsa un ejercicio para ver cómo se hace.</p>
+    <div class="cards2">${SESSIONS.map(s => {
+      const secs = totalSecs(buildSteps(s));
+      const thumbs = exercisesOf(s).filter(id => EX[id].type !== 'movilidad').slice(0, 4);
+      return `<article class="panel">
+        <div class="thumbs">${thumbs.map(id => `<canvas data-ex="${id}" aria-hidden="true"></canvas>`).join('')}</div>
+        <span class="ctype">${esc(s.focus)}</span>
+        <h3>${esc(s.name)}</h3>
+        <p class="muted">${levelDots(s.level)} ${LEVELS[s.level]} · ${fmtMin(secs)}</p>
+        <p>${esc(s.desc)}</p>
+        ${s.blocks.map(blockHTML).join('')}
+        <button class="btn primary wide" data-start="${s.id}">Empezar sesión</button>
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+  app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.start)));
+  bindOpen(app);
+  mountCanvases(app, { autoplay: false });
+}
+
+export function renderCircuits(app) {
+  app.innerHTML = `<section class="wrap pad">
+    <h1>Circuitos</h1>
+    <p class="lead">Encadenas los ejercicios por tiempo, uno tras otro, y repites la vuelta. La barra muestra una vuelta: <span class="key w">trabajo</span> <span class="key r">pausa</span>.</p>
+    <div class="cards2">${CIRCUITS.map(c => {
+      const secs = totalSecs(buildSteps(circuitSession(c)));
+      const roundLen = c.items.length * c.work + (c.items.length - 1) * c.rest;
+      const bar = c.items.map((id, i) => `<i class="w" style="flex:${c.work}" title="${esc(EX[id].name)}"></i>${i < c.items.length - 1 ? `<i class="r" style="flex:${c.rest}"></i>` : ''}`).join('');
+      return `<article class="panel">
+        <span class="ctype">${levelDots(c.level)} ${LEVELS[c.level]}</span>
+        <h3>${esc(c.name)}</h3>
+        <div class="kpis small"><div><b>${c.work}/${c.rest}</b><span>s trabajo / pausa</span></div><div><b>${c.rounds}</b><span>vueltas</span></div><div><b>${fmtMin(secs)}</b><span>en total</span></div></div>
+        <p>${esc(c.desc)}</p>
+        <div class="tl" aria-label="Una vuelta dura ${Math.round(roundLen / 60 * 10) / 10} minutos">${bar}</div>
+        <ol class="citems">${c.items.map(id => `<li><canvas data-ex="${id}" aria-hidden="true"></canvas>${exLink(id)}</li>`).join('')}</ol>
+        <button class="btn primary wide" data-start="${c.id}">Empezar circuito</button>
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+  app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRC[b.dataset.start])));
+  bindOpen(app);
+  mountCanvases(app, { autoplay: false });
+}
