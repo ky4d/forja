@@ -57,7 +57,7 @@ export function render(app) {
       <div><b>${hist.length}</b><span>sesiones en total</span></div>
     </div>
 
-    <div class="sechead"><h2>Últimos entrenamientos</h2></div>
+    <div class="sechead"><h2>Últimos entrenamientos</h2><a href="#progreso">Ver mi progreso ›</a></div>
     ${hist.length ? `<div class="list">${hist.slice(0, 6).map(h => `<div class="row static"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.sets} series</span></div>`).join('')}</div>`
       : '<p class="empty">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
   </section>`;

@@ -5,6 +5,7 @@ import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView } from '../anim/view.js';
 import { buildSteps, totalSecs, circuitSession, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
+import { lastKg, isWeighted, newRecords } from '../logic/stats.js';
 import { navigate } from '../nav.js';
 import { esc, $, fmtTime, fmtMin, iso, today } from '../util.js';
 
@@ -14,17 +15,17 @@ let audio = null;
 export const activeWorkout = () => W && !W.done ? W : null;
 
 export function startWorkout(session, mod = null) {
-  W = { session, mod, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true };
+  W = { session, mod, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
   navigate('entrenar');
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets } : null;
 export function restore(s) {
   if (!s?.session) return;
-  W = { ...s, steps: buildSteps(s.session, s.mod), reps: 0, running: false };
+  W = { log: [], kg: {}, ...s, steps: buildSteps(s.session, s.mod), reps: 0, running: false };
 }
 
 function enter(i) {
@@ -32,6 +33,20 @@ function enter(i) {
   const s = W.steps[W.idx];
   W.remaining = s.kind === 'rest' || s.mode === 'time' ? s.secs : 0;
   W.reps = 0;
+  // Lo que se registrará de esta serie (editable): reps hechas y peso
+  W.cur = s.kind === 'work' && s.mode === 'reps'
+    ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? lastKg(store.get().history, s.ex)) : null }
+    : null;
+}
+
+function record() {
+  const s = W.steps[W.idx];
+  if (s.kind !== 'work') return;
+  if (s.mode === 'time') W.log.push({ ex: s.ex, secs: Math.max(1, Math.round(s.secs - Math.max(0, W.remaining))) });
+  else {
+    W.log.push({ ex: s.ex, reps: W.cur.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}) });
+    if (W.cur.kg) W.kg[s.ex] = W.cur.kg;
+  }
 }
 
 function beep(freq = 880, dur = .12) {
@@ -70,15 +85,20 @@ function renderPicker(app) {
 function renderSummary(app) {
   const work = W.steps.filter(s => s.kind === 'work');
   const done = W.doneSets ?? work.length;
+  const vol = W.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
+  const prs = W.prs || [];
   app.innerHTML = `<section class="hero"><div class="wrap hgrid one">
     <div><span class="ctype">Sesión completada</span><h1>${esc(W.session.name)}</h1>
     <div class="kpis"><div><b>${fmtTime(W.elapsed)}</b><span>tiempo total</span></div>
     <div><b>${done}</b><span>series hechas</span></div>
-    <div><b>${new Set(work.map(s => s.ex)).size}</b><span>ejercicios</span></div></div>
-    <div class="actions"><button class="btn light" id="again">Repetir</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
+    <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>ejercicios</span></div>
+    ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
+    ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
+    <div class="actions"><button class="btn light" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
   $('#again', app).onclick = () => startWorkout(W.session, W.mod);
   $('#home', app).onclick = () => { W = null; navigate('inicio'); };
+  $('#prog', app).onclick = () => { W = null; navigate('progreso'); };
 }
 
 function renderLive(app) {
@@ -100,6 +120,7 @@ function renderLive(app) {
           <p class="pset" id="pset"></p>
           <h1 id="pname"></h1>
           <div class="count" id="pcount" aria-live="polite"></div>
+          <div class="logrow" id="plog"></div>
           <p class="hint" id="phint"></p>
           <div class="ctrls">
             <button class="btn" id="pprev" aria-label="Paso anterior">Anterior</button>
@@ -134,6 +155,8 @@ function renderLive(app) {
     view.speed = s.kind === 'rest' ? .6 : 1;
     el('pstage').classList.toggle('resting', s.kind === 'rest');
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
+    el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
+      ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}` : '';
     paint();
   }
 
@@ -147,6 +170,7 @@ function renderLive(app) {
     el('pauto').textContent = W.auto ? 'Avance auto: sí' : 'Avance auto: no';
     el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
     el('pprev').disabled = W.idx === 0;
+    if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; }
     if (s.kind === 'rest') {
       el('pset').textContent = 'Descanso';
       el('pname').textContent = fmtTime(W.remaining);
@@ -158,13 +182,14 @@ function renderLive(app) {
       el('pname').textContent = ex.name;
       el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>/ ${s.reps} reps</span>` : `<b>${fmtTime(W.remaining)}</b><span>restante</span>`;
       el('phint').textContent = ex.tips[0] || '';
-      el('pextra').textContent = s.mode === 'reps' ? 'Serie hecha' : 'Terminar intervalo';
+      el('pextra').textContent = s.mode === 'reps' ? 'Serie hecha y guardar' : 'Terminar intervalo';
     }
     const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work');
     el('pup').textContent = up ? `Después: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
   }
 
-  function next() {
+  function next(log = true) {
+    if (log) record();
     if (W.idx >= W.steps.length - 1) return finish();
     enter(W.idx + 1);
     beep(W.steps[W.idx].kind === 'work' ? 990 : 660, .18);
@@ -172,21 +197,30 @@ function renderLive(app) {
   }
   function finish() {
     W.done = true;
-    W.doneSets = W.steps.filter((s, i) => s.kind === 'work' && i <= W.idx).length;
-    store.addHistory({ date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets });
+    W.doneSets = W.log.length;
+    const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
+    W.prs = newRecords(entry, store.get().history);
+    if (W.log.length) store.addHistory(entry);
     clearInterval(timer);
     renderSummary(app);
   }
 
   el('pplay').onclick = () => { W.running = !W.running; paint(); };
-  el('pnext').onclick = next;
+  el('pnext').onclick = () => next(false);
+  el('plog').onclick = e => {
+    const b = e.target.closest('[data-adj]'); if (!b || !W.cur) return;
+    const d = +b.dataset.d;
+    if (b.dataset.adj === 'reps') W.cur.reps = Math.max(0, Math.min(100, W.cur.reps + d));
+    else { const stp = EX[W.steps[W.idx].ex].equip.includes('barra') ? 2.5 : 1; W.cur.kg = Math.max(0, Math.round((W.cur.kg + d * stp) * 10) / 10); }
+    paint();
+  };
   el('pprev').onclick = () => { enter(W.idx - 1); show(); };
   el('pend').onclick = finish;
   el('psound').onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
   el('pauto').onclick = () => { W.auto = !W.auto; paint(); };
   el('pextra').onclick = () => {
     const s = W.steps[W.idx];
-    if (s.kind === 'rest') { W.remaining += 15; paint(); } else next();
+    if (s.kind === 'rest') { W.remaining += 15; paint(); } else next(true);
   };
 
   let lastT = performance.now();

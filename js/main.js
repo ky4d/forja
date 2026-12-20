@@ -7,10 +7,11 @@ import { renderWeekly, renderMonthly } from './views/plans.js';
 import { render as player, snapshot, restore, activeWorkout } from './views/player.js';
 import { render as builder, snapshot as draftSnap, restore as draftRestore } from './views/builder.js';
 import { syncCustom } from './logic/custom.js';
+import { render as progress } from './views/progress.js';
 
 const ROUTES = {
   inicio: home, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, entrenar: player,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player,
 };
 
 const app = document.getElementById('app');
