@@ -125,4 +125,37 @@ export const STRETCH = [
       ],
     },
   },
+  // --- Movilidad para calentar (los elige el calentamiento a medida) ----------
+  {
+    id: 'balanceo-piernas', name: 'Balanceo de piernas', type: 'movilidad', primary: ['gluteos', 'isquios'], secondary: ['piernas'],
+    equip: ['corporal'], level: 0, mode: 'time', def: { sets: 2, secs: 20, rest: 5 },
+    desc: 'De pie y apoyado con una mano, balanceas una pierna adelante y atrás, cada vez un poco más amplio. Despierta la cadera antes de entrenar pierna.',
+    steps: ['De pie, apóyate con una mano en una pared o una máquina.', 'Balancea la pierna de fuera hacia delante y hacia atrás.', 'Empieza suave y ve ampliando el recorrido.', 'Haz 20 segundos y cambia de pierna.'],
+    tips: ['El tronco se queda recto: se mueve solo la pierna.', 'Es movilidad, no fuerza: sin tirones.'],
+    mistakes: ['Arquear la espalda al llevar la pierna atrás.', 'Empezar con balanceos muy amplios.'],
+    breath: 'Respiración normal y tranquila.',
+    anim: {
+      hl: ['thigh', 'glute'], frames: [
+        { p: stand({ armN: [4, 4], armF: [30, 40], legF: [-30, -40] }), hold: 0, d: .7, l: 'Hacia delante' },
+        { p: stand({ armN: [4, 4], armF: [30, 40], legF: [60, 40] }), hold: 0, d: .7, l: 'Hacia atrás' },
+      ],
+    },
+  },
+  {
+    id: 'gusano', name: 'Gusano', type: 'movilidad', primary: ['isquios', 'hombros'], secondary: ['core', 'pecho'],
+    equip: ['corporal'], level: 0, mode: 'reps', def: { sets: 1, reps: 5, rest: 15 },
+    desc: 'Desde de pie, apoyas las manos en el suelo y caminas con ellas hasta la plancha, y vuelves. Calienta todo el cuerpo a la vez.',
+    steps: ['De pie, inclínate y apoya las manos en el suelo (dobla un poco las rodillas si hace falta).', 'Camina con las manos hacia delante hasta quedar en plancha.', 'Vuelve caminando con las manos hacia los pies.', 'Sube despacio y repite.'],
+    tips: ['Los pies no se mueven.', 'En la plancha, cadera alineada y abdomen firme.'],
+    mistakes: ['Dejar caer la cadera en la plancha.', 'Ir con prisa.'],
+    breath: 'Espira al bajar hacia el suelo y respira con calma en la plancha.',
+    anim: {
+      hl: ['torso', 'thigh'], props: [MAT], frames: [
+        { p: { anchor: ['toeN', .15, .05], torso: 0, arms: [4, 4], legs: [0, 0] }, hold: .2, d: 1, l: 'Inclínate y apoya las manos' },
+        { p: { anchor: ['toeN', .15, .05], torso: 128, head: 10, arms: { ik: [.48, .04], bend: [1, 0] }, legs: [6, -6] }, hold: .2, d: 1.3, l: 'Camina con las manos hasta la plancha' },
+        { p: { anchor: ['toeN', .15, .05], torso: 76, arms: [0, 0], legs: [-76, -76, 30] }, hold: .5, d: 1.3, l: 'Vuelve caminando con las manos' },
+        { p: { anchor: ['toeN', .15, .05], torso: 128, head: 10, arms: { ik: [.48, .04], bend: [1, 0] }, legs: [6, -6] }, hold: .2, d: 1, l: 'Sube despacio' },
+      ],
+    },
+  },
 ];

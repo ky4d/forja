@@ -178,7 +178,7 @@ function circuitDef(kind, p, used, variant) {
   return { id: `${kind}-${gkey(p)}${persKey(p)}-${variant}`, name: names[kind], level: lvl, desc: '', items, roundRest: 60, ...timing };
 }
 
-const WARM = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
+const WARM = { name: 'Calentamiento', warm: true, items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 45, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
 const COOL = { name: 'Vuelta a la calma', items: [{ ex: 'estiramiento-isquios', sets: 1, secs: 30, rest: 10 }, { ex: 'estiramiento-flexores', sets: 1, secs: 30, rest: 10 }, { ex: 'postura-nino', sets: 1, secs: 40, rest: 0 }] };
 const FIXED = {
   movilidad: [{ name: 'Movilidad', items: [

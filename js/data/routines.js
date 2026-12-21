@@ -31,7 +31,7 @@ export const CIRCUITS = [
 ];
 
 // Sesiones diarias: bloques con ejercicios (series × reps o segundos) o un circuito.
-const warm = { name: 'Calentamiento', items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 60, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
+const warm = { name: 'Calentamiento', warm: true, items: [{ ex: 'circulos-brazos', sets: 1, secs: 30, rest: 10 }, { ex: 'rodillas-altas', sets: 1, secs: 60, rest: 15 }, { ex: 'sentadilla', sets: 1, reps: 10, rest: 30 }] };
 const cool = { name: 'Vuelta a la calma', cool: true, items: [{ ex: 'estiramiento-isquios', sets: 1, secs: 30, rest: 10 }, { ex: 'estiramiento-cuadriceps', sets: 1, secs: 30, rest: 10 }, { ex: 'postura-nino', sets: 1, secs: 40, rest: 0 }] };
 
 export const SESSIONS = [

@@ -15,6 +15,7 @@ import { noteWidget } from './note.js';
 import { plateaus } from '../logic/plateau.js';
 import { canRepeat, repeatSession } from '../logic/repeat.js';
 import { tailorCool, stretchSession, loadOfLog, stretchMinutes } from '../logic/stretch.js';
+import { tailorWarm } from '../logic/warmplan.js';
 import { stretchCardHTML, stretchFromLog } from './stretchcard.js';
 import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
@@ -40,7 +41,7 @@ export function loadLive() { try { return JSON.parse(localStorage.getItem(LIVE))
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
 export function startWorkout(session, mod = null) {
-  session = tailorCool(session);
+  session = tailorWarm(tailorCool(session));
   W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
