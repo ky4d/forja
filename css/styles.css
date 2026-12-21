@@ -20,6 +20,7 @@
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -808,3 +809,22 @@ img.missing{visibility:hidden}
 .bkph{margin:4px 0 8px}
 .phadd .nf input[type=date]{width:auto;min-width:10.5em}
 .phsel .nf select{width:100%}
+
+/* --- Calculadora de discos --- */
+.plates{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px;color:var(--mute)}
+.plates .platesvg{width:110px;flex:none}
+.platesvg .barend{fill:var(--prop)}
+.platesvg .collar{fill:var(--plate)}
+.platesvg .pl{stroke:rgba(0,0,0,.25);stroke-width:.6}
+.platesvg .p25{fill:#c8372d}.platesvg .p20{fill:#2f5fb3}.platesvg .p15{fill:#d9a81e}.platesvg .p10{fill:#2f8a4a}
+.platesvg .p5{fill:#f2f2f2}.platesvg .p2_5{fill:#2b2e36}.platesvg .p2{fill:#5b606c}.platesvg .p1_25{fill:#9aa0ad}.platesvg .p1{fill:#b4b8c2}.platesvg .p0_5{fill:#d4d7de}
+.wplates{display:block;color:var(--mute);font-size:13px}
+.pcalc .chips{margin:12px 0}
+.pbig .platesvg{width:100%;max-width:420px;display:block;margin:8px 0}
+.ptext{font-size:20px;margin:4px 0}
+.fstep.big input{font-size:28px;font-weight:700;width:5em}
+.pavail{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer}
+.pchip input{accent-color:var(--red);width:18px;height:18px}
+.row.radio{flex-direction:row;align-items:center;gap:10px;justify-content:flex-start;cursor:pointer}
+.row.radio input{accent-color:var(--red);width:20px;height:20px}

@@ -11,6 +11,7 @@ import { navigate } from '../nav.js';
 import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
+import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 
@@ -92,7 +93,8 @@ function renderPicker(app) {
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
     <div class="restcards"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>¿Entrenas por tu cuenta? Apunta cada serie con sus kilos; al guardarla empieza el descanso.</span></span><span aria-hidden="true">›</span></a>
-    <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a></div>
+    <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
+    <a class="restcard" href="#discos"><span><strong>Calculadora de discos</strong><span>Qué discos poner a cada lado de la barra para un peso.</span></span><span aria-hidden="true">›</span></a></div>
     <h2>Sesiones</h2>
     <div class="list">${SESSIONS.map(s => `<button class="row" data-s="${s.id}"><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s)))}</span></button>`).join('')}</div>
     <h2>Circuitos</h2>
@@ -195,6 +197,7 @@ function renderLive(app) {
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
+      ${W.cur.kg != null && usesBar(s.ex) ? '<div id="pplates"></div>' : ''}
       ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}
       ${W.cur.kg && s.set === 1 ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
     $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
@@ -239,7 +242,7 @@ function renderLive(app) {
     el('pauto').textContent = W.auto ? 'Avance auto: sí' : 'Avance auto: no';
     el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
     el('pprev').disabled = W.idx === 0;
-    if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; }
+    if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; const pp = $('#pplates', app); if (pp) pp.innerHTML = plateHTML(W.cur.kg); }
     if (s.kind === 'rest') {
       el('pset').textContent = 'Descanso';
       el('pname').textContent = fmtTime(W.remaining);

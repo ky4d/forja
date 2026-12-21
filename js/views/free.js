@@ -9,6 +9,7 @@ import { isWeighted, lastKg, loggedExercises, newRecords } from '../logic/stats.
 import { stepOf } from '../logic/adapt.js';
 import { startRest, restState } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
+import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 import { openExercise, muscleList } from './ui.js';
@@ -94,6 +95,7 @@ export function render(app) {
         ${time ? stepper('fsecs', 'Segundos', d.secs, 5, 's') : stepper('freps', 'Repeticiones', d.reps, 1, '')}
         ${!time ? stepper('fkg', w ? 'Peso (kg)' : 'Lastre (kg)', d.kg, stepOf(ex.id), 'kg', !w) : ''}
       </div>
+      ${usesBar(ex.id) ? `<div id="fplates">${plateHTML(d.kg)}</div>` : ''}
       <button class="btn primary big fsave" id="fsave" type="button">Guardar serie</button>
       <label class="fauto"><input type="checkbox" id="fauto" ${store.get().freeAutoRest ? 'checked' : ''}><span>Empezar descanso de ${fmtTime(rest)} al guardar${r.running ? ` <span class="muted">(ahora quedan ${fmtTime(r.remaining)})</span>` : ''}</span></label>
     </div>`;
@@ -125,6 +127,7 @@ export function render(app) {
     if (!box || !f?.cur) return;
     const kg = parseFloat(String($('#fkg', app).value).replace(',', '.')) || 0;
     box.outerHTML = warmupHTML(f.cur, kg, parseInt($('#freps', app)?.value) || 0, box.open);
+    const pb = $('#fplates', app); if (pb) pb.innerHTML = plateHTML(kg);
     bindWarm();
   }
   function bindWarm() {

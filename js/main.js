@@ -19,11 +19,12 @@ import { fmtTime } from './util.js';
 import { render as achievements } from './views/achievements.js';
 import { render as month } from './views/month.js';
 import { render as photos } from './views/photos.js';
+import { render as plates } from './views/plates.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates,
 };
 
 const app = document.getElementById('app');

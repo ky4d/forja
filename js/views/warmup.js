@@ -2,8 +2,9 @@
 // de un ejercicio con carga (por ejemplo, para 80 kg: barra × 10, 40 × 5, 55 × 3, 70 × 1).
 import { EX } from '../data/exercises.js';
 import { stepOf } from '../logic/adapt.js';
+import { platePrefs, plateText } from '../logic/plates.js';
 
-const BAR = 20;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
 const roundTo = (v, s) => Math.round(v / s) * s;
 
@@ -15,6 +16,7 @@ export function warmupSets(id, kg) {
   const plan = barbell
     ? [[0, 10], [.5, 5], [.7, 3], [.85, 1]]
     : [[.5, 8], [.75, 4]];
+  const BAR = platePrefs().bar;
   if (barbell && kg < BAR + 15) return [];
   if (!barbell && kg < 8) return [];
   const out = [];
@@ -37,8 +39,8 @@ export function warmupHTML(id, kg, reps, open = false) {
   return `<details class="warm" id="fwarm"${open ? ' open' : ''}>
     <summary>Series de aproximación para ${nf(kg)} kg <span class="muted">(${sets.length})</span></summary>
     <p class="small muted">Calienta subiendo poco a poco antes de tu serie fuerte. Descansa 30–60 s entre ellas; no cuentan como series de trabajo.</p>
-    <ol>${sets.map(s => `<li><span><b>${s.reps}</b> ${s.reps === 1 ? "rep" : "reps"} × <b>${nf(s.kg)} kg</b>${s.pct === 0 ? ' <small>(barra vacía)</small>' : ` <small>(${Math.round(s.pct * 100)} %)</small>`}</span><button class="btn small" type="button" data-warm="${s.reps}|${s.kg}">Hecha</button></li>`).join('')}</ol>
-    ${barbell ? '<p class="small muted">Con barra olímpica de 20 kg.</p>' : ''}
+    <ol>${sets.map(s => `<li><span><b>${s.reps}</b> ${s.reps === 1 ? "rep" : "reps"} × <b>${nf(s.kg)} kg</b>${s.pct === 0 ? ' <small>(barra vacía)</small>' : ` <small>(${Math.round(s.pct * 100)} %)</small>`}${barbell && s.pct ? `<small class="wplates">${esc(plateText(s.kg).replace('Por lado: ', 'por lado '))}</small>` : ''}</span><button class="btn small" type="button" data-warm="${s.reps}|${s.kg}">Hecha</button></li>`).join('')}</ol>
+    ${barbell ? `<p class="small muted">Con barra de ${nf(platePrefs().bar)} kg. <a class="link" href="#discos">Cambiar barra o discos</a></p>` : ''}
   </details>`;
 }
 
