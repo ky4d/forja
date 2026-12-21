@@ -8,6 +8,7 @@ import { parseISO, dayIndex } from '../util.js';
 import { planDay, goalsOf, goalInfo } from './planner.js';
 import { autoAdjust, withAdjust, makeup } from './adapt.js';
 import { applySwaps } from './swap.js';
+import { applyPain } from './pain.js';
 import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
@@ -16,7 +17,7 @@ const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
 // Paso: { kind:'work'|'rest', ex, mode:'reps'|'time', reps?, secs?, set, of, block, round?, rounds?, next? }
 // extra: cambios solo para este entrenamiento ({ ejercicio: sustituto }), además de los guardados
 export function buildSteps(session, mod = null, extra = null) {
-  session = applySwaps(session, extra);
+  session = applyPain(applySwaps(session, extra));
   const steps = [];
   const work = s => steps.push({ kind: 'work', ...s });
   const rest = (secs, block) => { if (secs > 0) steps.push({ kind: 'rest', secs, block }); };
@@ -42,7 +43,7 @@ export function buildSteps(session, mod = null, extra = null) {
           const members = g.filter((_, k) => ns[k] >= s);
           members.forEach(it => {
             const k = g.indexOf(it), n = ns[k];
-            const ss = g.length > 1 ? { superset: { k, n: g.length, label } } : {};
+            const ss = { ...(g.length > 1 ? { superset: { k, n: g.length, label } } : {}), ...(it.painFrom ? { painFrom: it.painFrom, painZone: it.painZone } : {}) };
             work(it.reps ? { ex: it.ex, mode: 'reps', reps: scale(it.reps, mod), set: s, of: n, block, ...ss }
               : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block, ...ss });
           });
@@ -69,7 +70,7 @@ export const stepSecs = s => s.kind === 'rest' || s.mode === 'time' ? s.secs : s
 export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
 
 export function exercisesOf(session) {
-  session = applySwaps(session);
+  session = applyPain(applySwaps(session));
   const ids = [];
   session.blocks.forEach(b => (b.circuit ? (b.def || CIRC[b.circuit])?.items ?? [] : b.items.map(i => i.ex)).forEach(id => ids.includes(id) || ids.push(id)));
   return ids;

@@ -21,11 +21,12 @@ import { render as month } from './views/month.js';
 import { render as photos } from './views/photos.js';
 import { render as plates } from './views/plates.js';
 import { render as cardio } from './views/cardio.js';
+import { render as pain } from './views/pain.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
@@ -37,8 +38,8 @@ const GROUPS = {
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos'] },
   progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros'],
     sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['resumen', 'Mes'], ['logros', 'Logros']] },
-  perfil: { routes: ['perfil', 'objetivo', 'fotos'],
-    sub: [['perfil', 'Mi perfil'], ['objetivo', 'Mi objetivo'], ['fotos', 'Fotos']] },
+  perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos'],
+    sub: [['perfil', 'Mi perfil'], ['objetivo', 'Mi objetivo'], ['molestias', 'Molestias'], ['fotos', 'Fotos']] },
 };
 const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) || 'inicio';
 

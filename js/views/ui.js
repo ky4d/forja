@@ -7,6 +7,7 @@ import { startWorkout } from './player.js';
 import { exerciseSession } from '../logic/workout.js';
 import { alternatives, equipText } from '../logic/swap.js';
 import { noteWidget } from './note.js';
+import { hurts, ZONES } from '../logic/pain.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -75,6 +76,7 @@ export function openExercise(ex) {
       </div>
       <div class="dinfo">
         <p class="lead">${esc(ex.desc)}</p>
+        ${hurts(ex.id) ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[hurts(ex.id)].de)} y este ejercicio la carga: en tus sesiones se cambia por una alternativa.</p>` : ''}
         <dl class="facts">
           <div><dt>Músculos principales</dt><dd>${esc(muscleList(ex.primary))}</dd></div>
           ${ex.secondary.length ? `<div><dt>Secundarios</dt><dd>${esc(muscleList(ex.secondary))}</dd></div>` : ''}

@@ -27,7 +27,7 @@ const BACK = {
   isquios: pair(PE, 11, 187, 9.5, 24),
   gemelos: pair(PE, 11, 232, 7, 15),
 };
-const BASE = `<g class="bmbase"><circle cx="60" cy="22" r="14"/><rect x="54" y="34" width="12" height="14" rx="4"/>
+export const BASE = `<g class="bmbase"><circle cx="60" cy="22" r="14"/><rect x="54" y="34" width="12" height="14" rx="4"/>
   <rect x="36" y="48" width="48" height="92" rx="16"/><rect x="18" y="54" width="16" height="96" rx="8"/><rect x="86" y="54" width="16" height="96" rx="8"/>
   <rect x="38" y="132" width="21" height="124" rx="9"/><rect x="61" y="132" width="21" height="124" rx="9"/></g>`;
 

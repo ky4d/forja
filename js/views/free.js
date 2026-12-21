@@ -19,6 +19,7 @@ import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 import { openExercise, muscleList } from './ui.js';
 import { ghostHTML } from '../logic/ghost.js';
+import { hurts, safeAlt, ZONES } from '../logic/pain.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
 let picking = false, query = '', type = '', done = null, confirmEnd = '', msg = '';
@@ -98,6 +99,7 @@ export function render(app) {
         <div><span class="ctype">${esc(muscleList(ex.primary))}</span><h2>${esc(ex.name)}</h2>
         <div class="actions"><button class="btn small" id="fchange" type="button">Cambiar ejercicio</button><button class="btn small" id="ftech" type="button">Ver técnica</button></div></div></div>
       <div class="notebox" id="fnote"></div>
+      ${(() => { const z = hurts(ex.id), alt = z && safeAlt(ex.id); return z ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[z].de)} y este ejercicio la carga.${alt ? ` <button class="link" type="button" data-pick="${alt}">Cambiar por ${esc(EX[alt].name)}</button>` : ''}</p>` : ''; })()}
       ${ghostHTML(ex.id, (F()?.log || []).filter(s => s.ex === ex.id && !s.warm).length + 1)}
       ${w ? warmupHTML(ex.id, d.kg, d.reps) : ''}
       <div class="fin">

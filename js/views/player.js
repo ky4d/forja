@@ -22,6 +22,7 @@ import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 import { ghostHTML, monthAgo } from '../logic/ghost.js';
+import { ZONES } from '../logic/pain.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -220,7 +221,7 @@ function renderLive(app) {
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
     const orig = s.kind === 'work' ? (W.steps0?.[W.idx]?.ex ?? s.ex) : null;
     el('pswapline').innerHTML = s.kind === 'work' && !s.round
-      ? `<button class="btn small" id="pswapbtn" type="button">Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : ''}` : '';
+      ? `<button class="btn small" id="pswapbtn" type="button">Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
     el('pswap').hidden = true;
     if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
