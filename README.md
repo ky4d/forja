@@ -60,3 +60,7 @@ Forja es una app web instalable (PWA). `sw.js` guarda en el dispositivo todos lo
 Tus datos (perfil, medidas, historial) se guardan solo en ese dispositivo.
 
 Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes de subir la app. Actualiza la lista y la versión de `sw.js`, y el móvil descarga la versión nueva la próxima vez que abras Forja con conexión.
+
+## Diseño
+
+`css/styles.css` define los colores (`--bg`, `--panel`, `--ink`, `--red`, `--grad`…) para claro y oscuro y, al final, el bloque «Diseño 2» con las tarjetas, la barra de pestañas flotante y las pantallas rediseñadas. `js/views/icons.js` reúne los iconos de línea que usan Inicio, Entrenar, Biblioteca, Progreso y Perfil.

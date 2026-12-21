@@ -9,6 +9,7 @@ import { barChart, lineChart, heatmap } from './charts.js';
 import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
 import { plateaus, plateauText, ACTIONS as PL_ACTIONS, choosePlateau } from '../logic/plateau.js';
 import { navigate } from '../nav.js';
+import { ICON } from './icons.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
 let demo = false, bmode = 'semana', metric = 'mins', exSel = null, msg = '';
@@ -63,14 +64,14 @@ function draw(app) {
   const recs = records(hist).sort((a, b) => b.date < a.date ? -1 : 1);
 
   app.innerHTML = `<section class="wrap pad">
-    <div class="sechead"><h1>Progreso</h1></div>
+    <header class="phead2"><span class="ctype">Tu evolución</span><h1>Progreso</h1></header>
     ${demo ? `<div class="toast demo"><span>Datos de ejemplo, inventados para que veas cómo queda. No se guardan.</span><button class="btn small" id="real">Ver mis datos</button></div>` : ''}
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
-    <div class="stats">
-      <div><b>${t.sessions}</b><span>sesiones</span></div>
-      <div><b>${nf(t.secs / 3600)} h</b><span>entrenando</span></div>
-      <div><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
-      <div><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
+    <div class="stats stats2">
+      <div><i class="si s1">${ICON.dumbbell}</i><b>${t.sessions}</b><span>sesiones</span></div>
+      <div><i class="si s2">${ICON.clock}</i><b>${nf(t.secs / 3600)} h</b><span>entrenando</span></div>
+      <div><i class="si s3">${ICON.layers}</i><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
+      <div><i class="si s4">${ICON.bolt}</i><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
     </div>
     ${plats.length ? `<h2 id="estanc">Estancamientos</h2>
       <p class="muted small">Ejercicios que llevan 3 sesiones o más sin superar tu mejor marca, durante 2 semanas o más. Es normal: elige cómo desatascarte.</p>

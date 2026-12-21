@@ -1,5 +1,6 @@
 // Reproductor de sesiones en tiempo real: animación guía, contador de repeticiones,
 // temporizadores de trabajo y descanso, avisos sonoros y resumen final.
+import { ICON } from './icons.js';
 import { EX } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView } from '../anim/view.js';
@@ -105,22 +106,25 @@ function renderPicker(app) {
   const stretchLabel = lastH ? `${stretchMinutes(stretchS)} min para lo que trabajaste en «${lastH.name}».` : `${stretchMinutes(stretchS)} min de vuelta a la calma guiada.`;
   const recent = [], seen = new Set();
   for (const h of store.get().history) { if (recent.length >= 3) break; if (!seen.has(h.name) && canRepeat(h)) { seen.add(h.name); recent.push(h); } }
-  app.innerHTML = `<section class="wrap pad">
-    <h1>Entrenar</h1>
-    <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
-    ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
-    <label class="fauto gympick"><input type="checkbox" id="gympref" ${gymPref() ? 'checked' : ''}><span><strong>Modo gimnasio</strong> · pantalla oscura con botones grandes y la pantalla siempre encendida durante el entreno guiado</span></label>
-    <div class="restcards hub"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>Apunta series, repeticiones y kilos a tu aire.</span></span></a>
-    <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo.</span></span></a>
-    <button class="restcard" type="button" data-stretchall><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
-    <a class="restcard" href="#descanso"><span><strong>Descanso</strong><span>Cuenta atrás entre series con aviso.</span></span></a>
-    <a class="restcard" href="#discos"><span><strong>Discos</strong><span>Qué discos poner en la barra.</span></span></a></div>
+  const item = (attr, icon, name, sub) => `<button class="irow2" type="button" ${attr}><span class="ic">${icon}</span><span class="tx"><strong>${esc(name)}</strong><span>${esc(sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  app.innerHTML = `<section class="wrap pad trainhub">
+    <header class="phead2"><span class="ctype">Elige qué hacer</span><h1>Entrenar</h1></header>
+    ${p.session ? `<article class="todaymini"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong><span class="tm-meta">${ICON.clock}${fmtMin(totalSecs(buildSteps(p.session, p.mod)))} · ${esc(p.session.focus || '')}</span></div><button class="btn light" data-today>${ICON.play}Empezar</button></article>` : ''}
+    <label class="switchrow gympick"><span class="ic">${ICON.moon}</span><span class="tx"><strong>Modo gimnasio</strong><span>Pantalla oscura con botones grandes y la pantalla siempre encendida durante el entreno guiado</span></span><input type="checkbox" role="switch" id="gympref" ${gymPref() ? 'checked' : ''}></label>
+    <h2>Herramientas</h2>
+    <div class="restcards hub">
+      <a class="restcard" href="#libre"><span class="ic">${ICON.dumbbell}</span><span><strong>Entreno libre</strong><span>Series, reps y kilos a tu aire</span></span></a>
+      <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
+      <button class="restcard" type="button" data-stretchall><span class="ic">${ICON.stretch}</span><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
+      <a class="restcard" href="#descanso"><span class="ic">${ICON.timer}</span><span><strong>Descanso</strong><span>Cuenta atrás con aviso</span></span></a>
+      <a class="restcard" href="#discos"><span class="ic">${ICON.disc}</span><span><strong>Discos</strong><span>Qué poner en la barra</span></span></a>
+    </div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
-    <div class="list">${recent.map((h, i) => `<button class="row" data-rep="${i}"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${h.sets} series · con tus pesos de ahora</span></button>`).join('')}</div>` : ''}
+    <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series · con tus pesos de ahora`)).join('')}</div>` : ''}
     <h2>Sesiones</h2>
-    <div class="list">${SESSIONS.map(s => `<button class="row" data-s="${s.id}"><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s)))}</span></button>`).join('')}</div>
+    <div class="card2 ilist">${SESSIONS.map(s => item(`data-s="${s.id}"`, ICON.dumbbell, s.name, `${s.focus} · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}</div>
     <h2>Circuitos</h2>
-    <div class="list">${CIRCUITS.map(c => `<button class="row" data-c="${c.id}"><strong>${esc(c.name)}</strong><span>${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}</span></button>`).join('')}</div>
+    <div class="card2 ilist">${CIRCUITS.map(c => item(`data-c="${c.id}"`, ICON.circuit, c.name, `${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}</div>
   </section>`;
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(p.session, p.mod));
   app.querySelector('[data-stretchall]').onclick = () => startWorkout(stretchS);

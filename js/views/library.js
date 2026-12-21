@@ -2,26 +2,26 @@
 import { EXERCISES } from '../data/exercises.js';
 import { TYPES, MUSCLES, EQUIP } from '../data/catalog.js';
 import { exerciseCard, mountCanvases, bindOpen } from './ui.js';
+import { ICON } from './icons.js';
 import { esc, $, $$ } from '../util.js';
+
+const TICON = { todos: ICON.grid, fuerza: ICON.dumbbell, cardio: ICON.heart, core: ICON.core, movilidad: ICON.stretch };
 
 const f = { type: 'todos', muscle: '', equip: '', q: '' };
 
 export function render(app) {
   app.innerHTML = `<section class="wrap pad">
-    <h1>Ejercicios</h1>
-    <p class="lead">${EXERCISES.length} ejercicios con su animación y su técnica paso a paso. Pulsa uno para verlo en grande.</p>
-    <div class="types">${TYPES.map(t => `<div class="tcard t-${t.id}"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span><em>${EXERCISES.filter(e => e.type === t.id).length} ejercicios</em></div>`).join('')}</div>
-    <div class="filters">
-      <div class="chips scroll" role="group" aria-label="Tipo">
-        ${[{ id: 'todos', name: 'Todos' }, ...TYPES].map(t => `<button data-type="${t.id}" class="${f.type === t.id ? 'on' : ''}">${esc(t.name)}</button>`).join('')}
-      </div>
-      <div class="frow">
-        <label>Músculo<select id="fmuscle"><option value="">Todos</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
-        <label>Material<select id="fequip"><option value="">Todo</option>${Object.entries(EQUIP).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
-        <label class="grow">Buscar<input id="fq" type="search" placeholder="Sentadilla, plancha…" autocomplete="off"></label>
-      </div>
+    <header class="phead2"><span class="ctype">${EXERCISES.length} ejercicios animados</span><h1>Ejercicios</h1></header>
+    <label class="searchbar">${ICON.search}<input id="fq" type="search" placeholder="Buscar: sentadilla, plancha, comba…" autocomplete="off" aria-label="Buscar ejercicio"></label>
+    <div class="typetiles scroll" role="group" aria-label="Tipo">
+      ${[{ id: 'todos', name: 'Todos' }, ...TYPES].map(t => `<button type="button" data-type="${t.id}" class="${f.type === t.id ? 'on' : ''}" ${t.desc ? `title="${esc(t.desc)}"` : ''}><span class="ic">${TICON[t.id] || ICON.grid}</span><strong>${esc(t.name)}</strong><span>${t.id === 'todos' ? EXERCISES.length : EXERCISES.filter(e => e.type === t.id).length}</span></button>`).join('')}
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="frow2">
+      <label class="pillsel"><span>Músculo</span><select id="fmuscle"><option value="">Todos</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <label class="pillsel"><span>Material</span><select id="fequip"><option value="">Todo</option>${Object.entries(EQUIP).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <span class="rcount" id="rcount" role="status"></span>
+    </div>
+    <div class="grid exgrid" id="grid"></div>
   </section>`;
   $('#fmuscle', app).value = f.muscle;
   $('#fequip', app).value = f.equip;
@@ -35,6 +35,7 @@ export function render(app) {
       (!f.muscle || e.primary.includes(f.muscle) || e.secondary.includes(f.muscle)) &&
       (!f.equip || e.equip.includes(f.equip)) &&
       (!q || (e.name + ' ' + e.desc).toLowerCase().includes(q)));
+    $('#rcount', app).textContent = `${list.length} ${list.length === 1 ? 'ejercicio' : 'ejercicios'}`;
     grid.innerHTML = list.length ? list.map(exerciseCard).join('') : '<p class="empty">Ningún ejercicio coincide con estos filtros.</p>';
     mountCanvases(grid);
   };

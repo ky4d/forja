@@ -1,4 +1,5 @@
 // Mi perfil: datos personales y medidas corporales con fecha para ver su evolución.
+import { ICON } from './icons.js';
 import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
 import { lineChart } from './charts.js';
@@ -29,8 +30,17 @@ function draw(app) {
   const dates = measureDates();
 
   app.innerHTML = `<section class="wrap pad profile">
-    <h1>${p.name ? `Hola, ${esc(p.name)}` : 'Mi perfil'}</h1>
-    <p class="lead">Tus datos y tus medidas. Cada vez que registras una medida se guarda con su fecha, para que puedas ver cómo evoluciona.</p>
+    <article class="pfhero">
+      <span class="pfava" aria-hidden="true">${p.name ? esc(p.name.trim()[0].toUpperCase()) : ICON.user}</span>
+      <div class="pfwho"><span class="ctype">Mi perfil</span><h1>${p.name ? esc(p.name) : 'Tu perfil'}</h1><p>${[yrs != null ? `${yrs} años` : '', p.height ? `${nf(p.height, 0)} cm` : '', kg ? `${nf(kg)} kg` : ''].filter(Boolean).join(' · ') || 'Añade tus datos para personalizar tus planes'}</p></div>
+      <dl class="pfsum">
+        <div><dt>${ICON.cake}Edad</dt><dd>${yrs != null ? `${yrs}<small> años</small>` : '—'}</dd></div>
+        <div><dt>${ICON.ruler}Altura</dt><dd>${p.height ? `${nf(p.height, 0)}<small> cm</small>` : '—'}</dd></div>
+        <div><dt>${ICON.scale}Peso</dt><dd>${kg ? `${nf(kg)}<small> kg</small>` : '—'}</dd></div>
+        <div><dt>${ICON.target}IMC</dt><dd>${imc ? `${nf(imc)} <small>${bmiLabel(imc)}</small>` : '—'}</dd></div>
+      </dl>
+    </article>
+    <p class="muted small pfnote">${imc ? 'El IMC es orientativo: no distingue músculo de grasa. Con mucha masa muscular puede salir alto sin que sobre grasa.' : 'Añade tu altura y tu peso para calcular el índice de masa corporal (IMC).'} Cada medida se guarda con su fecha para que veas cómo evoluciona.</p>
 
     <div class="two pftop">
       <form class="panel" id="pform">
@@ -43,16 +53,6 @@ function draw(app) {
         </div>
         <div class="actions"><button class="btn primary">Guardar datos</button><span class="muted small" role="status">${esc(pmsg)}</span></div>
       </form>
-      <div class="panel pfsum">
-        <h3>Resumen</h3>
-        <dl>
-          <div><dt>Edad</dt><dd>${yrs != null ? `${yrs} años` : '—'}</dd></div>
-          <div><dt>Altura</dt><dd>${p.height ? `${nf(p.height, 0)} cm` : '—'}</dd></div>
-          <div><dt>Peso</dt><dd>${kg ? `${nf(kg)} kg` : '—'}</dd></div>
-          <div><dt>IMC</dt><dd>${imc ? `${nf(imc)} <small>${bmiLabel(imc)}</small>` : '—'}</dd></div>
-        </dl>
-        <p class="muted small">${imc ? 'El IMC es orientativo: no distingue músculo de grasa. Con mucha masa muscular puede salir alto sin que sobre grasa.' : 'Añade tu altura y tu peso para calcular el índice de masa corporal (IMC).'}</p>
-      </div>
     </div>
 
     <h2>Registrar medidas</h2>
