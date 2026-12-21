@@ -902,3 +902,10 @@ img.missing{visibility:hidden}
 .iweek span{color:var(--mute)}
 .iweek i{display:block;height:22px;border-radius:4px}
 .iweek.days b{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
+
+/* Estiramientos al acabar */
+.stcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:18px 0;padding:16px 18px;border-radius:var(--r);background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35)}
+.stcard strong{display:block;font-size:20px;margin-top:2px}
+.stcard p{margin:4px 0 0}
+.stcard.dark{background:rgba(255,255,255,.08)}
+button.restcard{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer}

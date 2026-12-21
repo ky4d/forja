@@ -7,10 +7,12 @@ import { AnimationView } from '../anim/view.js';
 import { store } from '../logic/store.js';
 import { isWeighted, lastKg, loggedExercises, newRecords } from '../logic/stats.js';
 import { stepOf } from '../logic/adapt.js';
-import { startRest, restState } from '../logic/rest.js';
+import { startRest, restState, stopRest } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
 import { overrideKg } from '../logic/plateau.js';
+import { stretchCardHTML, stretchFromLog } from './stretchcard.js';
+import { startWorkout } from './player.js';
 import { voiceOn, setVoice, voiceSupported } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
@@ -66,7 +68,7 @@ export function render(app) {
     return `<div class="banner dark fsum"><div><span class="ctype">Entreno guardado</span><br><strong>${e.sets} ${e.sets === 1 ? 'serie' : 'series'} · ${((n) => n + (n === 1 ? ' ejercicio' : ' ejercicios'))(new Set(e.log.map(s => s.ex)).size)} · ${fmtTime(e.secs)}</strong>
       ${vol ? `<p>${Math.round(vol).toLocaleString('es-ES')} kg levantados en total.</p>` : ''}
       ${e.prs.length ? `<p><b>${e.prs.length === 1 ? 'Nuevo récord' : e.prs.length + ' récords nuevos'}:</b> ${e.prs.map(p => `${esc(EX[p.id].name)} ${nf(p.value)} ${p.metric.unit}`).join(' · ')}</p>` : ''}</div>
-      ${celebrateHTML(e.ach)}</div>
+      ${celebrateHTML(e.ach)}${stretchCardHTML(e.log, { dark: true })}</div>
       <a class="btn primary" href="#progreso">Ver mi progreso</a></div>`;
   }
 
@@ -146,6 +148,7 @@ export function render(app) {
   }
 
   function bind() {
+    $('[data-stretch]', app)?.addEventListener('click', () => { const l = done?.log; done = null; stopRest(); startWorkout(stretchFromLog(l)); });
     $('#fstart', app)?.addEventListener('click', () => { done = null; save({ start: Date.now(), date: iso(today()), log: [], cur: null }); picking = true; draw(); });
     $('#fchange', app)?.addEventListener('click', () => { picking = true; query = ''; draw(); });
     $('#fpickno', app)?.addEventListener('click', () => { picking = false; draw(); });

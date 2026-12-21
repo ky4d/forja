@@ -14,6 +14,8 @@ import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
 import { plateaus } from '../logic/plateau.js';
 import { canRepeat, repeatSession } from '../logic/repeat.js';
+import { tailorCool, stretchSession, loadOfLog, stretchMinutes } from '../logic/stretch.js';
+import { stretchCardHTML, stretchFromLog } from './stretchcard.js';
 import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
@@ -37,6 +39,7 @@ export function loadLive() { try { return JSON.parse(localStorage.getItem(LIVE))
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
 export function startWorkout(session, mod = null) {
+  session = tailorCool(session);
   W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
@@ -93,6 +96,9 @@ export function render(app) {
 
 function renderPicker(app) {
   const p = plannedFor(today());
+  const lastH = store.get().history.find(h => (h.log || []).some(s => EX[s.ex] && EX[s.ex].type !== 'movilidad'));
+  const stretchS = stretchSession(lastH ? loadOfLog(lastH.log) : {});
+  const stretchLabel = lastH ? `${stretchMinutes(stretchS)} min, para lo que trabajaste en «${lastH.name}».` : `${stretchMinutes(stretchS)} min de vuelta a la calma general, guiada paso a paso.`;
   const recent = [], seen = new Set();
   for (const h of store.get().history) { if (recent.length >= 3) break; if (!seen.has(h.name) && canRepeat(h)) { seen.add(h.name); recent.push(h); } }
   app.innerHTML = `<section class="wrap pad">
@@ -101,6 +107,7 @@ function renderPicker(app) {
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
     <div class="restcards"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>¿Entrenas por tu cuenta? Apunta cada serie con sus kilos; al guardarla empieza el descanso.</span></span><span aria-hidden="true">›</span></a>
     <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
+    <button class="restcard" type="button" data-stretchall><span><strong>Estiramientos</strong><span>${esc(stretchLabel)}</span></span><span aria-hidden="true">›</span></button>
     <a class="restcard" href="#discos"><span><strong>Calculadora de discos</strong><span>Qué discos poner a cada lado de la barra para un peso.</span></span><span aria-hidden="true">›</span></a></div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
     <div class="list">${recent.map((h, i) => `<button class="row" data-rep="${i}"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${h.sets} series · con tus pesos de ahora</span></button>`).join('')}</div>` : ''}
@@ -110,6 +117,7 @@ function renderPicker(app) {
     <div class="list">${CIRCUITS.map(c => `<button class="row" data-c="${c.id}"><strong>${esc(c.name)}</strong><span>${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}</span></button>`).join('')}</div>
   </section>`;
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(p.session, p.mod));
+  app.querySelector('[data-stretchall]').onclick = () => startWorkout(stretchS);
   app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const s = repeatSession(recent[+b.dataset.rep]); if (s) startWorkout(s); });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.s)));
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRCUITS.find(c => c.id === b.dataset.c))));
@@ -128,12 +136,14 @@ function renderSummary(app) {
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
     ${celebrateHTML(W.ach)}
-    ${W.log.length ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
+    ${W.session.id !== 'estiramientos' && !W.session.blocks.some(b => b.cool) ? stretchCardHTML(W.log) : ''}
+    ${W.log.length && W.session.id !== 'estiramientos' ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
       ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
     <div class="actions"><button class="btn light" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
   $('#again', app).onclick = () => startWorkout(W.session, W.mod);
+  $('[data-stretch]', app)?.addEventListener('click', () => startWorkout(stretchFromLog(W.log)));
   $$('[data-rpe]', app).forEach(b => b.onclick = () => {
     W.rpe = +b.dataset.rpe;
     const h = store.get().history, e = h.find(x => x.date === W.entryDate && x.id === W.session.id);
@@ -304,7 +314,9 @@ function renderLive(app) {
     const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
     W.prs = newRecords(entry, store.get().history);
     W.entryDate = entry.date; W.rpe = null;
-    if (W.log.length) store.addHistory(entry);
+    // Unos estiramientos justo después de otro entreno no cuentan como otra sesión
+    const extra = W.session.id === 'estiramientos' && store.get().history.some(h => h.date === entry.date);
+    if (W.log.length && !extra) store.addHistory(entry);
     W.ach = W.log.length ? syncAchievements() : null;
     persist();
     clearInterval(timer);
