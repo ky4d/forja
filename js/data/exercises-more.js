@@ -104,14 +104,14 @@ export const MORE = [
     id: 'remo-mancuerna', name: 'Remo con mancuerna', type: 'fuerza', primary: ['espalda'], secondary: ['biceps', 'hombros'],
     equip: ['mancuernas', 'banco'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 60 },
     desc: 'Con una mano apoyada en el banco, tiras de la mancuerna hacia la cadera con la otra. Espalda a un brazo y sin cargar la zona lumbar.',
-    steps: ['Apoya una mano en el banco con el tronco casi paralelo al suelo.', 'La mancuerna cuelga con el brazo estirado.', 'Tira llevando el codo hacia atrás y arriba, hacia la cadera.', 'Baja controlando. Completa las reps y cambia de brazo.'],
+    steps: ['Apoya una rodilla y la mano del mismo lado en el banco, con el tronco casi paralelo al suelo.', 'La mancuerna cuelga con el brazo estirado.', 'Tira llevando el codo hacia atrás y arriba, hacia la cadera.', 'Baja controlando. Completa las reps y cambia de brazo.'],
     tips: ['Piensa en mover el codo, no la mano.'],
     mistakes: ['Girar el tronco para subir más.', 'Encoger el hombro hacia la oreja.'],
     breath: 'Espira al tirar, inspira al bajar.',
     anim: {
-      hl: ['torso', 'upper'], equip: { type: 'dumbbell' }, props: [{ type: 'bench', x0: .3, x1: 1, h: .48 }], frames: [
-        { p: { anchor: A0, torso: 75, legs: [20, -10], armF: { ik: [.5, .49], bend: [-1, 0] }, armN: { ik: [.45, .55], bend: [-1, 0] } }, hold: .15, d: .8, l: 'Codo atrás, hacia la cadera' },
-        { p: { anchor: A0, torso: 75, legs: [20, -10], armF: { ik: [.5, .49], bend: [-1, 0] }, armN: { ik: [.28, .85], bend: [-.5, 1] } }, hold: .3, d: 1.1, l: 'Baja controlando' },
+      hl: ['torso', 'upper'], equip: { type: 'dumbbell' }, props: [{ type: 'bench', x0: -.42, x1: .85, h: .48 }], frames: [
+        { p: { anchor: A0, torso: 75, legN: [20, -10], legF: [27, -90, -95], armF: { ik: [.5, .53], bend: [-1, 0] }, armN: { ik: [.45, .55], bend: [-1, 0] } }, hold: .15, d: .8, l: 'Codo atrás, hacia la cadera' },
+        { p: { anchor: A0, torso: 75, legN: [20, -10], legF: [27, -90, -95], armF: { ik: [.5, .53], bend: [-1, 0] }, armN: { ik: [.28, .85], bend: [-.5, 1] } }, hold: .3, d: 1.1, l: 'Baja controlando' },
       ],
     },
   },

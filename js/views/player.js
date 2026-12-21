@@ -331,7 +331,7 @@ function renderLive(app) {
     const d = +b.dataset.d;
     if (b.dataset.adj === 'reps') W.cur.reps = Math.max(0, Math.min(100, W.cur.reps + d));
     else {
-      const stp = EX[W.steps[W.idx].ex].equip.includes('barra') ? 2.5 : 1; W.cur.kg = Math.max(0, Math.round((W.cur.kg + d * stp) * 10) / 10);
+      const stp = EX[W.steps[W.idx].ex].equip.some(q => q === 'barra' || q === 'polea' || q === 'maquina') ? 2.5 : 1; W.cur.kg = Math.max(0, Math.round((W.cur.kg + d * stp) * 10) / 10);
       const wb = $('#fwarm', app), st = W.steps[W.idx];
       if (wb && st.set === 1) { wb.outerHTML = warmupHTML(st.ex, W.cur.kg, st.reps, wb.open); $$('[data-warm]', app).forEach(x => x.onclick = () => { x.classList.toggle('on'); x.textContent = x.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; }); }
     }

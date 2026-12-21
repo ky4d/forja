@@ -129,6 +129,8 @@ export function compile(anim) {
   for (const pr of clip.props) {
     if (pr.type === 'bench' || pr.type === 'mat' || pr.type === 'box' || pr.type === 'wall') { grow([pr.x0, pr.h ?? 0]); grow([pr.x1, 0]); }
     if (pr.type === 'bar') { grow([pr.x + .12, pr.y + .05]); grow([pr.x - .75, pr.y]); }
+    if (pr.type === 'line' && !pr.at) { grow(pr.a, pr.w ?? .05); grow(pr.b, pr.w ?? .05); }
+    if (pr.type === 'cable') { if (pr.px != null) grow([pr.px, pr.y]); grow([pr.x - .05, 0]); grow([pr.x + .05, Math.max(pr.y, pr.top ?? pr.y) + .06]); }
   }
   clip.bbox = b;
   return clip;
@@ -178,6 +180,22 @@ export function drawScene(ctx, W, H, clip, pose, pal) {
     if (pr.type === 'bar') {
       line([pr.x - .72, 0], [pr.x - .72, pr.y], .05, pal.prop);
       line([pr.x - .72, pr.y], [pr.x + .08, pr.y], .035, pal.prop);
+    }
+    if (pr.type === 'line') {
+      // Con 'at', a y b son relativos a una articulación (p. ej. la plataforma de la prensa sigue a los pies)
+      const o = pr.at ? JOINTS[pr.at](P) : [0, 0];
+      line(add(o, pr.a), add(o, pr.b), pr.w ?? .05, pal.prop);
+    }
+    if (pr.type === 'cable') {
+      // Columna de polea con la pila de placas y el cable hasta la mano (o el tobillo)
+      const top = Math.max(pr.y, pr.top ?? pr.y);
+      rect(pr.x - .05, 0, pr.x + .05, top + .04, pal.prop);
+      for (let k = 0; k < 6; k++) rect(pr.x - .035, .12 + k * .07, pr.x + .035, .17 + k * .07, pal.plate);
+      const end = pr.to === 'ankle' ? P.lN.A : P.aN.W, px = pr.px ?? pr.x + (end[0] > pr.x ? .07 : -.07);
+      if (pr.px != null) line([pr.x, top + .02], [pr.px, top + .02], .04, pal.prop); // brazo superior hasta la polea
+      dot([px, pr.y], .045, pal.plate);
+      ctx.strokeStyle = pal.plate; ctx.lineWidth = Math.max(1, .012 * sc);
+      ctx.beginPath(); ctx.moveTo(...X([px, pr.y])); ctx.lineTo(...X(end)); ctx.stroke();
     }
   }
 

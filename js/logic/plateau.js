@@ -9,7 +9,7 @@ import { iso, parseISO, today } from '../util.js';
 const days = (a, b) => Math.round((b - a) / 864e5);
 const nf = n => (+n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const sessionsWith = (hist, id) => hist.filter(h => (h.log || []).some(s => s.ex === id && !s.warm)).length;
-const stepOf = id => EX[id].equip.includes('barra') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : 2;
+const stepOf = id => EX[id].equip.some(e => e === 'barra' || e === 'polea' || e === 'maquina') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : 2;
 
 export function plateaus(hist, acts = store.get().plateau || {}, now = today()) {
   const out = [];

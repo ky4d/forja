@@ -51,7 +51,7 @@ export function goalInfo(p) {
 }
 export const WEEK_OPTIONS = [4, 8, 12, 16, 20, 24];
 export const EQUIP_SETS = {
-  gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas y cajón.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon'] },
+  gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas, cajón, poleas y máquinas.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon', 'polea', 'maquina'] },
   casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell y esterilla.', set: ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla'] },
   nada: { name: 'Sin material', desc: 'Solo tu cuerpo y una esterilla.', set: ['corporal', 'esterilla'] },
 };
