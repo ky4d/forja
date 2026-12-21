@@ -138,3 +138,13 @@ export function recordEvents(hist) {
   }
   return out;
 }
+
+// Último día en que cada músculo trabajó como principal: { musculo: 'aaaa-mm-dd' }
+export function lastTrained(hist) {
+  const out = {};
+  for (const s of allSets(hist)) {
+    if (s.warm || !EX[s.ex]) continue;
+    EX[s.ex].primary.forEach(m => { if (!out[m] || s.date > out[m]) out[m] = s.date; });
+  }
+  return out;
+}

@@ -4,12 +4,13 @@ import { EX } from '../data/exercises.js';
 import { MUSCLES } from '../data/catalog.js';
 import { store } from '../logic/store.js';
 import { demoData } from '../logic/demo.js';
-import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercises, records, muscleLoad, metricOf, isWeighted } from '../logic/stats.js';
+import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercises, records, metricOf, isWeighted } from '../logic/stats.js';
 import { barChart, lineChart, heatmap } from './charts.js';
+import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
-let demo = false, metric = 'mins', exSel = null, msg = '';
+let demo = false, bmode = 'semana', metric = 'mins', exSel = null, msg = '';
 
 const nf = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const dshort = d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -57,7 +58,6 @@ function draw(app) {
   const em = exSel ? metricOf(exSel) : null;
   const gain = ser.length > 1 ? ser.at(-1).y - ser[0].y : 0;
 
-  const load = muscleLoad(hist, 30), lmax = load[0]?.[1] || 1;
   const recs = records(hist).sort((a, b) => b.date < a.date ? -1 : 1);
 
   app.innerHTML = `<section class="wrap pad">
@@ -97,13 +97,14 @@ function draw(app) {
       : '<p class="empty">Las sesiones guardadas antes de esta versión no tienen series registradas. Entrena una sesión y aparecerá aquí.</p>'}
 
     <div class="two">
-      <div><h2>Músculos, últimos 30 días</h2>
-        <p class="muted small">Series por grupo muscular (las de músculo secundario cuentan la mitad).</p>
-        ${load.length ? `<div class="mbars big">${load.map(([m, v]) => `<div><span>${esc(MUSCLES[m])}</span><i style="width:${v / lmax * 100}%"></i><em>${nf(v)}</em></div>`).join('')}</div>` : '<p class="empty">Sin series en los últimos 30 días.</p>'}
+      <div><h2>Mapa del cuerpo</h2>
+        <div class="seg mini" role="group" aria-label="Qué muestra el mapa">${Object.entries(BMODES).map(([k, v]) => `<button data-bmode="${k}" class="${k === bmode ? 'on' : ''}" aria-pressed="${k === bmode}">${v.name}</button>`).join('')}</div>
+        <p class="muted small">${bmode === 'recup' ? 'Días desde que cada músculo trabajó como principal. Más oscuro: más reciente, aún recuperando.' : 'Series por músculo (las de músculo secundario cuentan la mitad). Más oscuro: más trabajo.'} Toca un músculo para ver el detalle.</p>
+        ${bodyMapHTML(hist, bmode)}
       </div>
       <div><h2>Récords personales</h2>
         ${recs.length ? `<div class="list">${recs.slice(0, 8).map(r => `<button class="row" data-ex="${r.id}"><strong>${esc(EX[r.id].name)}</strong>
-          <span>${nf(r.best)} ${r.metric.unit}${r.metric.key === 'rm' ? ` (1RM est.) · hasta ${r.maxKg} kg` : ''} · ${esc(dshort(parseISO(r.date)))}</span></button>`).join('')}</div>` : '<p class="empty">Aún no hay récords.</p>'}
+          <span>${nf(r.best)} ${r.metric.unit}${r.metric.key === 'rm' ? ` (1RM est.) · hasta ${nf(r.maxKg)} kg` : ''} · ${esc(dshort(parseISO(r.date)))}</span></button>`).join('')}</div>` : '<p class="empty">Aún no hay récords.</p>'}
       </div>
     </div>
     ${bodyAndBackup(st, data)}
@@ -129,6 +130,8 @@ function draw(app) {
 
   $('#real', app)?.addEventListener('click', () => { demo = false; draw(app); });
   $$('[data-metric]', app).forEach(b => b.onclick = () => { metric = b.dataset.metric; draw(app); });
+  $$('[data-bmode]', app).forEach(b => b.onclick = () => { bmode = b.dataset.bmode; draw(app); $(`[data-bmode="${bmode}"]`, app)?.focus(); });
+  bindBodyMap(app);
   $('#exsel', app)?.addEventListener('change', e => { exSel = e.target.value; draw(app); });
   $$('[data-ex]', app).forEach(b => b.onclick = () => { exSel = b.dataset.ex; draw(app); $('#exsel', app)?.scrollIntoView({ block: 'center' }); });
   bindBody(app, data);

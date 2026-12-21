@@ -849,3 +849,24 @@ img.missing{visibility:hidden}
 .note .link{min-height:32px;font-size:14px;color:var(--mute)}
 .note.edit textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;resize:vertical}
 .note.edit .actions{margin-top:8px}
+
+/* Mapa del cuerpo */
+.bodymap{margin-top:10px}
+.bmfigs{display:flex;justify-content:center;gap:12px}
+.bmfig{margin:0;flex:1;max-width:150px;text-align:center}
+.bmfig svg{width:100%;height:auto;display:block;overflow:visible}
+.bmfig figcaption{font-size:13px;font-weight:600;color:var(--mute);margin-top:4px}
+.bmbase>*{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.bm>*{stroke:var(--bg);stroke-width:2;cursor:pointer;transition:stroke .15s}
+.bm.h0>*{fill:var(--panel2)}
+.bm.h1>*{fill:color-mix(in oklab,var(--red) 28%,var(--bg))}
+.bm.h2>*{fill:color-mix(in oklab,var(--red) 52%,var(--bg))}
+.bm.h3>*{fill:color-mix(in oklab,var(--red) 76%,var(--bg))}
+.bm.h4>*{fill:var(--red)}
+.bm:hover>*,.bm.sel>*{stroke:var(--ink)}
+.bm:focus{outline:none}
+.bm:focus-visible>*{stroke:var(--ink);stroke-width:3}
+.bminfo{min-height:3em;margin:10px 0 4px;text-align:center}
+.bmleg{flex-wrap:wrap;gap:6px 12px;justify-content:center}
+.bmleg span{display:inline-flex;align-items:center;gap:5px;margin:0}
+.bmleg .t{font-weight:600}
