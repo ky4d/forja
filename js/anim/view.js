@@ -24,7 +24,7 @@ function themePalette() {
   return theme;
 }
 const resetTheme = () => { theme = null; for (const v of views) v.draw(); };
-new MutationObserver(resetTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(resetTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', resetTheme);
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

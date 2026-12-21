@@ -20,6 +20,23 @@
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* Modo gimnasio: oscuro siempre, botones y números grandes, sin barras de navegación */
+:root.gym{color-scheme:dark}
+html.gym .top .bar,html.gym #nav,html.gym #subnav{display:none}
+html.gym body{padding-bottom:env(safe-area-inset-bottom)}
+html.gym .play{padding-block:10px 24px}
+html.gym .ptop strong{font-size:20px}
+html.gym .ptools .btn{padding:10px 14px;font-size:15px}
+html.gym .stage.big{max-height:34vh;aspect-ratio:auto;height:34vh}
+html.gym .pside h1{font-size:clamp(40px,9vw,64px)}
+html.gym .count b{font-size:clamp(96px,24vw,160px)}
+html.gym .count span{font-size:24px}
+html.gym .ctrls{gap:10px}
+html.gym .ctrls .btn{min-height:76px;font-size:22px;border-radius:18px}
+html.gym #pextra{min-height:76px;font-size:22px;border-radius:18px;margin-top:10px}
+html.gym .stepper b{font-size:28px}
+html.gym .stepper .icon{width:54px;height:54px;font-size:26px}
+html.gym #pnote,html.gym #phint{display:none}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}

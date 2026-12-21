@@ -23,6 +23,7 @@ import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 import { ghostHTML, monthAgo } from '../logic/ghost.js';
 import { ZONES } from '../logic/pain.js';
+import { gymPref, gymLook, setGym } from '../logic/gym.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -108,6 +109,7 @@ function renderPicker(app) {
     <h1>Entrenar</h1>
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
+    <label class="fauto gympick"><input type="checkbox" id="gympref" ${gymPref() ? 'checked' : ''}><span><strong>Modo gimnasio</strong> · pantalla oscura con botones grandes, avisos por voz y la pantalla siempre encendida durante el entreno guiado</span></label>
     <div class="restcards hub"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>Apunta series, repeticiones y kilos a tu aire.</span></span></a>
     <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo.</span></span></a>
     <button class="restcard" type="button" data-stretchall><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
@@ -122,6 +124,7 @@ function renderPicker(app) {
   </section>`;
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(p.session, p.mod));
   app.querySelector('[data-stretchall]').onclick = () => startWorkout(stretchS);
+  app.querySelector('#gympref').onchange = e => setGym(e.target.checked);
   app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const s = repeatSession(recent[+b.dataset.rep]); if (s) startWorkout(s); });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.s)));
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRCUITS.find(c => c.id === b.dataset.c))));
@@ -168,6 +171,7 @@ function renderLive(app) {
           <button class="btn small" id="psound"></button>
           <button class="btn small" id="pvoice" hidden></button>
           <button class="btn small" id="pauto"></button>
+          <button class="btn small" id="pgym" type="button"></button>
           <button class="btn small" id="pend">Terminar</button>
         </div>
       </div>
@@ -285,6 +289,8 @@ function renderLive(app) {
     el('psound').textContent = store.get().sound ? 'Sonido: sí' : 'Sonido: no';
     el('pvoice').hidden = !voiceSupported(); el('pvoice').textContent = voiceOn() ? 'Voz: sí' : 'Voz: no'; el('pvoice').setAttribute('aria-pressed', voiceOn());
     el('pauto').textContent = W.auto ? 'Avance auto: sí' : 'Avance auto: no';
+    el('pgym').textContent = gymPref() ? 'Salir del modo gimnasio' : 'Modo gimnasio';
+    el('pgym').setAttribute('aria-pressed', gymPref());
     el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
     el('pprev').disabled = W.idx === 0;
     if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; const pp = $('#pplates', app); if (pp) pp.innerHTML = plateHTML(W.cur.kg); }
@@ -329,6 +335,7 @@ function renderLive(app) {
     W.ach = W.log.length ? syncAchievements() : null;
     persist();
     clearInterval(timer);
+    gymLook(false);
     renderSummary(app);
   }
 
@@ -350,6 +357,7 @@ function renderLive(app) {
   el('psound').onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
   el('pvoice').onclick = () => { setVoice(!voiceOn()); paint(); if (voiceOn()) setTimeout(announce, 900); };
   el('pauto').onclick = () => { W.auto = !W.auto; paint(); };
+  el('pgym').onclick = () => { const on = !gymPref(); setGym(on); gymLook(on); paint(); if (on) announce(); };
   el('pextra').onclick = () => {
     const s = W.steps[W.idx];
     if (s.kind === 'rest') { W.remaining += 15; paint(); } else next(true);
@@ -373,7 +381,8 @@ function renderLive(app) {
     paint();
   }, 200);
 
+  gymLook(gymPref());
   show();
   if (W.announce) { W.announce = false; announce(); }
-  return () => { clearInterval(timer); if (W && !W.done) W.running = false; };
+  return () => { clearInterval(timer); gymLook(false); if (W && !W.done) W.running = false; };
 }
