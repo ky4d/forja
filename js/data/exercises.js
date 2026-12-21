@@ -15,6 +15,7 @@ import { MORE } from './exercises-more.js';
 import { BODY } from './exercises-body.js';
 import { STRETCH } from './exercises-stretch.js';
 import { GYM } from './exercises-gym.js';
+import { CARDIO } from './exercises-cardio.js';
 
 const BASE = [
   {
@@ -339,6 +340,6 @@ const BASE = [
   },
 ];
 
-export const EXERCISES = [...BASE, ...MORE, ...BODY, ...STRETCH, ...GYM];
+export const EXERCISES = [...BASE, ...MORE, ...BODY, ...STRETCH, ...GYM, ...CARDIO];
 
 export const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));

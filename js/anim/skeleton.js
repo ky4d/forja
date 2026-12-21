@@ -125,12 +125,17 @@ export function compile(anim) {
     grow(P.H, L.head + .03);
     const e = equipPoint(clip.equip, P);
     if (e) grow(e, (clip.equip.r ?? .08) + (clip.equip.type === 'kettlebell' ? .12 : 0));
+    if (clip.equip?.type === 'jumprope') { grow([P.aN.W[0] + .3, 0]); grow([P.aN.W[0], P.H[1] + .2]); }
   }
+  if (clip.equip?.type === 'ropes') grow([ROPE_END[0] + .05, ROPE_END[1]]);
   for (const pr of clip.props) {
     if (pr.type === 'bench' || pr.type === 'mat' || pr.type === 'box' || pr.type === 'wall') { grow([pr.x0, pr.h ?? 0]); grow([pr.x1, 0]); }
     if (pr.type === 'bar') { grow([pr.x + .12, pr.y + .05]); grow([pr.x - .75, pr.y]); }
     if (pr.type === 'line' && !pr.at) { grow(pr.a, pr.w ?? .05); grow(pr.b, pr.w ?? .05); }
     if (pr.type === 'cable') { if (pr.px != null) grow([pr.px, pr.y]); grow([pr.x - .05, 0]); grow([pr.x + .05, Math.max(pr.y, pr.top ?? pr.y) + .06]); }
+    if (pr.type === 'rower') { grow([-.75, 0]); grow([1.12, .64]); }
+    if (pr.type === 'bike') { grow([-.3, 0]); grow([.85, 1.2]); }
+    if (pr.type === 'treadmill') { grow([-.8, 0]); grow([1.08, 1.3]); }
   }
   clip.bbox = b;
   return clip;
@@ -145,6 +150,9 @@ export function sample(clip, t) {
   if (u < f.hold || n === 1) return { pose: f.pose, label: f.l, i };
   return { pose: lerpPose(f.pose, g.pose, ease(Math.min(1, (u - f.hold) / f.d))), label: f.l, i };
 }
+
+// Dónde están atadas las cuerdas de batalla (delante del deportista)
+const ROPE_END = [1.75, .1], A_POST = [1.73, 1.83];
 
 // Dibujo
 export function drawScene(ctx, W, H, clip, pose, pal) {
@@ -186,6 +194,41 @@ export function drawScene(ctx, W, H, clip, pose, pal) {
       const o = pr.at ? JOINTS[pr.at](P) : [0, 0];
       line(add(o, pr.a), add(o, pr.b), pr.w ?? .05, pal.prop);
     }
+    if (pr.type === 'rower') {
+      // Remo de máquina: raíl, asiento que sigue a la cadera, reposapiés, volante y cadena hasta las manos
+      rect(-.72, .17, .78, .22, pal.prop);
+      rect(-.7, 0, -.64, .17, pal.prop); rect(.62, 0, .7, .17, pal.prop);
+      rect(P.R[0] - .14, .23, P.R[0] + .12, .29, pal.prop);
+      line([.6, .2], [.7, .46], .05, pal.prop);
+      rect(.78, 0, 1.08, .3, pal.prop);
+      dot([.93, .44], .19, pal.prop); dot([.93, .44], .08, pal.plate);
+      ctx.strokeStyle = pal.plate; ctx.lineWidth = Math.max(1, .012 * sc);
+      ctx.beginPath(); ctx.moveTo(...X([.82, .5])); ctx.lineTo(...X(P.aN.W)); ctx.stroke();
+    }
+    if (pr.type === 'bike') {
+      // Bici estática: base, tija, manillar, volante y bielas que siguen a los tobillos
+      const C = pr.crank;
+      rect(-.28, 0, .82, .05, pal.prop);
+      line([-.05, .05], [.18, .62], .06, pal.prop);
+      line([.02, .89], [.2, .36], .06, pal.prop);
+      rect(-.13, .88, .14, .93, pal.prop);
+      line([.2, .36], [.62, .42], .055, pal.prop);
+      line([.62, .42], [.6, 1.1], .05, pal.prop);
+      line([.56, 1.12], [.72, 1.12], .045, pal.prop);
+      dot([.64, .3], .17, pal.prop); dot([.64, .3], .06, pal.plate);
+      ctx.strokeStyle = pal.plate; ctx.lineWidth = Math.max(1, .01 * sc);
+      ctx.beginPath(); ctx.arc(...X(C), pr.r * sc, 0, Math.PI * 2); ctx.stroke();
+      line(C, P.lF.A, .025, pal.plate); line(C, P.lN.A, .025, pal.plate);
+      dot(C, .03, pal.hub);
+    }
+    if (pr.type === 'treadmill') {
+      // Cinta de correr: banda, base, columna con la consola y la barandilla
+      rect(-.78, 0, 1.0, .1, pal.prop);
+      rect(-.75, .1, .95, .17, pal.plate);
+      line([.95, .14], [.86, 1.18], .06, pal.prop);
+      rect(.72, 1.16, 1.06, 1.28, pal.prop);
+      line([.82, 1.08], [.38, 1.05], .04, pal.prop);
+    }
     if (pr.type === 'cable') {
       // Columna de polea con la pila de placas y el cable hasta la mano (o el tobillo)
       const top = Math.max(pr.y, pr.top ?? pr.y);
@@ -220,6 +263,26 @@ export function drawScene(ctx, W, H, clip, pose, pal) {
   leg(P.lN, false);
   arm(P.aN, false);
   if (eq?.type === 'dumbbell') dumbbell(P.aN.W, false);
+  if (eq?.type === 'jumprope') {
+    // La comba girando: un óvalo fino y algo transparente (efecto de movimiento)
+    const top = P.H[1] + .17, bot = -.01, rx = .15, W0 = P.aN.W;
+    ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = pal.plate; ctx.lineWidth = Math.max(1, .016 * sc);
+    ctx.beginPath(); ctx.ellipse(...X([W0[0] + rx, (top + bot) / 2]), rx * sc, (top - bot) / 2 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  if (eq?.type === 'ropes') {
+    // Cuerdas de batalla: de cada mano al anclaje, con una onda que sigue a la mano
+    ctx.strokeStyle = pal.plate; ctx.lineCap = 'round';
+    for (const [w, far] of [[P.aF.W, true], [P.aN.W, false]]) {
+      const k = (w[1] - .85) * 1.6, A = ROPE_END;
+      ctx.globalAlpha = far ? .5 : 1; ctx.lineWidth = .035 * sc;
+      ctx.beginPath(); ctx.moveTo(...X(w));
+      ctx.bezierCurveTo(...X([w[0] + .35, w[1] + k * .6]), ...X([w[0] + .75, A[1] + .1 - k * .5]), ...X([(w[0] + A[0]) / 2 + .25, A[1] + .12 + k * .25]));
+      ctx.quadraticCurveTo(...X([A[0] - .2, A[1] + .05 - k * .15]), ...X(A));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1; rect(A_POST[0], 0, A_POST[1], .2, pal.prop);
+  }
   if (eq?.type === 'kettlebell') {
     const c = [E[0], E[1] - .13];
     ctx.strokeStyle = pal.plate; ctx.lineWidth = .03 * sc;

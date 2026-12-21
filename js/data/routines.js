@@ -28,6 +28,21 @@ export const CIRCUITS = [
     desc: 'Saltos explosivos con pausas largas para llegar fresco a cada intervalo. Potencia y agilidad.',
     items: ['saltos-cajon', 'sentadilla-salto', 'burpees', 'rodillas-altas'],
   },
+  {
+    id: 'cardio-sin-saltos', name: 'Cardio sin saltos', level: 0, work: 40, rest: 20, rounds: 3, roundRest: 60,
+    desc: 'Sube el pulso sin impacto: cuida rodillas y tobillos y no molesta a los vecinos.',
+    items: ['boxeo-sombra', 'sentadilla', 'mountain-climbers', 'toques-hombro'],
+  },
+  {
+    id: 'comba-boxeo', name: 'Comba y boxeo', level: 1, work: 45, rest: 15, rounds: 4, roundRest: 60,
+    desc: 'Comba, golpes y saltos encadenados, como en un entreno de boxeo. Necesitas una comba.',
+    items: ['saltar-comba', 'boxeo-sombra', 'saltos-tijera', 'sprawl'],
+  },
+  {
+    id: 'maquinas-cardio', name: 'Ruta de máquinas', level: 1, work: 90, rest: 30, rounds: 2, roundRest: 90,
+    desc: 'Vuelta por las máquinas de cardio del gimnasio, más las cuerdas de batalla.',
+    items: ['remo-ergometro', 'bici-estatica', 'cuerdas-batalla', 'cinta-correr'],
+  },
 ];
 
 // Sesiones diarias: bloques con ejercicios (series × reps o segundos) o un circuito.

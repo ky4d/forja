@@ -16,7 +16,7 @@ export const ZONES = {
   tobillo: { name: 'Tobillo', de: 'el tobillo' },
 };
 
-const JUMPS = /salto|burpees|rodillas-altas|zancada-salto|saltos/;
+const JUMPS = /salto|burpees|rodillas-altas|zancada-salto|saltos|comba|sprawl|talones-gluteo|cinta-correr/;
 
 // Zonas que carga un ejercicio, deducidas de sus músculos, material y tipo de movimiento
 export function zonesOf(id) {

@@ -51,8 +51,8 @@ export function goalInfo(p) {
 }
 export const WEEK_OPTIONS = [4, 8, 12, 16, 20, 24];
 export const EQUIP_SETS = {
-  gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas, cajón, poleas y máquinas.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon', 'polea', 'maquina'] },
-  casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell y esterilla.', set: ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla'] },
+  gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas, cajón, poleas, máquinas, comba y cuerdas de batalla.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon', 'polea', 'maquina', 'comba', 'cuerdas'] },
+  casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell, esterilla y comba.', set: ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla', 'comba'] },
   nada: { name: 'Sin material', desc: 'Solo tu cuerpo y una esterilla.', set: ['corporal', 'esterilla'] },
 };
 
@@ -70,7 +70,8 @@ export const SLOTS = {
   bi: ['curl-biceps', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
   calves: ['elevacion-talones'],
   core: ['plancha', 'dead-bug', 'crunch', 'hollow', 'bird-dog', 'toques-hombro', 'elevacion-piernas', 'mountain-climbers', 'superman'],
-  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing', 'toques-hombro'],
+  cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing', 'toques-hombro',
+    'saltar-comba', 'saltos-tijera', 'boxeo-sombra', 'talones-gluteo', 'cuerdas-batalla', 'sprawl', 'saltos-rodillas-pecho'],
 };
 
 // Prescripción por objetivo y papel del ejercicio en la sesión
@@ -120,7 +121,7 @@ const gkey = p => goalsOf(p).join('_');
 // --- Personalización por edad, sexo, altura y peso -------------------------
 // Se guardan en el plan al crearlo (p.age, p.sex, p.height, p.bodyKg) para que
 // el plan no cambie solo al actualizar el perfil.
-const JUMPS = new Set(['burpees', 'sentadilla-salto', 'zancada-salto', 'saltos-cajon']);
+const JUMPS = new Set(['burpees', 'sentadilla-salto', 'zancada-salto', 'saltos-cajon', 'saltar-comba', 'saltos-tijera', 'saltos-rodillas-pecho', 'sprawl']);
 export function personal(p) {
   const age = +p.age || null, height = +p.height || null, kg = +p.bodyKg || +p.currentKg || null;
   const bmi = height && kg ? kg / (height / 100) ** 2 : null;

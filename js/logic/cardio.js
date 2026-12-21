@@ -14,6 +14,8 @@ export const KINDS = {
   bici: { name: 'Bici', verb: 'bici', pace: 'speed', unit: 'km/h', step: .5, quick: [10, 15, 20, 30] },
   remo: { name: 'Remo', verb: 'remo', pace: 'per', per: .5, unit: 'min/500 m', step: .1, quick: [1, 2, 5, 6] },
   eliptica: { name: 'Elíptica', verb: 'elíptica', pace: 'speed', unit: 'km/h', step: .1, quick: [3, 5, 8, 10] },
+  senderismo: { name: 'Senderismo', verb: 'ruta', pace: 'per', per: 1, unit: 'min/km', step: .1, quick: [5, 8, 12, 15] },
+  patinar: { name: 'Patinar', verb: 'patinaje', pace: 'speed', unit: 'km/h', step: .5, quick: [5, 10, 15, 20] },
   nadar: { name: 'Nadar', verb: 'natación', pace: 'per', per: .1, unit: 'min/100 m', step: .05, quick: [.5, 1, 1.5, 2] },
 };
 

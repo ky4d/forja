@@ -16,6 +16,7 @@ export const MUSCLES = {
 export const EQUIP = {
   corporal: 'Peso corporal', barra: 'Barra', mancuernas: 'Mancuernas', banco: 'Banco',
   dominadas: 'Barra de dominadas', kettlebell: 'Kettlebell', esterilla: 'Esterilla', cajon: 'Cajón', polea: 'Polea', maquina: 'Máquina',
+  comba: 'Comba', cuerdas: 'Cuerdas de batalla',
 };
 
 export const LEVELS = ['Principiante', 'Intermedio', 'Avanzado'];
