@@ -8,6 +8,7 @@ import { exerciseSession } from '../logic/workout.js';
 import { alternatives, equipText } from '../logic/swap.js';
 import { noteWidget } from './note.js';
 import { hurts, ZONES } from '../logic/pain.js';
+import { ICON } from './icons.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -46,57 +47,57 @@ const speedName = s => s === 1 ? 'Normal' : s === .5 ? 'Lenta' : 'Muy lenta';
 
 function altHTML(ex) {
   const alts = alternatives(ex.id, 5);
-  return alts.length ? `<h3>Alternativas</h3><p class="small muted">Si no tienes el material o está ocupado. Puedes cambiarlo durante el entrenamiento.</p>
-    <ul class="alts">${alts.map(a => `<li><button class="link" data-alt="${a.ex.id}">${esc(a.ex.name)}</button> <small>${esc(a.why)} · ${esc(equipText(a.ex))}</small></li>`).join('')}</ul>` : '';
+  return alts.length ? `<section class="dsec"><h3><span class="dic">${ICON.swap}</span>Alternativas</h3><p class="small muted">Si no tienes el material o está ocupado. Puedes cambiarlo durante el entrenamiento.</p>
+    <div class="ilist dalts">${alts.map(a => `<button class="irow2" type="button" data-alt="${a.ex.id}"><span class="tx"><strong>${esc(a.ex.name)}</strong><span>${esc(a.why)} · ${esc(equipText(a.ex))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div></section>` : '';
 }
 
 export function openExercise(ex) {
   const dlg = $('#dlg');
   const d = ex.def;
+  const tile = (ic, t, v) => `<div><span class="dic">${ICON[ic]}</span><dt>${t}</dt><dd>${v}</dd></div>`;
   dlg.innerHTML = `
     <div class="dhead">
-      <div><span class="ctype">${esc(typeName(ex.type))}</span><h2>${esc(ex.name)}</h2></div>
-      <button class="icon" id="dclose" aria-label="Cerrar">✕</button>
+      <div class="dtitle"><span class="ctype">${esc(typeName(ex.type))}</span><h2>${esc(ex.name)}</h2>
+        <div class="dpills"><span class="dpill">${levelDots(ex.level)} ${esc(LEVELS[ex.level])}</span><span class="dpill">${ICON.timer}${prescription(d)} · descanso ${d.rest} s</span></div></div>
+      <button class="pround" id="dclose" type="button" aria-label="Cerrar">${ICON.x}</button>
     </div>
     <div class="dgrid">
       <div class="dstage">
         <div class="stage"><canvas id="dcanvas" aria-label="Animación de ${esc(ex.name)}"></canvas>
-          <p class="phase" id="dphase" aria-live="polite"></p></div>
+          <p class="phase" id="dphase" aria-live="polite"></p><span class="dreps" id="dreps">0 reps</span></div>
         <div class="dctrl">
-          <button class="btn" id="dplay"></button>
-          <div class="seg" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}" title="${speedName(s)}">${s.toLocaleString('es-ES')}×</button>`).join('')}</div>
-          <span class="reps" id="dreps">0 reps</span>
+          <button class="pround big" id="dplay" type="button"></button>
+          <div class="seg dspeed" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}" title="${speedName(s)}">${s.toLocaleString('es-ES')}×</button>`).join('')}</div>
         </div>
         <div class="dseek">
-          <button class="icon sm" id="dprevph" type="button" aria-label="Fase anterior">‹</button>
+          <button class="pround" id="dprevph" type="button" aria-label="Fase anterior">‹</button>
           <input type="range" id="dseek" min="0" max="1000" value="0" aria-label="Momento del movimiento">
-          <button class="icon sm" id="dnextph" type="button" aria-label="Fase siguiente">›</button>
+          <button class="pround" id="dnextph" type="button" aria-label="Fase siguiente">›</button>
         </div>
         <p class="small muted dseekhelp">Pausa y arrastra para ver cada momento del movimiento, o salta de fase en fase.</p>
       </div>
       <div class="dinfo">
         <p class="lead">${esc(ex.desc)}</p>
         ${hurts(ex.id) ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[hurts(ex.id)].de)} y este ejercicio la carga: en tus sesiones se cambia por una alternativa.</p>` : ''}
-        <dl class="facts">
-          <div><dt>Músculos principales</dt><dd>${esc(muscleList(ex.primary))}</dd></div>
-          ${ex.secondary.length ? `<div><dt>Secundarios</dt><dd>${esc(muscleList(ex.secondary))}</dd></div>` : ''}
-          <div><dt>Material</dt><dd>${esc(ex.equip.map(e => EQUIP[e]).join(', '))}</dd></div>
-          <div><dt>Nivel</dt><dd>${levelDots(ex.level)} ${esc(LEVELS[ex.level])}</dd></div>
-          <div><dt>Recomendado</dt><dd>${prescription(d)} · descanso ${d.rest} s</dd></div>
+        <dl class="dfacts">
+          ${tile('target', 'Músculos principales', esc(muscleList(ex.primary)))}
+          ${ex.secondary.length ? tile('layers', 'Secundarios', esc(muscleList(ex.secondary))) : ''}
+          ${tile('dumbbell', 'Material', esc(ex.equip.map(e => EQUIP[e]).join(', ')))}
+          ${tile('timer', 'Recomendado', `${prescription(d)} · descanso ${d.rest} s`)}
         </dl>
         <div id="dnote" class="notebox"></div>
-        <h3>Cómo se hace</h3>
-        <ol class="steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-        <h3>Consejos</h3>
-        <ul class="tips">${ex.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-        <h3>Errores comunes</h3>
-        <ul class="bad">${ex.mistakes.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-        <h3>Respiración</h3>
-        <p>${esc(ex.breath)}</p>
+        <section class="dsec"><h3><span class="dic">${ICON.list}</span>Cómo se hace</h3>
+          <ol class="steps2">${ex.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></section>
+        <section class="dsec"><h3><span class="dic ok">${ICON.bulb}</span>Consejos</h3>
+          <ul class="marks ok">${ex.tips.map(s => `<li>${ICON.check}<span>${esc(s)}</span></li>`).join('')}</ul></section>
+        <section class="dsec"><h3><span class="dic no">${ICON.alert}</span>Errores comunes</h3>
+          <ul class="marks no">${ex.mistakes.map(s => `<li>${ICON.x}<span>${esc(s)}</span></li>`).join('')}</ul></section>
+        <section class="dsec"><h3><span class="dic">${ICON.wind}</span>Respiración</h3>
+          <p class="dbreath">${esc(ex.breath)}</p></section>
         ${altHTML(ex)}
-        <button class="btn primary wide" id="dtrain">Practicar ahora · ${prescription(d)}</button>
       </div>
-    </div>`;
+    </div>
+    <div class="dfoot"><button class="btn primary wide" id="dtrain">${ICON.play}Practicar ahora · ${prescription(d)}</button></div>`;
   const seek = $('#dseek', dlg); let seeking = false;
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
   const v = new AnimationView($('#dcanvas', dlg), ex, {
@@ -112,7 +113,7 @@ export function openExercise(ex) {
   $('#dprevph', dlg).onclick = () => { pause(); v.stepPhase(-1); };
   $('#dnextph', dlg).onclick = () => { pause(); v.stepPhase(1); };
   if (reducedMotion) v.speed = .75;
-  const sync = () => { play.textContent = v.playing ? 'Pausa' : 'Reproducir'; };
+  const sync = () => { play.innerHTML = v.playing ? `${ICON.pause}<span class="vh">Pausa</span>` : `${ICON.play}<span class="vh">Reproducir</span>`; play.classList.toggle('paused', !v.playing); };
   sync();
   play.onclick = () => { v.playing = !v.playing; sync(); };
   $$('[data-speed]', dlg).forEach(b => b.onclick = () => {

@@ -166,43 +166,50 @@ function renderSummary(app) {
 }
 
 function renderLive(app) {
-  app.innerHTML = `<section class="play">
+  const tog = (id, ic, label) => `<button class="ptog" id="${id}" type="button" aria-pressed="false" aria-label="${label}" title="${label}">${ICON[ic]}<span>${label}</span></button>`;
+  app.innerHTML = `<section class="play live2">
     <div class="wrap">
       <div class="ptop">
-        <div><span class="ctype" id="pblock"></span><strong>${esc(W.session.name)}</strong></div>
-        <div class="ptools">
-          <span class="clock" id="pclock" title="Tiempo total"></span>
-          <button class="btn small" id="psound"></button>
-          <button class="btn small" id="pvoice" hidden></button>
-          <button class="btn small" id="pauto"></button>
-          <button class="btn small" id="pgym" type="button"></button>
-          <button class="btn small" id="pend">Terminar</button>
-        </div>
+        <button class="pround" id="pmin" type="button" aria-label="Salir sin terminar (el entreno queda guardado)" title="Salir sin terminar">${ICON.down}</button>
+        <div class="ptitle"><span class="ctype" id="pblock"></span><strong>${esc(W.session.name)}</strong></div>
+        <span class="clock" id="pclock" title="Tiempo total"></span>
+        <button class="btn small pendbtn" id="pend" type="button">Terminar</button>
       </div>
       <div class="pbar" aria-hidden="true"><i id="pprog"></i></div>
+      <div class="ptools" role="group" aria-label="Opciones del entreno">
+        ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}
+        <span class="pstep" id="pstep"></span>
+      </div>
       <div class="pgrid">
         <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span></div>
         <div class="pside">
-          <p class="pset" id="pset"></p>
-          <h1 id="pname"></h1>
-          <div class="pswapline" id="pswapline"></div>
-          <div class="pswap panel" id="pswap" hidden></div>
-          <div class="notebox" id="pnote"></div>
-          <div class="count" id="pcount" aria-live="polite"></div>
-          <div id="pghost"></div>
-          <div class="logrow" id="plog"></div>
-          <p class="hint" id="phint"></p>
-          <div class="ctrls">
-            <button class="btn" id="pprev" aria-label="Paso anterior">Anterior</button>
-            <button class="btn primary" id="pplay"></button>
-            <button class="btn" id="pnext" aria-label="Siguiente paso">Siguiente</button>
+          <div class="pcard">
+            <div class="pmain">
+              <p class="pset" id="pset"></p>
+              <h1 id="pname"></h1>
+              <div class="pswapline" id="pswapline"></div>
+            </div>
+            <div class="pring" id="pring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rv" id="pringv" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="count" id="pcount" aria-live="polite"></div></div>
           </div>
-          <button class="btn wide" id="pextra"></button>
-          <p class="upnext" id="pup"></p>
+          <div class="pswap panel" id="pswap" hidden></div>
+          <div class="logrow" id="plog"></div>
+          <div id="pghost"></div>
+          <p class="hint" id="phint"></p>
+          <div class="notebox" id="pnote"></div>
+          <div class="upnext" id="pup"></div>
+          <div class="pdock">
+            <button class="btn primary wide" id="pextra"></button>
+            <div class="ctrls">
+              <button class="pround big" id="pprev" type="button" aria-label="Paso anterior">${ICON.prev}</button>
+              <button class="pplay" id="pplay" type="button"></button>
+              <button class="pround big" id="pnext" type="button" aria-label="Siguiente paso">${ICON.next}</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </section>`;
+  document.documentElement.classList.add('inlive');
 
   const el = id => $('#' + id, app);
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
@@ -229,7 +236,7 @@ function renderLive(app) {
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
     const orig = s.kind === 'work' ? (W.steps0?.[W.idx]?.ex ?? s.ex) : null;
     el('pswapline').innerHTML = s.kind === 'work' && !s.round
-      ? `<button class="btn small" id="pswapbtn" type="button">Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
+      ? `<button class="btn small swapbtn" id="pswapbtn" type="button">${ICON.swap}Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
     el('pswap').hidden = true;
     if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
@@ -284,39 +291,46 @@ function renderLive(app) {
     say(`${ex.name}. ${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? `, ${s.superset.label.toLowerCase()}` : ''}. ${what}`);
   }
 
+  function ring(f) { el('pringv').style.strokeDasharray = `${Math.max(0, Math.min(1, f)) * 100} 100`; }
+
   function paint() {
     const s = W.steps[W.idx], ex = EX[s.kind === 'work' ? s.ex : s.next];
     view.playing = W.running;
     el('pblock').textContent = s.block;
     el('pprog').style.width = (W.idx / W.steps.length * 100) + '%';
     el('pclock').textContent = fmtTime(W.elapsed);
-    el('psound').textContent = store.get().sound ? 'Sonido: sí' : 'Sonido: no';
-    el('pvoice').hidden = !voiceSupported(); el('pvoice').textContent = voiceOn() ? 'Voz: sí' : 'Voz: no'; el('pvoice').setAttribute('aria-pressed', voiceOn());
-    el('pauto').textContent = W.auto ? 'Avance auto: sí' : 'Avance auto: no';
-    el('pgym').textContent = gymPref() ? 'Salir del modo gimnasio' : 'Modo gimnasio';
-    el('pgym').setAttribute('aria-pressed', gymPref());
-    el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
+    const press = (id, on) => { el(id).setAttribute('aria-pressed', !!on); el(id).classList.toggle('on', !!on); };
+    press('psound', store.get().sound); press('pauto', W.auto); press('pgym', gymPref());
+    el('pvoice').hidden = !voiceSupported(); press('pvoice', voiceOn());
+    el('pstep').textContent = `Paso ${W.idx + 1} de ${W.steps.length}`;
+    el('pplay').innerHTML = W.running ? `${ICON.pause}<span>Pausa</span>` : `${ICON.play}<span>Seguir</span>`;
+    el('pplay').classList.toggle('paused', !W.running);
     el('pprev').disabled = W.idx === 0;
     if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; const pp = $('#pplates', app); if (pp) pp.innerHTML = plateHTML(W.cur.kg); }
     if (s.kind === 'rest') {
       el('pset').textContent = 'Descanso';
-      el('pname').textContent = fmtTime(W.remaining);
-      el('pcount').textContent = '';
+      el('pname').textContent = 'Recupera';
+      el('pcount').innerHTML = `<b class="t">${fmtTime(W.remaining)}</b><span>de descanso</span>`;
+      ring(W.remaining / s.secs);
       el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
-      el('pextra').textContent = '+15 s de descanso';
+      el('pextra').innerHTML = `${ICON.plus}15 s de descanso`;
+      el('pextra').className = 'btn light wide';
       el('pghost').innerHTML = '';
     } else {
       const gh = ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
       if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
       el('pset').textContent = `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}`;
       el('pname').textContent = ex.name;
-      el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>/ ${s.reps} reps</span>` : `<b>${fmtTime(W.remaining)}</b><span>restante</span>`;
+      el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>de ${s.reps} reps</span>` : `<b class="t">${fmtTime(W.remaining)}</b><span>restante</span>`;
+      ring(s.mode === 'reps' ? W.reps / s.reps : W.remaining / s.secs);
       el('phint').textContent = ex.tips[0] || '';
-      el('pextra').textContent = s.mode === 'reps' ? 'Serie hecha y guardar' : 'Terminar intervalo';
+      el('pextra').innerHTML = s.mode === 'reps' ? `${ICON.check}Serie hecha y guardar` : `${ICON.check}Terminar intervalo`;
+      el('pextra').className = 'btn primary wide';
     }
     const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work');
     const direct = s.kind === 'work' && W.steps[W.idx + 1]?.kind === 'work' && !W.steps[W.idx + 1].round;
-    el('pup').textContent = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
+    const upTxt = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
+    if (el('pup').dataset.t !== upTxt) { el('pup').dataset.t = upTxt; el('pup').innerHTML = `<span class="ic">${up ? ICON.next : ICON.check}</span><span>${esc(upTxt)}</span>`; }
   }
 
   function next(log = true) {
@@ -340,6 +354,7 @@ function renderLive(app) {
     persist();
     clearInterval(timer);
     gymLook(false);
+    document.documentElement.classList.remove('inlive');
     renderSummary(app);
   }
 
@@ -358,6 +373,7 @@ function renderLive(app) {
   };
   el('pprev').onclick = () => { enter(W.idx - 1); show(); announce(); };
   el('pend').onclick = finish;
+  el('pmin').onclick = () => { W.running = false; persist(); navigate('inicio'); };
   el('psound').onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
   el('pvoice').onclick = () => { setVoice(!voiceOn()); paint(); if (voiceOn()) setTimeout(announce, 900); };
   el('pauto').onclick = () => { W.auto = !W.auto; paint(); };
@@ -388,5 +404,5 @@ function renderLive(app) {
   gymLook(gymPref());
   show();
   if (W.announce) { W.announce = false; announce(); }
-  return () => { clearInterval(timer); gymLook(false); if (W && !W.done) W.running = false; };
+  return () => { clearInterval(timer); gymLook(false); document.documentElement.classList.remove('inlive'); if (W && !W.done) W.running = false; };
 }

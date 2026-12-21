@@ -64,3 +64,5 @@ Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes 
 ## Diseño
 
 `css/styles.css` define los colores (`--bg`, `--panel`, `--ink`, `--red`, `--grad`…) para claro y oscuro y, al final, el bloque «Diseño 2» con las tarjetas, la barra de pestañas flotante y las pantallas rediseñadas. `js/views/icons.js` reúne los iconos de línea que usan Inicio, Entrenar, Biblioteca, Progreso y Perfil.
+
+El entreno guiado tiene una barra superior compacta (salir sin terminar, tiempo, Terminar), opciones en iconos, una tarjeta con la serie y un anillo de progreso (repeticiones, tiempo o descanso) y, en el móvil, una barra fija de controles abajo; mientras dura se oculta la barra de pestañas (clase `inlive`). La ficha de ejercicio es una hoja con cabecera, datos en mosaicos, pasos numerados, consejos y errores marcados, alternativas en lista y el botón «Practicar ahora» siempre visible.
