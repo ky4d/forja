@@ -31,7 +31,7 @@ export function normalizeSession(d) {
     ? (CIRC[b.circuit] ? { name: b.name.trim() || 'Circuito', circuit: b.circuit } : null)
     : (b.items.length ? {
       name: b.name.trim() || 'Bloque',
-      items: b.items.map(it => ({ ex: it.ex, sets: lim('sets', it.sets), ...(it.reps != null ? { reps: lim('reps', it.reps) } : { secs: lim('secs', it.secs) }), rest: lim('rest', it.rest) })),
+      items: b.items.map((it, i) => ({ ex: it.ex, sets: lim('sets', it.sets), ...(it.reps != null ? { reps: lim('reps', it.reps) } : { secs: lim('secs', it.secs) }), rest: lim('rest', it.rest), ...(it.pair && i > 0 ? { pair: true } : {}) })),
     } : null)).filter(Boolean);
   return { id: d.id, name, short: shortOf(name), focus: d.focus.trim() || 'Mi rutina', level: +d.level || 0, desc: d.desc.trim(), blocks };
 }

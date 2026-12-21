@@ -2,7 +2,7 @@
 import { SESSIONS, CIRCUITS, CIRC, SESS } from '../data/routines.js';
 import { EX } from '../data/exercises.js';
 import { LEVELS } from '../data/catalog.js';
-import { buildSteps, totalSecs, circuitSession, exercisesOf } from '../logic/workout.js';
+import { buildSteps, totalSecs, circuitSession, exercisesOf, groupItems, groupName } from '../logic/workout.js';
 import { startWorkout } from './player.js';
 import { editSession, editCircuit } from './builder.js';
 import { bindOpen, mountCanvases, prescription, levelDots } from './ui.js';
@@ -18,7 +18,10 @@ export function blockHTML(b) {
     return `<div class="blk"><h4>${esc(b.name)} · ${esc(c.name)}</h4><p class="muted">${c.rounds} vueltas · ${c.work} s trabajo / ${c.rest} s pausa</p>
       <ul class="items">${c.items.map(id => `<li>${exLink(swapOf(id), id)}<span>${c.work} s</span></li>`).join('')}</ul></div>`;
   }
-  return `<div class="blk"><h4>${esc(b.name)}</h4><ul class="items">${b.items.map(it0 => { const it = swapItem(it0, swapOf(it0.ex)); return `<li>${exLink(it.ex, it0.ex)}<span>${prescription(it)}</span></li>`; }).join('')}</ul></div>`;
+  return `<div class="blk"><h4>${esc(b.name)}</h4><ul class="items">${groupItems(b.items).map(g => {
+    const lis = g.map(it0 => { const it = swapItem(it0, swapOf(it0.ex)); return `<li>${exLink(it.ex, it0.ex)}<span>${prescription(it)}</span></li>`; }).join('');
+    return g.length > 1 ? `<li class="ssgroup"><span class="sslabel">${groupName(g.length)}: alterna sin descanso</span><ul class="items">${lis}</ul></li>` : lis;
+  }).join('')}</ul></div>`;
 }
 
 export function renderSessions(app) {

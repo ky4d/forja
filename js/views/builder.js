@@ -175,7 +175,7 @@ function sessionWarnings() {
 
 function itemRow(it, bi, ii, n) {
   const ex = EX[it.ex], t = it.reps == null;
-  return `<div class="irow" data-b="${bi}" data-i="${ii}">
+  return `${ii > 0 ? `<div class="pairwrap" data-b="${bi}" data-i="${ii}"><button class="pairbtn${it.pair ? ' on' : ''}" data-act="ipair" aria-pressed="${!!it.pair}">${it.pair ? 'Unido al anterior: sin descanso entre ellos · Separar' : '+ Unir con el anterior (biserie)'}</button></div>` : ''}<div class="irow${it.pair && ii > 0 ? ' paired' : ''}" data-b="${bi}" data-i="${ii}">
     <canvas data-ex="${ex.id}" aria-hidden="true"></canvas>
     <div class="iname"><button class="link" data-open="${ex.id}">${esc(ex.name)}</button><span class="muted small">${esc(typeName(ex.type))}</span></div>
     <div class="seg mini" role="group" aria-label="Medir por">
@@ -227,6 +227,7 @@ function renderSession() {
       case 'iup': move(blk.items, ii, -1); break;
       case 'idown': move(blk.items, ii, 1); break;
       case 'idel': blk.items.splice(ii, 1); break;
+      case 'ipair': blk.items[ii].pair = !blk.items[ii].pair; break;
       case 'imode': {
         const it = blk.items[ii], ex = EX[it.ex];
         if (b.dataset.m === 'time') { delete it.reps; it.secs = ex.def.secs ?? 30; } else { delete it.secs; it.reps = ex.def.reps ?? 10; }

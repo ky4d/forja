@@ -250,14 +250,15 @@ function renderLive(app) {
       el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
       el('pextra').textContent = '+15 s de descanso';
     } else {
-      el('pset').textContent = `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}`;
+      el('pset').textContent = `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}`;
       el('pname').textContent = ex.name;
       el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>/ ${s.reps} reps</span>` : `<b>${fmtTime(W.remaining)}</b><span>restante</span>`;
       el('phint').textContent = ex.tips[0] || '';
       el('pextra').textContent = s.mode === 'reps' ? 'Serie hecha y guardar' : 'Terminar intervalo';
     }
     const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work');
-    el('pup').textContent = up ? `Después: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
+    const direct = s.kind === 'work' && W.steps[W.idx + 1]?.kind === 'work' && !W.steps[W.idx + 1].round;
+    el('pup').textContent = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
   }
 
   function next(log = true) {

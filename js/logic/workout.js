@@ -34,21 +34,36 @@ export function buildSteps(session, mod = null, extra = null) {
       }
       rest(60, b.name);
     } else {
-      b.items.forEach(it => {
-        const n = sets(it.sets, mod);
-        for (let s = 1; s <= n; s++) {
-          const ex = EX[it.ex];
-          work(it.reps ? { ex: it.ex, mode: 'reps', reps: scale(it.reps, mod), set: s, of: n, block: b.name }
-            : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block: b.name });
-          rest(it.rest ?? ex.def.rest, b.name);
+      // Ejercicios unidos (pair) se hacen alternando, sin descanso entre ellos: biserie, triserie…
+      for (const g of groupItems(b.items)) {
+        const label = groupName(g.length), block = g.length > 1 ? `${b.name} · ${label}` : b.name;
+        const ns = g.map(it => sets(it.sets, mod)), max = Math.max(...ns);
+        for (let s = 1; s <= max; s++) {
+          const members = g.filter((_, k) => ns[k] >= s);
+          members.forEach(it => {
+            const k = g.indexOf(it), n = ns[k];
+            const ss = g.length > 1 ? { superset: { k, n: g.length, label } } : {};
+            work(it.reps ? { ex: it.ex, mode: 'reps', reps: scale(it.reps, mod), set: s, of: n, block, ...ss }
+              : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block, ...ss });
+          });
+          const last = members.at(-1);
+          rest(last.rest ?? EX[last.ex].def.rest, b.name);
         }
-      });
+      }
     }
   });
   while (steps.length && steps.at(-1).kind === 'rest') steps.pop();
   steps.forEach((s, i) => { if (s.kind === 'rest') s.next = steps.slice(i + 1).find(x => x.kind === 'work')?.ex; });
   return steps;
 }
+
+// Agrupa los ejercicios de un bloque: cada uno con pair:true va con el anterior
+export function groupItems(items) {
+  const out = [];
+  items.forEach((it, i) => { if (it.pair && i > 0 && out.length) out.at(-1).push(it); else out.push([it]); });
+  return out;
+}
+export const groupName = n => n === 2 ? 'Biserie' : n === 3 ? 'Triserie' : n > 3 ? 'Serie gigante' : '';
 
 export const stepSecs = s => s.kind === 'rest' || s.mode === 'time' ? s.secs : s.reps * secPerRep(EX[s.ex]);
 export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
