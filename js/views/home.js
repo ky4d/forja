@@ -10,6 +10,7 @@ import { navigate } from '../nav.js';
 import { daysSinceBackup } from '../logic/backup.js';
 import { evaluate } from '../logic/achievements.js';
 import { plateaus, plateauText } from '../logic/plateau.js';
+import { canRepeat, repeatSession } from '../logic/repeat.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
@@ -72,7 +73,7 @@ export function render(app) {
     </a>
 
     <div class="sechead"><h2>Últimos entrenamientos</h2><a href="#progreso">Ver mi progreso ›</a></div>
-    ${hist.length ? `<div class="list">${hist.slice(0, 6).map(h => `<div class="row static"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.sets} series</span></div>`).join('')}</div>`
+    ${hist.length ? `<div class="list">${hist.slice(0, 6).map((h, i) => `<div class="row static hrow"><div><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.sets} series</span></div>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</div>`).join('')}</div>`
       : '<p class="empty">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
   </section>`;
 
@@ -89,5 +90,6 @@ export function render(app) {
   $('#start', app).onclick = () => startWorkout(s, p.mod);
   $('#resume', app)?.addEventListener('click', () => navigate('entrenar'));
   $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; startWorkout(w.session, w.mod); });
+  $$('[data-rep]', app).forEach(b => b.onclick = () => { const s = repeatSession(hist[+b.dataset.rep]); if (s) startWorkout(s); });
 }
 

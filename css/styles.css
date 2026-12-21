@@ -877,3 +877,8 @@ img.missing{visibility:hidden}
 .plcard strong{display:block;font-size:18px;margin-top:2px}
 .plcard p{margin:6px 0 10px}
 .plcard .actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Repetir un entreno */
+.hrow{flex-wrap:nowrap}
+.hrow>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hrow .btn{flex:none}

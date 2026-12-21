@@ -13,6 +13,7 @@ import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
 import { plateaus } from '../logic/plateau.js';
+import { canRepeat, repeatSession } from '../logic/repeat.js';
 import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
@@ -92,6 +93,8 @@ export function render(app) {
 
 function renderPicker(app) {
   const p = plannedFor(today());
+  const recent = [], seen = new Set();
+  for (const h of store.get().history) { if (recent.length >= 3) break; if (!seen.has(h.name) && canRepeat(h)) { seen.add(h.name); recent.push(h); } }
   app.innerHTML = `<section class="wrap pad">
     <h1>Entrenar</h1>
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
@@ -99,12 +102,15 @@ function renderPicker(app) {
     <div class="restcards"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>¿Entrenas por tu cuenta? Apunta cada serie con sus kilos; al guardarla empieza el descanso.</span></span><span aria-hidden="true">›</span></a>
     <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
     <a class="restcard" href="#discos"><span><strong>Calculadora de discos</strong><span>Qué discos poner a cada lado de la barra para un peso.</span></span><span aria-hidden="true">›</span></a></div>
+    ${recent.length ? `<h2>Repetir un entreno reciente</h2>
+    <div class="list">${recent.map((h, i) => `<button class="row" data-rep="${i}"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${h.sets} series · con tus pesos de ahora</span></button>`).join('')}</div>` : ''}
     <h2>Sesiones</h2>
     <div class="list">${SESSIONS.map(s => `<button class="row" data-s="${s.id}"><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s)))}</span></button>`).join('')}</div>
     <h2>Circuitos</h2>
     <div class="list">${CIRCUITS.map(c => `<button class="row" data-c="${c.id}"><strong>${esc(c.name)}</strong><span>${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}</span></button>`).join('')}</div>
   </section>`;
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(p.session, p.mod));
+  app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const s = repeatSession(recent[+b.dataset.rep]); if (s) startWorkout(s); });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.s)));
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRCUITS.find(c => c.id === b.dataset.c))));
 }
