@@ -22,6 +22,7 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/logic/plates.js` y `js/views/plates.js`: calculadora de discos (#discos). Discos por lado según la barra y los discos de tu gimnasio (`store.plates`); se muestra también al entrenar con barra y en las series de aproximación.
 - Biseries: en el creador, un ejercicio con `pair: true` se une al anterior; `buildSteps` los alterna sin descanso entre ellos (biserie, triserie o serie gigante) y descansa tras el último.
 - `js/views/note.js`: notas por ejercicio (`store.notes`), editables desde la ficha del ejercicio, el entreno guiado y el entreno libre.
+- `js/logic/voice.js`: modo manos libres. Con «Voz: sí» (`store.voice`) dice el ejercicio, la serie, las reps y el peso, cuenta las reps, avisa a los 10 s y cuenta 3-2-1 en descansos e intervalos; también en el temporizador de descanso y el entreno libre.
 - `js/views/warmup.js`: series de aproximación calculadas para el peso de trabajo (barra vacía, 50 %, 70 %, 85 %; con mancuernas o kettlebell, 50 % y 75 %).
 - `js/logic/rest.js` y `js/views/rest.js`: temporizador de descanso para entrenar por libre (ruta «descanso»): tiempos rápidos, ±15 s, contador de series, pitidos en los últimos 3 s, vibración donde se pueda y pantalla encendida mientras cuenta. Sigue contando en las demás pantallas, con una barra arriba.
 - `js/theme.js`: modo claro, oscuro o automático (el del sistema). Botón en la cabecera y opción «Apariencia» en Mi perfil; se guarda con tus datos y se aplica antes de pintar la página.

@@ -3,6 +3,7 @@
 // queda un rato en segundo plano. Avisa con pitidos y vibración (donde se pueda)
 // y mantiene la pantalla encendida mientras cuenta.
 import { store } from './store.js';
+import { say, voiceOn, secsWords } from './voice.js';
 
 export const PRESETS = [30, 45, 60, 90, 120, 180, 300];
 const KEY = 'forja.rest';
@@ -65,7 +66,8 @@ function tick() {
   if (!R.end) return;
   const left = remaining();
   if (left !== lastLeft) {
-    if (left > 0 && left <= 3) { beep(740, .12); buzz(60); }
+    if (left > 0 && left <= 3) { if (voiceOn()) say(String(left)); else beep(740, .12); buzz(60); }
+    else if (left === 10 && lastLeft != null && R.total > 15) say('Diez segundos');
     lastLeft = left;
     if (left === 0) return finish();
     emit();
@@ -78,6 +80,7 @@ function finish() {
   halt();
   R.end = null; R.left = null; R.done = true; save();
   beep(1046, .25); beep(1046, .25, .32); beep(1318, .5, .64);
+  say('A por la siguiente serie', { queue: true });
   buzz([400, 150, 400]);
   emit();
 }
@@ -87,6 +90,7 @@ export function startRest(secs = R.total) {
   unlockAudio();
   R.total = secs; R.end = Date.now() + secs * 1000; R.left = null; R.done = false; R.sets += 1;
   store.set({ restSecs: secs });
+  say(`Descanso, ${secsWords(secs)}`);
   save(); run(); emit();
 }
 export function choose(secs) {

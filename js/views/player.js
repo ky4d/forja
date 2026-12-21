@@ -12,6 +12,7 @@ import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
+import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
@@ -37,6 +38,7 @@ export function startWorkout(session, mod = null) {
   W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
+  unlockVoice(); W.announce = true;
   navigate('entrenar');
 }
 
@@ -143,6 +145,7 @@ function renderLive(app) {
         <div class="ptools">
           <span class="clock" id="pclock" title="Tiempo total"></span>
           <button class="btn small" id="psound"></button>
+          <button class="btn small" id="pvoice" hidden></button>
           <button class="btn small" id="pauto"></button>
           <button class="btn small" id="pend">Terminar</button>
         </div>
@@ -180,6 +183,7 @@ function renderLive(app) {
       if (s.kind !== 'work' || s.mode !== 'reps') return;
       W.reps = Math.min(n, s.reps);
       paint();
+      if (W.reps < s.reps) say(String(W.reps), { ifIdle: true });
       if (W.reps >= s.reps && W.auto) { beep(1320, .2); setTimeout(() => { if (W && W.steps[W.idx] === s) next(); }, 600); }
     },
   });
@@ -235,6 +239,19 @@ function renderLive(app) {
     });
   }
 
+  // Manos libres: qué toca ahora, dicho en voz alta
+  function announce() {
+    if (!voiceOn()) return;
+    const s = W.steps[W.idx];
+    if (s.kind === 'rest') {
+      const nx = W.steps[W.idx + 1], ex = nx && EX[nx.ex];
+      return say(`Descanso, ${secsWords(s.secs)}.${ex ? ` Después, ${ex.name}${nx.mode === 'reps' ? `, ${nx.reps} repeticiones` : ''}.` : ''}`);
+    }
+    const ex = EX[s.ex];
+    const what = s.mode === 'reps' ? `${s.reps} repeticiones${W.cur?.kg ? `, con ${kgWords(W.cur.kg)}` : ''}` : `${secsWords(s.secs).replace(/^u/, 'U')}. ¡Ya!`;
+    say(`${ex.name}. ${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? `, ${s.superset.label.toLowerCase()}` : ''}. ${what}`);
+  }
+
   function paint() {
     const s = W.steps[W.idx], ex = EX[s.kind === 'work' ? s.ex : s.next];
     view.playing = W.running;
@@ -242,6 +259,7 @@ function renderLive(app) {
     el('pprog').style.width = (W.idx / W.steps.length * 100) + '%';
     el('pclock').textContent = fmtTime(W.elapsed);
     el('psound').textContent = store.get().sound ? 'Sonido: sí' : 'Sonido: no';
+    el('pvoice').hidden = !voiceSupported(); el('pvoice').textContent = voiceOn() ? 'Voz: sí' : 'Voz: no'; el('pvoice').setAttribute('aria-pressed', voiceOn());
     el('pauto').textContent = W.auto ? 'Avance auto: sí' : 'Avance auto: no';
     el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
     el('pprev').disabled = W.idx === 0;
@@ -269,9 +287,10 @@ function renderLive(app) {
     if (W.idx >= W.steps.length - 1) return finish();
     enter(W.idx + 1);
     beep(W.steps[W.idx].kind === 'work' ? 990 : 660, .18);
-    show();
+    show(); announce();
   }
   function finish() {
+    say('Entrenamiento terminado. ¡Buen trabajo!');
     W.done = true;
     W.doneSets = W.log.length;
     const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
@@ -297,9 +316,10 @@ function renderLive(app) {
     }
     paint();
   };
-  el('pprev').onclick = () => { enter(W.idx - 1); show(); };
+  el('pprev').onclick = () => { enter(W.idx - 1); show(); announce(); };
   el('pend').onclick = finish;
   el('psound').onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
+  el('pvoice').onclick = () => { setVoice(!voiceOn()); paint(); if (voiceOn()) setTimeout(announce, 900); };
   el('pauto').onclick = () => { W.auto = !W.auto; paint(); };
   el('pextra').onclick = () => {
     const s = W.steps[W.idx];
@@ -316,12 +336,15 @@ function renderLive(app) {
       const before = Math.ceil(W.remaining);
       W.remaining -= dt;
       const after = Math.ceil(W.remaining);
-      if (after !== before && after <= 3 && after > 0) beep(740, .1);
+      if (after !== before && after <= 3 && after > 0) { if (voiceOn()) say(String(after)); else beep(740, .1); }
+      else if (after !== before && after === 10 && s.secs > 20) say('Diez segundos');
+      else if (after !== before && s.kind === 'work' && s.secs >= 30 && after === Math.ceil(s.secs / 2)) say('Mitad');
       if (W.remaining <= 0) { next(); return; }
     }
     paint();
   }, 200);
 
   show();
+  if (W.announce) { W.announce = false; announce(); }
   return () => { clearInterval(timer); if (W && !W.done) W.running = false; };
 }

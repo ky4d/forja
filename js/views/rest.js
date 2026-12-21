@@ -3,6 +3,7 @@
 import { store } from '../logic/store.js';
 import { PRESETS, restState, startRest, choose, pauseRest, resumeRest, addTime, stopRest, resetSets, clearDone } from '../logic/rest.js';
 import { $, $$, fmtTime } from '../util.js';
+import { voiceOn, setVoice, voiceSupported } from '../logic/voice.js';
 
 const label = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
 const R0 = 46, C = 2 * Math.PI * R0;
@@ -28,6 +29,7 @@ export function render(app) {
     <p class="muted small">Orientativo: 1–2 min para hipertrofia, 2–5 min para fuerza con cargas altas y 30–60 s en circuitos o resistencia.</p>
     <div class="rfoot">
       <button class="btn small" id="rsound" type="button"></button>
+      <button class="btn small" id="rvoice" type="button" hidden></button>
       <button class="btn small" id="rreset" type="button">Poner series a 0</button>
     </div>
     <p class="muted small">Mantén Forja abierta: con el móvil bloqueado el sistema no deja sonar el aviso. Mientras cuenta, la pantalla no se apaga.</p>
@@ -47,6 +49,7 @@ export function render(app) {
     $$('#rpre [data-secs]', app).forEach(b => { const on = +b.dataset.secs === s.total; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('#rsound', app).textContent = store.get().sound ? 'Sonido: sí' : 'Sonido: no';
     $('#rreset', app).hidden = !s.sets;
+    const rv = $('#rvoice', app); rv.hidden = !voiceSupported(); rv.textContent = voiceOn() ? 'Voz: sí' : 'Voz: no'; rv.setAttribute('aria-pressed', voiceOn());
   };
 
   $('#rmain', app).onclick = () => {
@@ -58,6 +61,7 @@ export function render(app) {
   $('#rstop', app).onclick = () => stopRest();
   $('#rreset', app).onclick = () => resetSets();
   $('#rsound', app).onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
+  $('#rvoice', app).onclick = () => { setVoice(!voiceOn()); paint(); };
   $$('#rpre [data-secs]', app).forEach(b => b.onclick = () => choose(+b.dataset.secs));
   $('#rring', app).onclick = () => clearDone();
 

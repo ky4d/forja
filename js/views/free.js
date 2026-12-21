@@ -10,6 +10,7 @@ import { stepOf } from '../logic/adapt.js';
 import { startRest, restState } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
+import { voiceOn, setVoice, voiceSupported } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
@@ -100,6 +101,7 @@ export function render(app) {
       ${usesBar(ex.id) ? `<div id="fplates">${plateHTML(d.kg)}</div>` : ''}
       <button class="btn primary big fsave" id="fsave" type="button">Guardar serie</button>
       <label class="fauto"><input type="checkbox" id="fauto" ${store.get().freeAutoRest ? 'checked' : ''}><span>Empezar descanso de ${fmtTime(rest)} al guardar${r.running ? ` <span class="muted">(ahora quedan ${fmtTime(r.remaining)})</span>` : ''}</span></label>
+      ${voiceSupported() ? `<label class="fauto"><input type="checkbox" id="fvoice" ${voiceOn() ? 'checked' : ''}><span>Avisos por voz (manos libres)</span></label>` : ''}
     </div>`;
   }
 
@@ -161,6 +163,7 @@ export function render(app) {
     $('#fkg', app)?.addEventListener('input', () => refreshWarm());
     $$('[data-step="fkg"]', app).forEach(b => b.addEventListener('click', () => refreshWarm()));
     $('#fauto', app)?.addEventListener('change', e => store.set({ freeAutoRest: e.target.checked }));
+    $('#fvoice', app)?.addEventListener('change', e => setVoice(e.target.checked));
     $('#fsave', app)?.addEventListener('click', () => {
       const f = F(), ex = EX[f.cur], num = id => parseFloat(String($('#' + id, app)?.value || '').replace(',', '.')) || 0;
       let set;
