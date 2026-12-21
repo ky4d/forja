@@ -5,6 +5,7 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
     python3 -m http.server 8000   # y abre http://localhost:8000
 
 ## Estructura
+- `js/main.js`: enrutado por `#ruta` y navegación en cinco pestañas (Hoy, Biblioteca, Entrenar, Progreso y Yo). En el móvil van en una barra fija abajo y en pantallas anchas en la cabecera. Biblioteca, Progreso y Yo muestran sus apartados como fichas arriba (`#subnav`).
 - `js/anim/skeleton.js`: motor de animación. Esqueleto 2D en vista lateral, poses por ángulos, IK de dos segmentos, anclajes (pie o mano fijos), interpolación y dibujo en canvas.
 - `js/anim/view.js`: `AnimationView`, un único bucle de animación para todos los canvas, con contador de repeticiones y etiquetas de fase.
 - `js/data/catalog.js`: tipos de ejercicio, músculos, material y niveles.

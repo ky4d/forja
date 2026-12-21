@@ -28,6 +28,28 @@ const ROUTES = {
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio,
 };
 
+// Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
+// tienen subapartados que se muestran arriba como fichas.
+const GROUPS = {
+  inicio: { routes: ['inicio'] },
+  ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear'],
+    sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Semanal'], ['mensual', 'Mensual'], ['crear', '+ Crear']] },
+  entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos'] },
+  progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros'],
+    sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['resumen', 'Mes'], ['logros', 'Logros']] },
+  perfil: { routes: ['perfil', 'objetivo', 'fotos'],
+    sub: [['perfil', 'Mi perfil'], ['objetivo', 'Mi objetivo'], ['fotos', 'Fotos']] },
+};
+const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) || 'inicio';
+
+function tabs(name) {
+  const tab = tabOf(name), sub = GROUPS[tab].sub, el = document.getElementById('subnav');
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
+  el.hidden = !sub;
+  el.innerHTML = sub ? sub.map(([r, t]) => `<a href="#${r}"${r === name ? ' aria-current="page"' : ''}>${t}</a>`).join('') : '';
+  el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 const app = document.getElementById('app');
 let cleanup = null, route = '';
 
@@ -43,9 +65,8 @@ document.addEventListener('forja:rest', restBar);
 function go() {
   const name = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
   cleanup?.(); cleanup = null;
-  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + name));
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
-  route = name; restBar(); achBadge();
+  route = name; tabs(name); restBar(); achBadge();
   document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;
@@ -55,9 +76,11 @@ function go() {
 
 // Punto en «Logros» cuando hay medallas nuevas sin ver
 function achBadge() {
-  const a = document.querySelector('#nav a[href="#logros"]'), n = route === 'logros' ? 0 : unseenCount();
+  const n = route === 'logros' ? 0 : unseenCount(), txt = n ? ` (${n} ${n === 1 ? 'logro nuevo' : 'logros nuevos'})` : '';
+  const a = document.querySelector('#nav a[data-tab="progreso"]'), s = document.querySelector('#subnav a[href="#logros"]');
   a?.classList.toggle('newdot', n > 0);
-  a?.setAttribute('aria-label', n ? `Logros (${n} ${n === 1 ? 'nuevo' : 'nuevos'})` : 'Logros');
+  a?.setAttribute('aria-label', 'Progreso' + txt);
+  s?.classList.toggle('newdot', n > 0);
 }
 document.addEventListener('forja:ach', achBadge);
 

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forja · Entrenamiento</title>
 <meta name="claude:search" content="Aplicación de entrenamiento de gimnasio con animaciones 2D que enseñan cómo se hace cada ejercicio. Tiene un perfil personal con medidas corporales fechadas (peso, grasa, masa muscular, perímetros) y su evolución. Eliges uno o dos objetivos combinados (perder grasa, ganar músculo, fuerza, resistencia o salud) y el plazo, y genera el plan completo con entrenamientos, descansos, fases y progresión. El plan se adapta a tu rendimiento real: sugiere el peso según las repeticiones completadas, ajusta el volumen según cómo te resultan las sesiones, recoloca las sesiones perdidas y recomienda cambios de calorías, días o nivel. Incluye biblioteca de ejercicios, sesiones, circuitos, planes semanales y mensuales, un creador de rutinas y seguimiento del progreso con gráficas de actividad, récords y peso. Un reproductor en tiempo real guía cada serie con contador de repeticiones, temporizador y descansos. Guarda y restaura copias de seguridad de tus datos. Tiene modo claro, oscuro o automático, un entreno libre para apuntar series, repeticiones y kilos con series de aproximación calculadas, y un temporizador de descanso con cuenta atrás y avisos sonoros para entrenar por libre. Se puede instalar en el móvil, abre con una pantalla de bienvenida y funciona sin conexión. Estilo de app de fitness en rojo, blanco y negro. Incluye logros con medallas de bronce, plata y oro, niveles de experiencia, logros secretos y un reto distinto cada mes, y un resumen de cada mes con lo entrenado, los récords y los cambios del cuerpo. Fotos de progreso guardadas solo en el móvil, con comparación antes y después. Calculadora de discos para la barra, biseries y superseries, notas por ejercicio, modo manos libres con voz, mapa del cuerpo con músculos trabajados y recuperación, detector de estancamiento, repetir entrenos anteriores, registro de proteína y agua del día, estiramientos según lo entrenado, cardio con distancia y ritmo, y ejercicios de poleas y máquinas de gimnasio.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,19 +31,12 @@ try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t==='light
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="#inicio"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg>Forja</a>
-    <nav class="nav scroll" id="nav" aria-label="Secciones">
-      <a href="#inicio">Inicio</a>
-      <a href="#objetivo">Mi objetivo</a>
-      <a href="#perfil">Mi perfil</a>
-      <a href="#ejercicios">Ejercicios</a>
-      <a href="#sesiones">Sesiones</a>
-      <a href="#circuitos">Circuitos</a>
-      <a href="#semanal">Semanal</a>
-      <a href="#mensual">Mensual</a>
-      <a href="#crear">Crear</a>
-      <a href="#progreso">Progreso</a>
-      <a href="#logros">Logros</a>
-      <a href="#entrenar" class="cta">Entrenar</a>
+    <nav class="tabbar" id="nav" aria-label="Secciones">
+      <a href="#inicio" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></a>
+      <a href="#ejercicios" data-tab="ejercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg><span>Biblioteca</span></a>
+      <a href="#entrenar" data-tab="entrenar" class="cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z" class="fill"/></svg><span>Entrenar</span></a>
+      <a href="#progreso" data-tab="progreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l5-5 4 3 6-7"/></svg><span>Progreso</span></a>
+      <a href="#perfil" data-tab="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Yo</span></a>
     </nav>
     <button id="themebtn" class="themebtn" type="button" aria-label="Cambiar a modo oscuro"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
   </div>
@@ -51,6 +44,7 @@ try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t==='light
   <a id="navfree" class="livebar" href="#libre" hidden>Tienes un entreno libre en curso · Volver</a>
   <a id="navrest" class="livebar restbar" href="#descanso" hidden role="status"></a>
 </header>
+<nav class="subnav wrap" id="subnav" aria-label="Apartados" hidden></nav>
 <main id="app"><p class="wrap pad">Cargando…</p></main>
 <dialog id="dlg" aria-label="Ficha del ejercicio"></dialog>
 <script type="module" src="js/main.js"></script>

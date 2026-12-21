@@ -98,18 +98,18 @@ function renderPicker(app) {
   const p = plannedFor(today());
   const lastH = store.get().history.find(h => (h.log || []).some(s => EX[s.ex] && EX[s.ex].type !== 'movilidad'));
   const stretchS = stretchSession(lastH ? loadOfLog(lastH.log) : {});
-  const stretchLabel = lastH ? `${stretchMinutes(stretchS)} min, para lo que trabajaste en «${lastH.name}».` : `${stretchMinutes(stretchS)} min de vuelta a la calma general, guiada paso a paso.`;
+  const stretchLabel = lastH ? `${stretchMinutes(stretchS)} min para lo que trabajaste en «${lastH.name}».` : `${stretchMinutes(stretchS)} min de vuelta a la calma guiada.`;
   const recent = [], seen = new Set();
   for (const h of store.get().history) { if (recent.length >= 3) break; if (!seen.has(h.name) && canRepeat(h)) { seen.add(h.name); recent.push(h); } }
   app.innerHTML = `<section class="wrap pad">
     <h1>Entrenar</h1>
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
-    <div class="restcards"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>¿Entrenas por tu cuenta? Apunta cada serie con sus kilos; al guardarla empieza el descanso.</span></span><span aria-hidden="true">›</span></a>
-    <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
-    <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Cinta, bici, remo o al aire libre: apunta tiempo y distancia y mira tu ritmo.</span></span><span aria-hidden="true">›</span></a>
-    <button class="restcard" type="button" data-stretchall><span><strong>Estiramientos</strong><span>${esc(stretchLabel)}</span></span><span aria-hidden="true">›</span></button>
-    <a class="restcard" href="#discos"><span><strong>Calculadora de discos</strong><span>Qué discos poner a cada lado de la barra para un peso.</span></span><span aria-hidden="true">›</span></a></div>
+    <div class="restcards hub"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>Apunta series, repeticiones y kilos a tu aire.</span></span></a>
+    <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo.</span></span></a>
+    <button class="restcard" type="button" data-stretchall><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
+    <a class="restcard" href="#descanso"><span><strong>Descanso</strong><span>Cuenta atrás entre series con aviso.</span></span></a>
+    <a class="restcard" href="#discos"><span><strong>Discos</strong><span>Qué discos poner en la barra.</span></span></a></div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
     <div class="list">${recent.map((h, i) => `<button class="row" data-rep="${i}"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${h.sets} series · con tus pesos de ahora</span></button>`).join('')}</div>` : ''}
     <h2>Sesiones</h2>

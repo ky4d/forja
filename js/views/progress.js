@@ -63,7 +63,7 @@ function draw(app) {
   const recs = records(hist).sort((a, b) => b.date < a.date ? -1 : 1);
 
   app.innerHTML = `<section class="wrap pad">
-    <div class="sechead"><h1>Progreso</h1>${demo ? '' : '<span class="seclinks"><a href="#cardio">Cardio ›</a><a href="#resumen">Resumen del mes ›</a></span>'}</div>
+    <div class="sechead"><h1>Progreso</h1></div>
     ${demo ? `<div class="toast demo"><span>Datos de ejemplo, inventados para que veas cómo queda. No se guardan.</span><button class="btn small" id="real">Ver mis datos</button></div>` : ''}
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
     <div class="stats">

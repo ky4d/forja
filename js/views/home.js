@@ -62,6 +62,8 @@ export function render(app) {
         : `<div class="day rest${isT ? ' today' : ''}"><span class="dname">${DAYS[i]} ${w.d.getDate()}</span><strong>Descanso</strong><span class="muted">Recupera</span></div>`;
     }).join('')}</div>
 
+    <div id="intake"></div>
+
     <div class="stats">
       <div><b>${thisWeek.length}</b><span>sesiones esta semana</span></div>
       <div><b>${Math.round(thisWeek.reduce((t, h) => t + h.secs, 0) / 60)}</b><span>minutos esta semana</span></div>
@@ -74,10 +76,8 @@ export function render(app) {
       <em>Logros ›</em>
     </a>
 
-    <div id="intake"></div>
-
     <div class="sechead"><h2>Últimos entrenamientos</h2><a href="#progreso">Ver mi progreso ›</a></div>
-    ${hist.length ? `<div class="list">${hist.slice(0, 6).map((h, i) => `<div class="row static hrow"><div><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio') : `${h.sets} series`}</span></div>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</div>`).join('')}</div>`
+    ${hist.length ? `<div class="list">${hist.slice(0, 3).map((h, i) => `<div class="row static hrow"><div><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio') : `${h.sets} series`}</span></div>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</div>`).join('')}</div>`
       : '<p class="empty">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
   </section>`;
 
