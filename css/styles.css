@@ -870,3 +870,10 @@ img.missing{visibility:hidden}
 .bmleg{flex-wrap:wrap;gap:6px 12px;justify-content:center}
 .bmleg span{display:inline-flex;align-items:center;gap:5px;margin:0}
 .bmleg .t{font-weight:600}
+
+/* Estancamientos */
+.plats{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.plcard{background:var(--panel);border-radius:0 var(--r) var(--r) 0;padding:16px;border-left:4px solid var(--red)}
+.plcard strong{display:block;font-size:18px;margin-top:2px}
+.plcard p{margin:6px 0 10px}
+.plcard .actions{display:flex;flex-wrap:wrap;gap:8px}

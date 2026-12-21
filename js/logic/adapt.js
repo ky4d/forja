@@ -2,6 +2,7 @@
 // haces (series completadas, cómo te resultan las sesiones, sesiones perdidas y peso).
 import { EX } from '../data/exercises.js';
 import { lastKg } from './stats.js';
+import { overrideKg } from './plateau.js';
 import { series } from './profile.js';
 import { planStart, planEnd, planDay, plannedBetween, weekPhase, goalsOf, daysOf, GOAL } from './planner.js';
 import { iso, parseISO, addDays, mondayOf } from '../util.js';
@@ -33,6 +34,8 @@ const missed = sets => sets.filter(s => s.reps < s.target).length * 2 >= sets.le
 
 // Peso propuesto para la próxima vez: { kg, dir: 1 | 0 | -1 | null, why }
 export function suggestKg(hist, id) {
+  const ov = overrideKg(hist, id);
+  if (ov) return { kg: ov, dir: -1, why: 'Un 10 % menos para volver a subir, como elegiste para salir del estancamiento' };
   const ss = lastSessions(hist, id), base = lastKg(hist, id);
   if (!ss.length) return { kg: base, dir: null, why: '' };
   const top = Math.max(...ss[0].map(s => s.kg)), stp = stepOf(id);

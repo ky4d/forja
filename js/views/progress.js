@@ -7,6 +7,7 @@ import { demoData } from '../logic/demo.js';
 import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercises, records, metricOf, isWeighted } from '../logic/stats.js';
 import { barChart, lineChart, heatmap } from './charts.js';
 import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
+import { plateaus, plateauText, ACTIONS as PL_ACTIONS, choosePlateau } from '../logic/plateau.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
@@ -58,6 +59,7 @@ function draw(app) {
   const em = exSel ? metricOf(exSel) : null;
   const gain = ser.length > 1 ? ser.at(-1).y - ser[0].y : 0;
 
+  const plats = plateaus(hist, demo ? {} : undefined);
   const recs = records(hist).sort((a, b) => b.date < a.date ? -1 : 1);
 
   app.innerHTML = `<section class="wrap pad">
@@ -70,6 +72,10 @@ function draw(app) {
       <div><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
       <div><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
     </div>
+    ${plats.length ? `<h2 id="estanc">Estancamientos</h2>
+      <p class="muted small">Ejercicios que llevan 3 sesiones o más sin superar tu mejor marca, durante 2 semanas o más. Es normal: elige cómo desatascarte.</p>
+      <div class="plats">${plats.map(p => `<div class="plcard" data-pl="${p.id}"><span class="ctype">Estancado</span><strong>${esc(EX[p.id].name)}</strong><p>${esc(plateauText(p))}.</p>
+        ${demo ? '' : `<div class="actions">${Object.entries(PL_ACTIONS).filter(([, a]) => !a.only || p.weighted).map(([k, a]) => `<button class="btn small${k === (p.weighted ? 'bajar' : 'rango') ? ' primary' : ''}" type="button" data-plact="${k}">${esc(a.name)}</button>`).join('')}</div>`}</div>`).join('')}</div>` : ''}
 
     <div class="sechead"><h2>${wk.at(-1).sessions ? `Esta semana: ${thisW} ${M.unit}` : `Esta semana aún no has entrenado`}${delta != null && wk.at(-1).sessions ? `<small class="${delta >= 0 ? 'up' : 'down'}"> ${delta >= 0 ? '+' : ''}${delta} % frente a tu media</small>` : ''}</h2>
       <div class="seg" role="group" aria-label="Métrica">${Object.entries(METRICS).map(([k, v]) => `<button data-metric="${k}" class="${k === metric ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
@@ -130,6 +136,7 @@ function draw(app) {
 
   $('#real', app)?.addEventListener('click', () => { demo = false; draw(app); });
   $$('[data-metric]', app).forEach(b => b.onclick = () => { metric = b.dataset.metric; draw(app); });
+  $$('[data-plact]', app).forEach(b => b.onclick = () => { msg = choosePlateau(b.closest('[data-pl]').dataset.pl, b.dataset.plact); draw(app); scrollTo({ top: 0, behavior: 'smooth' }); });
   $$('[data-bmode]', app).forEach(b => b.onclick = () => { bmode = b.dataset.bmode; draw(app); $(`[data-bmode="${bmode}"]`, app)?.focus(); });
   bindBodyMap(app);
   $('#exsel', app)?.addEventListener('change', e => { exSel = e.target.value; draw(app); });

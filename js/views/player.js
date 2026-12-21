@@ -12,6 +12,7 @@ import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
+import { plateaus } from '../logic/plateau.js';
 import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
@@ -206,6 +207,7 @@ function renderLive(app) {
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
       ${W.cur.kg != null && usesBar(s.ex) ? '<div id="pplates"></div>' : ''}
       ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}
+      ${s.set === 1 && W.sugg[s.ex]?.dir !== -1 && (W.plats ??= plateaus(store.get().history)).some(p => p.id === s.ex) ? `<p class="sugg">Llevas ${W.plats.find(p => p.id === s.ex).n} sesiones sin superar tu marca aquí. En Progreso tienes ideas para desatascarte.</p>` : ''}
       ${W.cur.kg && s.set === 1 ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
     $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
     paint();

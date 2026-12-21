@@ -10,6 +10,7 @@ import { stepOf } from '../logic/adapt.js';
 import { startRest, restState } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
+import { overrideKg } from '../logic/plateau.js';
 import { voiceOn, setVoice, voiceSupported } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
@@ -33,7 +34,8 @@ function defaults(id) {
   const last = [...(f?.log || [])].reverse().find(s => s.ex === id && !s.warm)
     || store.get().history.flatMap(h => [...(h.log || [])].reverse()).find(s => s.ex === id);
   if (ex.mode === 'time') return { secs: last?.secs || ex.def?.secs || 30 };
-  return { reps: last?.reps || ex.def?.reps || 10, kg: isWeighted(id) ? (last?.kg ?? lastKg(store.get().history, id)) : (last?.kg || 0) };
+  const ov = isWeighted(id) && !(f?.log || []).some(s => s.ex === id && !s.warm) ? overrideKg(store.get().history, id) : null;
+  return { reps: last?.reps || ex.def?.reps || 10, kg: isWeighted(id) ? (ov ?? last?.kg ?? lastKg(store.get().history, id)) : (last?.kg || 0) };
 }
 
 export function render(app) {

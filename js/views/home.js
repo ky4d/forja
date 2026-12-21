@@ -9,6 +9,7 @@ import { startWorkout, activeWorkout } from './player.js';
 import { navigate } from '../nav.js';
 import { daysSinceBackup } from '../logic/backup.js';
 import { evaluate } from '../logic/achievements.js';
+import { plateaus, plateauText } from '../logic/plateau.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
@@ -49,6 +50,7 @@ export function render(app) {
     ${st.history.length >= 3 && (daysSinceBackup() ?? 99) > 30 ? `<div class="toast demo bkremind"><span>${daysSinceBackup() == null ? 'Aún no has guardado una copia de tus datos.' : `Tu última copia de seguridad es de hace ${daysSinceBackup()} días.`} Si cambias de móvil o borras la app, la necesitarás.</span><a class="btn small" href="#perfil">Hacer copia</a></div>` : ''}
     ${st.goal ? (planStart(st.goal) > d0 ? `<div class="banner"><div><span class="ctype">Mi objetivo</span><br><strong>${esc(goalInfo(st.goal).name)}</strong><p style="margin:.4em 0 0">Tu plan empieza el ${esc(fmtDate(planStart(st.goal)))}. Hasta entonces sigues con tu plan actual.</p></div><a class="btn primary" href="#objetivo">Ver mi plan</a></div>` : '') : `<div class="banner"><div><span class="ctype">Nuevo</span><br><strong>¿Tienes un objetivo?</strong><p style="margin:.4em 0 0">Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo con descansos y progresión.</p></div><a class="btn primary" href="#objetivo">Elegir mi objetivo</a></div>`}
     ${d0.getDate() <= 7 && hist.some(h => h.date.slice(0, 7) === iso(addDays(d0, -d0.getDate())).slice(0, 7)) ? `<div class="banner"><div><span class="ctype">Ya está listo</span><br><strong>Tu resumen de ${esc(addDays(d0, -d0.getDate()).toLocaleDateString('es-ES', { month: 'long' }))}</strong><p style="margin:.4em 0 0">Días entrenados, récords, logros y cómo ha cambiado tu cuerpo.</p></div><a class="btn primary" href="#resumen">Ver resumen</a></div>` : ''}
+    ${(() => { const pl = plateaus(hist)[0]; return pl ? `<div class="banner"><div><span class="ctype">Estancamiento</span><br><strong>${esc(EX[pl.id].name)}</strong><p style="margin:.4em 0 0">${esc(plateauText(pl))}.</p></div><a class="btn" href="#progreso">Ver qué hacer</a></div>` : ''; })()}
     <div class="sechead"><h2>Esta semana</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></div>
     <div class="week">${week.map((w, i) => {
       const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id);
