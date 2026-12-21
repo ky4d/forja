@@ -180,6 +180,9 @@ dialog::backdrop{background:rgba(10,11,14,.6)}
 @media(max-width:820px){.dstage{position:static}}
 .stage{position:relative;background:var(--panel);border-radius:var(--r);aspect-ratio:4/3;overflow:hidden}
 .stage canvas{width:100%;height:100%;display:block}
+.dseek{display:flex;align-items:center;gap:8px;margin-top:10px}
+.dseek input{flex:1;accent-color:var(--red);min-width:0}
+.dseekhelp{margin:4px 0 0}
 .phase{position:absolute;left:12px;right:12px;top:10px;margin:0;font-weight:600;font-size:16px}
 .dctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .seg{display:flex;gap:4px}

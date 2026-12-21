@@ -40,7 +40,8 @@ export function bindOpen(root) {
   });
 }
 
-const SPEEDS = [.5, .75, 1, 1.25];
+const SPEEDS = [.25, .5, 1];
+const speedName = s => s === 1 ? 'Normal' : s === .5 ? 'Lenta' : 'Muy lenta';
 
 function altHTML(ex) {
   const alts = alternatives(ex.id, 5);
@@ -62,9 +63,15 @@ export function openExercise(ex) {
           <p class="phase" id="dphase" aria-live="polite"></p></div>
         <div class="dctrl">
           <button class="btn" id="dplay"></button>
-          <div class="seg" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('')}</div>
+          <div class="seg" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}" title="${speedName(s)}">${s.toLocaleString('es-ES')}×</button>`).join('')}</div>
           <span class="reps" id="dreps">0 reps</span>
         </div>
+        <div class="dseek">
+          <button class="icon sm" id="dprevph" type="button" aria-label="Fase anterior">‹</button>
+          <input type="range" id="dseek" min="0" max="1000" value="0" aria-label="Momento del movimiento">
+          <button class="icon sm" id="dnextph" type="button" aria-label="Fase siguiente">›</button>
+        </div>
+        <p class="small muted dseekhelp">Pausa y arrastra para ver cada momento del movimiento, o salta de fase en fase.</p>
       </div>
       <div class="dinfo">
         <p class="lead">${esc(ex.desc)}</p>
@@ -88,19 +95,28 @@ export function openExercise(ex) {
         <button class="btn primary wide" id="dtrain">Practicar ahora · ${prescription(d)}</button>
       </div>
     </div>`;
+  const seek = $('#dseek', dlg); let seeking = false;
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
   const v = new AnimationView($('#dcanvas', dlg), ex, {
     autoplay: true,
     onLabel: l => { phase.textContent = l; },
     onRep: n => { reps.textContent = `${n} ${n === 1 ? 'rep' : 'reps'}`; },
+    onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); },
   });
+  const pause = () => { v.playing = false; sync(); };
+  seek.addEventListener('pointerdown', () => { seeking = true; pause(); });
+  seek.addEventListener('pointerup', () => { seeking = false; });
+  seek.oninput = () => { pause(); v.seek(+seek.value / 1000); };
+  $('#dprevph', dlg).onclick = () => { pause(); v.stepPhase(-1); };
+  $('#dnextph', dlg).onclick = () => { pause(); v.stepPhase(1); };
   if (reducedMotion) v.speed = .75;
   const sync = () => { play.textContent = v.playing ? 'Pausa' : 'Reproducir'; };
   sync();
   play.onclick = () => { v.playing = !v.playing; sync(); };
   $$('[data-speed]', dlg).forEach(b => b.onclick = () => {
     v.speed = +b.dataset.speed;
-    $$('[data-speed]', dlg).forEach(x => x.classList.toggle('on', x === b));
+    $$('[data-speed]', dlg).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    if (!v.playing) { v.playing = true; sync(); }
   });
   const close = () => { v.destroy(); dlg.close(); };
   $('#dclose', dlg).onclick = close;

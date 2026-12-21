@@ -52,7 +52,7 @@ export class AnimationView {
     this.speed = opts.speed ?? 1;
     this.playing = opts.autoplay ?? !reducedMotion;
     this.palette = opts.palette || null;
-    this.onRep = opts.onRep; this.onLabel = opts.onLabel;
+    this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
     this.visible = true;
     this.set(ex, opts.at);
     views.add(this); io.observe(canvas); ro.observe(canvas);
@@ -64,6 +64,17 @@ export class AnimationView {
     this.resize();
   }
   restart() { this.t = 0; this.reps = 0; this.draw(); }
+  // Posición dentro del ciclo (0–1) y salto a un punto concreto o a la fase anterior/siguiente
+  get pos() { return this.t / this.clip.total; }
+  seek(frac) { this.t = Math.max(0, Math.min(.9999, frac)) * this.clip.total; this.draw(); }
+  stepPhase(dir) {
+    const fr = this.clip.frames, eps = .02;
+    let i = fr.findIndex((f, k) => this.t >= f.t0 - eps && (k === fr.length - 1 || this.t < fr[k + 1].t0 - eps));
+    if (i < 0) i = 0;
+    const cur = fr[i];
+    const j = dir > 0 ? (i + 1) % fr.length : (this.t > cur.t0 + eps ? i : (i - 1 + fr.length) % fr.length);
+    this.t = fr[j].t0 + 1e-6; this.draw();
+  }
   resize() {
     const r = this.c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -85,6 +96,7 @@ export class AnimationView {
     const s = sample(this.clip, this.t);
     if (s.label !== this.label) { this.label = s.label; this.onLabel?.(s.label); }
     drawScene(this.ctx, this.c.width, this.c.height, this.clip, s.pose, this.palette || themePalette());
+    this.onTick?.(this.t / this.clip.total);
   }
   destroy() { views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }
 }
