@@ -20,6 +20,7 @@ import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
+import { ghostHTML, monthAgo } from '../logic/ghost.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -178,6 +179,7 @@ function renderLive(app) {
           <div class="pswap panel" id="pswap" hidden></div>
           <div class="notebox" id="pnote"></div>
           <div class="count" id="pcount" aria-live="polite"></div>
+          <div id="pghost"></div>
           <div class="logrow" id="plog"></div>
           <p class="hint" id="phint"></p>
           <div class="ctrls">
@@ -193,6 +195,7 @@ function renderLive(app) {
   </section>`;
 
   const el = id => $('#' + id, app);
+  const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
     autoplay: true,
     onLabel: l => { el('pphase').textContent = l; },
@@ -289,7 +292,10 @@ function renderLive(app) {
       el('pcount').textContent = '';
       el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
       el('pextra').textContent = '+15 s de descanso';
+      el('pghost').innerHTML = '';
     } else {
+      const gh = ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
+      if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
       el('pset').textContent = `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}`;
       el('pname').textContent = ex.name;
       el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>/ ${s.reps} reps</span>` : `<b>${fmtTime(W.remaining)}</b><span>restante</span>`;

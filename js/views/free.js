@@ -18,6 +18,7 @@ import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
 import { openExercise, muscleList } from './ui.js';
+import { ghostHTML } from '../logic/ghost.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
 let picking = false, query = '', type = '', done = null, confirmEnd = '', msg = '';
@@ -97,6 +98,7 @@ export function render(app) {
         <div><span class="ctype">${esc(muscleList(ex.primary))}</span><h2>${esc(ex.name)}</h2>
         <div class="actions"><button class="btn small" id="fchange" type="button">Cambiar ejercicio</button><button class="btn small" id="ftech" type="button">Ver técnica</button></div></div></div>
       <div class="notebox" id="fnote"></div>
+      ${ghostHTML(ex.id, (F()?.log || []).filter(s => s.ex === ex.id && !s.warm).length + 1)}
       ${w ? warmupHTML(ex.id, d.kg, d.reps) : ''}
       <div class="fin">
         ${time ? stepper('fsecs', 'Segundos', d.secs, 5, 's') : stepper('freps', 'Repeticiones', d.reps, 1, '')}

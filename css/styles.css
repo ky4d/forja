@@ -183,6 +183,10 @@ dialog::backdrop{background:rgba(10,11,14,.6)}
 .dseek{display:flex;align-items:center;gap:8px;margin-top:10px}
 .dseek input{flex:1;accent-color:var(--red);min-width:0}
 .dseekhelp{margin:4px 0 0}
+.ghost{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--panel);font-size:15px;line-height:1.4}
+.ghost .ghicon{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-weight:700}
+.ghost.won{background:var(--red);color:#fff}
+.ghost.won .ghicon{background:rgba(255,255,255,.25)}
 .phase{position:absolute;left:12px;right:12px;top:10px;margin:0;font-weight:600;font-size:16px}
 .dctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .seg{display:flex;gap:4px}
