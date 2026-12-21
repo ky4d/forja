@@ -213,6 +213,10 @@ dialog::backdrop{background:rgba(10,11,14,.6)}
 .painbtn strong{display:block}.painbtn span{font-size:13px;color:var(--mute)}
 .painbtn.on{background:var(--red);border-color:var(--red);color:#fff}.painbtn.on span{color:#fde}
 .painav ul{columns:2;font-size:15px}
+.share{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:20px;align-items:start;padding:4px 0 8px}
+.qrbox{text-align:center}.qrbox .qr{width:100%;max-width:240px;height:auto;border-radius:12px;display:block;margin:0 auto}
+.share .nf.wide input{width:100%;text-align:left;font-size:14px}
+@media(max-width:620px){.share{grid-template-columns:1fr}.qrbox .qr{max-width:220px}}
 @media(max-width:560px){.painwrap{grid-template-columns:110px 1fr;gap:12px}.painlist{grid-template-columns:1fr}.painav ul{columns:1}}
 .phase{position:absolute;left:12px;right:12px;top:10px;margin:0;font-weight:600;font-size:16px}
 .dctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}

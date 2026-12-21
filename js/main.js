@@ -22,18 +22,19 @@ import { render as photos } from './views/photos.js';
 import { render as plates } from './views/plates.js';
 import { render as cardio } from './views/cardio.js';
 import { render as pain } from './views/pain.js';
+import { render as importar } from './views/share.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
-  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain,
+  semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
 // tienen subapartados que se muestran arriba como fichas.
 const GROUPS = {
   inicio: { routes: ['inicio'] },
-  ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear'],
+  ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear', 'importar'],
     sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Semanal'], ['mensual', 'Mensual'], ['crear', '+ Crear']] },
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos'] },
   progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros'],
@@ -64,14 +65,16 @@ function restBar() {
 document.addEventListener('forja:rest', restBar);
 
 function go() {
-  const name = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
+  // Algunas rutas llevan un dato detrás de «=» (p. ej. #importar=… con una rutina compartida)
+  const [rn, ...rest] = location.hash.slice(1).split('='), arg = rest.join('=');
+  const name = ROUTES[rn] ? rn : 'inicio';
   cleanup?.(); cleanup = null;
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
   route = name; tabs(name); restBar(); achBadge();
   document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;
-  cleanup = ROUTES[name](app) || null;
+  cleanup = ROUTES[name](app, arg) || null;
   scrollTo(0, 0);
 }
 

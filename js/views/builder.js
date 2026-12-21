@@ -13,6 +13,7 @@ import { showWeek } from './plans.js';
 import { mountCanvases, bindOpen, typeName, levelDots, prescription } from './ui.js';
 import { navigate } from '../nav.js';
 import { esc, $, $$, fmtMin } from '../util.js';
+import { openShare } from './share.js';
 
 let mode = 'list';   // 'list' | 'session' | 'circuit'
 let draft = null;    // copia editable
@@ -73,6 +74,7 @@ function renderList() {
         <button class="btn small primary" data-act="train" data-k="${kind}" data-id="${x.id}">Entrenar</button>
         <button class="btn small" data-act="edit" data-k="${kind}" data-id="${x.id}">Editar</button>
         <button class="btn small" data-act="dup" data-k="${kind}" data-id="${x.id}">Duplicar</button>
+        <button class="btn small" data-act="share" data-k="${kind}" data-id="${x.id}">Compartir</button>
         <button class="btn small" data-act="del" data-k="${kind}" data-id="${x.id}">Eliminar</button>
       </div></div>`;
   };
@@ -106,6 +108,7 @@ function renderList() {
     else if (act === 'train') startWorkout(k === 's' ? obj : circuitSession(obj));
     else if (act === 'edit') k === 's' ? editSession(obj) : editCircuit(obj);
     else if (act === 'dup') k === 's' ? editSession(obj, true) : editCircuit(obj, true);
+    else if (act === 'share') openShare(k, obj);
     else if (act === 'del') {
       const used = k === 'c' ? sessionsUsing(id).length : 0;
       const removed = k === 's' ? deleteSession(id) : deleteCircuit(id);
