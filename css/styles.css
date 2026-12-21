@@ -909,3 +909,18 @@ img.missing{visibility:hidden}
 .stcard p{margin:4px 0 0}
 .stcard.dark{background:rgba(255,255,255,.08)}
 button.restcard{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer}
+
+/* Cardio */
+.seclinks{display:flex;gap:16px;flex-wrap:wrap}
+.cform{display:grid;gap:14px;margin:14px 0 8px}
+.cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.cdur{display:flex;align-items:center;gap:6px}
+.cdur input{width:5.5em}
+.cdur span{color:var(--mute)}
+.cclockrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.cclockrow b{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1.1}
+.cclockrow .lbl{font-size:13px;color:var(--mute);font-weight:600}
+.cpace{margin:0;font-weight:600;min-height:1.4em}
+.cdel{display:flex;gap:6px}
+.cgrid .nf input{width:100%;max-width:240px;text-align:left}
+.cgrid .cdur input{width:5.5em;text-align:center}

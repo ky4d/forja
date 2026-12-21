@@ -107,6 +107,7 @@ function renderPicker(app) {
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
     <div class="restcards"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>¿Entrenas por tu cuenta? Apunta cada serie con sus kilos; al guardarla empieza el descanso.</span></span><span aria-hidden="true">›</span></a>
     <a class="restcard" href="#descanso"><span><strong>Temporizador de descanso</strong><span>Solo la cuenta atrás entre series, con aviso al acabar.</span></span><span aria-hidden="true">›</span></a>
+    <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Cinta, bici, remo o al aire libre: apunta tiempo y distancia y mira tu ritmo.</span></span><span aria-hidden="true">›</span></a>
     <button class="restcard" type="button" data-stretchall><span><strong>Estiramientos</strong><span>${esc(stretchLabel)}</span></span><span aria-hidden="true">›</span></button>
     <a class="restcard" href="#discos"><span><strong>Calculadora de discos</strong><span>Qué discos poner a cada lado de la barra para un peso.</span></span><span aria-hidden="true">›</span></a></div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
