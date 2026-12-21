@@ -6,6 +6,7 @@ import { esc, $, $$ } from '../util.js';
 import { startWorkout } from './player.js';
 import { exerciseSession } from '../logic/workout.js';
 import { alternatives, equipText } from '../logic/swap.js';
+import { noteWidget } from './note.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -74,6 +75,7 @@ export function openExercise(ex) {
           <div><dt>Nivel</dt><dd>${levelDots(ex.level)} ${esc(LEVELS[ex.level])}</dd></div>
           <div><dt>Recomendado</dt><dd>${prescription(d)} · descanso ${d.rest} s</dd></div>
         </dl>
+        <div id="dnote" class="notebox"></div>
         <h3>Cómo se hace</h3>
         <ol class="steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         <h3>Consejos</h3>
@@ -102,6 +104,7 @@ export function openExercise(ex) {
   });
   const close = () => { v.destroy(); dlg.close(); };
   $('#dclose', dlg).onclick = close;
+  noteWidget($('#dnote', dlg), ex.id);
   dlg.onclick = e => { if (e.target === dlg) close(); };
   dlg.onclose = () => v.destroy();
   $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };

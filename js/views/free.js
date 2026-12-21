@@ -9,6 +9,7 @@ import { isWeighted, lastKg, loggedExercises, newRecords } from '../logic/stats.
 import { stepOf } from '../logic/adapt.js';
 import { startRest, restState } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
+import { noteWidget } from './note.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
@@ -90,6 +91,7 @@ export function render(app) {
       <div class="fcurtop"><canvas id="fcanvas" aria-hidden="true"></canvas>
         <div><span class="ctype">${esc(muscleList(ex.primary))}</span><h2>${esc(ex.name)}</h2>
         <div class="actions"><button class="btn small" id="fchange" type="button">Cambiar ejercicio</button><button class="btn small" id="ftech" type="button">Ver técnica</button></div></div></div>
+      <div class="notebox" id="fnote"></div>
       ${w ? warmupHTML(ex.id, d.kg, d.reps) : ''}
       <div class="fin">
         ${time ? stepper('fsecs', 'Segundos', d.secs, 5, 's') : stepper('freps', 'Repeticiones', d.reps, 1, '')}
@@ -175,6 +177,7 @@ export function render(app) {
     });
     $$('[data-del]', app).forEach(b => b.onclick = () => { const f = F(); f.log.splice(+b.dataset.del, 1); save(f); msg = 'Serie borrada.'; draw(); });
     bindWarm();
+    { const nb = $('#fnote', app), f = F(); if (nb && f?.cur) noteWidget(nb, f.cur); }
     $('#fend', app)?.addEventListener('click', () => {
       const f = F();
       if (!f.log.filter(s => !s.warm).length) { confirmEnd = 'empty'; return draw(); }

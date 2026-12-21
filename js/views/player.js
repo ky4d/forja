@@ -11,6 +11,7 @@ import { navigate } from '../nav.js';
 import { esc, $, $$, fmtTime, fmtMin, iso, today } from '../util.js';
 import { alternatives, equipText, saveSwap } from '../logic/swap.js';
 import { warmupHTML } from './warmup.js';
+import { noteWidget } from './note.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { celebrateHTML } from './achievements.js';
@@ -154,6 +155,7 @@ function renderLive(app) {
           <h1 id="pname"></h1>
           <div class="pswapline" id="pswapline"></div>
           <div class="pswap panel" id="pswap" hidden></div>
+          <div class="notebox" id="pnote"></div>
           <div class="count" id="pcount" aria-live="polite"></div>
           <div class="logrow" id="plog"></div>
           <p class="hint" id="phint"></p>
@@ -194,6 +196,7 @@ function renderLive(app) {
     el('pswapline').innerHTML = s.kind === 'work' && !s.round
       ? `<button class="btn small" id="pswapbtn" type="button">Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : ''}` : '';
     el('pswap').hidden = true;
+    if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}

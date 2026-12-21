@@ -2,7 +2,7 @@
 const KEY = 'forja.v1';
 export const DEFAULTS = { weekly: 'principiante-3', monthly: null, monthlyStart: null, history: [], sound: true,
   mySessions: [], myCircuits: [], bodyWeight: [], goal: null,
-  profile: { name: '', sex: '', birth: '', height: '' }, measures: {}, myWeek: [null, null, null, null, null, null, null], theme: 'auto', restSecs: 90, free: null, freeAutoRest: true, swaps: {}, ach: null, achLevel: 0, photos: [], plates: null };
+  profile: { name: '', sex: '', birth: '', height: '' }, measures: {}, myWeek: [null, null, null, null, null, null, null], theme: 'auto', restSecs: 90, free: null, freeAutoRest: true, swaps: {}, ach: null, achLevel: 0, photos: [], plates: null, notes: {} };
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
