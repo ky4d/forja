@@ -51,7 +51,7 @@ Añade un objeto a `EXERCISES` con sus `anim.frames`. Cada fotograma es una pose
 
 ## Instalar en el móvil y usar sin conexión
 
-Forja es una app web instalable (PWA). `sw.js` guarda en el dispositivo todos los archivos de la app, incluidas las fuentes de `fonts/`, y `manifest.webmanifest` le da nombre e icono (`icons/`). Así funciona sin internet ni cobertura.
+Forja es una app web instalable (PWA). `sw.js` guarda en el dispositivo todos los archivos de la app, incluida la fuente de `fonts/` (Plus Jakarta Sans, licencia OFL), y `manifest.webmanifest` le da nombre e icono (`icons/`). Así funciona sin internet ni cobertura.
 
 1. Sube la carpeta a un alojamiento con HTTPS (por ejemplo, GitHub Pages).
 2. En el iPhone, abre la dirección en Safari, toca Compartir y luego «Añadir a pantalla de inicio».

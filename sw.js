@@ -1,16 +1,12 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = '6c2093e300';
+const VERSION = '1623fdc271';
 const FILES = [
   "./",
   "css/styles.css",
-  "fonts/barlow-400.woff2",
-  "fonts/barlow-500.woff2",
-  "fonts/barlow-600.woff2",
-  "fonts/barlowc-600.woff2",
-  "fonts/barlowc-700.woff2",
   "fonts/fonts.css",
+  "fonts/jakarta-var.woff2",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
