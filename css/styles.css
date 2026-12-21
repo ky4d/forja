@@ -882,3 +882,23 @@ img.missing{visibility:hidden}
 .hrow{flex-wrap:nowrap}
 .hrow>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .hrow .btn{flex:none}
+
+/* Proteína y agua */
+.intake{margin:28px 0 8px;background:var(--panel);border-radius:var(--r);padding:16px 18px}
+.intake h2{margin:0}
+.imeter{margin-top:14px}
+.ihead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ihead span{color:var(--mute)}
+.ihead b{color:var(--ink);font-variant-numeric:tabular-nums}
+.intake .abar{height:12px;background:var(--bg);border-radius:6px}
+.intake .abar i{border-radius:6px}
+.ibtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ibtns .btn{background:var(--bg)}
+.ibtns .link{min-height:44px;padding:0 6px}
+.intake>p{margin:12px 0 4px}
+.iwk summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.iweeks{display:grid;gap:5px;max-width:360px}
+.iweek{display:grid;grid-template-columns:5.5em repeat(7,1fr);gap:5px;align-items:center;font-size:13px}
+.iweek span{color:var(--mute)}
+.iweek i{display:block;height:22px;border-radius:4px}
+.iweek.days b{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
