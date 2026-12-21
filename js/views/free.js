@@ -153,7 +153,7 @@ export function render(app) {
 
   function bind() {
     $('[data-stretch]', app)?.addEventListener('click', () => { const l = done?.log; done = null; stopRest(); startWorkout(stretchFromLog(l)); });
-    $('#fstart', app)?.addEventListener('click', () => { done = null; save({ start: Date.now(), date: iso(today()), log: [], cur: null }); picking = true; draw(); });
+    $('#fstart', app)?.addEventListener('click', () => { done = null; setVoice(false); save({ start: Date.now(), date: iso(today()), log: [], cur: null }); picking = true; draw(); });
     $('#fchange', app)?.addEventListener('click', () => { picking = true; query = ''; draw(); });
     $('#fpickno', app)?.addEventListener('click', () => { picking = false; draw(); });
     $('#ftech', app)?.addEventListener('click', () => openExercise(EX[F().cur]));

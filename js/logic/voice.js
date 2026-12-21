@@ -1,8 +1,6 @@
 // Modo manos libres: Forja dice en voz alta el ejercicio, la serie, las reps,
 // la cuenta atrás y el descanso, para no tener que mirar el móvil.
 // Usa la voz del sistema (funciona sin conexión en iPhone).
-import { store } from './store.js';
-
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 let voice = null;
 function pickVoice() {
@@ -13,10 +11,13 @@ function pickVoice() {
 pickVoice();
 synth?.addEventListener?.('voiceschanged', pickVoice);
 
+// La voz empieza siempre desactivada: no se guarda, solo dura mientras la
+// enciendas (cada entreno guiado nuevo vuelve a empezar sin voz).
+let on = false;
 export const voiceSupported = () => !!synth;
-export const voiceOn = () => !!synth && !!store.get().voice;
-export function setVoice(on) {
-  store.set({ voice: !!on });
+export const voiceOn = () => !!synth && on;
+export function setVoice(v) {
+  on = !!v;
   if (on) { unlockVoice(); say('Voz activada'); } else synth?.cancel();
 }
 

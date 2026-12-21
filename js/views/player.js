@@ -47,7 +47,7 @@ export function startWorkout(session, mod = null) {
   W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
   try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
-  unlockVoice(); W.announce = true;
+  setVoice(false); W.announce = true;
   navigate('entrenar');
 }
 
@@ -109,7 +109,7 @@ function renderPicker(app) {
     <h1>Entrenar</h1>
     <p class="lead">Elige qué quieres hacer. La animación te marca el ritmo y el temporizador lleva las series y los descansos.</p>
     ${p.session ? `<div class="banner"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong></div><button class="btn primary" data-today>Empezar</button></div>` : ''}
-    <label class="fauto gympick"><input type="checkbox" id="gympref" ${gymPref() ? 'checked' : ''}><span><strong>Modo gimnasio</strong> · pantalla oscura con botones grandes, avisos por voz y la pantalla siempre encendida durante el entreno guiado</span></label>
+    <label class="fauto gympick"><input type="checkbox" id="gympref" ${gymPref() ? 'checked' : ''}><span><strong>Modo gimnasio</strong> · pantalla oscura con botones grandes y la pantalla siempre encendida durante el entreno guiado</span></label>
     <div class="restcards hub"><a class="restcard" href="#libre"><span><strong>Entreno libre</strong><span>Apunta series, repeticiones y kilos a tu aire.</span></span></a>
     <a class="restcard" href="#cardio"><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo.</span></span></a>
     <button class="restcard" type="button" data-stretchall><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>

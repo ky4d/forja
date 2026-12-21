@@ -1,7 +1,6 @@
-// Modo gimnasio: durante el entreno guiado, pantalla oscura con botones grandes,
-// voz activada y la pantalla encendida (si el navegador lo permite).
+// Modo gimnasio: durante el entreno guiado, pantalla oscura con botones grandes
+// y la pantalla encendida (si el navegador lo permite). La voz no se toca.
 import { store } from './store.js';
-import { voiceSupported, voiceOn, setVoice } from './voice.js';
 
 let lock = null;
 export const gymPref = () => !!store.get().gym;
@@ -21,8 +20,7 @@ export function gymLook(on) {
   keepAwake(on);
 }
 
-// Cambia la preferencia guardada; al activarlo, también enciende la voz
+// Cambia la preferencia guardada
 export function setGym(on) {
   store.set({ gym: on });
-  if (on && voiceSupported() && !voiceOn()) setVoice(true);
 }
