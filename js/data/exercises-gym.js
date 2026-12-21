@@ -4,6 +4,7 @@ const A0 = ['ankleN', 0, .05];
 const stand = (x = {}) => ({ anchor: A0, torso: 0, arms: [4, 4], legs: [0, 0], ...x });
 const SEAT = { type: 'box', x0: -.28, x1: .22, h: .45 };
 const SIT = { root: [0, .5], legs: [90, 0, 90] };
+const MAT = { type: 'mat', x0: -.95, x1: 1.05 };
 const BACKREST = { type: 'line', a: [-.15, .45], b: [-.2, 1.15], w: .07 };
 
 export const GYM = [
@@ -212,6 +213,67 @@ export const GYM = [
       hl: ['fore', 'upper'], equip: { type: 'barbell', at: 'hand', r: .2 }, props: [{ type: 'bench', x0: -.25, x1: .8, h: .42 }], frames: [
         { p: { root: [0, .48], torso: 90, legs: [-88, 8, -90], arms: [168, 168] }, hold: .2, d: 1.2, l: 'Baja hacia la frente' },
         { p: { root: [0, .48], torso: 90, legs: [-88, 8, -90], arms: [160, 62] }, hold: .15, d: 1, l: 'Estira los codos' },
+      ],
+    },
+  },
+  // --- Tren inferior sin máquinas ------------------------------------------------
+  {
+    id: 'zancada-atras', name: 'Zancada hacia atrás', type: 'fuerza', primary: ['piernas', 'gluteos'], secondary: ['isquios', 'core'],
+    equip: ['corporal'], level: 0, mode: 'reps', def: { sets: 3, reps: 10, rest: 60 },
+    desc: 'Das un paso largo hacia atrás y bajas la rodilla hacia el suelo. Más fácil para las rodillas que la zancada hacia delante y muy buena para el glúteo.',
+    steps: ['De pie, pies a la anchura de la cadera.', 'Da un paso largo hacia atrás apoyando la punta del pie.', 'Baja hasta que la rodilla de atrás casi toque el suelo, con la de delante sobre el tobillo.', 'Empuja con el talón de delante para volver a la posición inicial.'],
+    tips: ['Alterna las piernas o haz todas con una y luego con la otra.', 'Con mancuernas en las manos se convierte en un ejercicio de fuerza.'],
+    mistakes: ['Paso demasiado corto: la rodilla de delante se va muy adelante.', 'Dejar caer el tronco hacia delante.', 'Golpear la rodilla contra el suelo.'],
+    breath: 'Inspira al bajar, espira al volver.',
+    anim: {
+      hl: ['thigh', 'glute'], frames: [
+        { p: stand({ arms: [8, 8] }), hold: .3, d: 1.2, l: 'Paso atrás y baja' },
+        { p: { anchor: A0, torso: 4, arms: [8, 8], legN: [80, -10], legF: { ik: [-.88, .16], bend: [.3, -1], foot: 0 } }, hold: .2, d: 1.1, l: 'Vuelve empujando con el pie de delante' },
+      ],
+    },
+  },
+  {
+    id: 'sentadilla-sumo', name: 'Sentadilla sumo', type: 'fuerza', primary: ['piernas', 'gluteos'], secondary: ['isquios', 'core'],
+    equip: ['kettlebell'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 60 },
+    desc: 'Sentadilla con los pies muy separados y las puntas hacia fuera, sujetando una kettlebell o mancuerna entre las piernas. Trabaja más el glúteo y la cara interna del muslo.',
+    steps: ['Separa los pies bastante más que los hombros, con las puntas hacia fuera.', 'Sujeta la kettlebell con los brazos estirados entre las piernas.', 'Baja con el tronco recto, llevando las rodillas hacia fuera.', 'Sube empujando el suelo y aprieta el glúteo arriba.'],
+    tips: ['Las rodillas apuntan hacia donde apuntan los pies.', 'El tronco se queda más vertical que en la sentadilla normal.'],
+    mistakes: ['Rodillas que se cierran hacia dentro.', 'Redondear la espalda para bajar el peso.'],
+    breath: 'Inspira al bajar, espira al subir.',
+    anim: {
+      hl: ['thigh', 'glute'], equip: { type: 'kettlebell', at: 'hand' }, frames: [
+        { p: stand({ arms: [2, 2] }), hold: .3, d: 1.2, l: 'Baja con el tronco recto' },
+        { p: { anchor: A0, torso: 20, legs: [78, -32], arms: [-4, -4] }, hold: .2, d: 1, l: 'Sube y aprieta el glúteo' },
+      ],
+    },
+  },
+  {
+    id: 'buenos-dias', name: 'Buenos días', type: 'fuerza', primary: ['isquios', 'lumbares'], secondary: ['gluteos'],
+    equip: ['barra'], level: 1, mode: 'reps', def: { sets: 3, reps: 10, rest: 75 },
+    desc: 'Con la barra sobre la espalda, inclinas el tronco hacia delante llevando la cadera atrás, como una reverencia. Fortalece isquiotibiales y lumbares.',
+    steps: ['Coloca la barra sobre la parte alta de la espalda, como en la sentadilla.', 'Rodillas un poco flexionadas y espalda recta.', 'Lleva la cadera atrás e inclina el tronco hasta casi la horizontal.', 'Sube empujando la cadera adelante.'],
+    tips: ['Empieza sin peso o con la barra sola.', 'Para cuando notes que la espalda deja de estar recta.'],
+    mistakes: ['Redondear la espalda.', 'Doblar mucho las rodillas y convertirlo en sentadilla.'],
+    breath: 'Inspira al bajar, espira al subir.',
+    anim: {
+      hl: ['thigh', 'glute', 'torso'], equip: { type: 'barbell', at: 'back', r: .2 }, frames: [
+        { p: { anchor: A0, torso: 2, arms: [-30, 150], legs: [3, -3] }, hold: .3, d: 1.4, l: 'Cadera atrás, espalda recta' },
+        { p: { anchor: A0, torso: 78, arms: [50, 230], legs: [22, -8] }, hold: .2, d: 1.1, l: 'Sube empujando la cadera' },
+      ],
+    },
+  },
+  {
+    id: 'puente-isquios', name: 'Puente de isquiotibiales', type: 'fuerza', primary: ['isquios', 'gluteos'], secondary: ['lumbares'],
+    equip: ['esterilla'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 45 },
+    desc: 'Un puente de glúteo con los pies lejos y apoyados en los talones: así trabaja mucho más la parte de atrás del muslo.',
+    steps: ['Túmbate boca arriba con las piernas casi estiradas y los talones en el suelo.', 'Brazos en el suelo a los lados.', 'Clava los talones y sube la cadera hasta alinear hombros, cadera y rodillas.', 'Baja despacio sin apoyar del todo la cadera.'],
+    tips: ['Con los talones sobre un banco o un cajón es más difícil.', 'Puedes hacerlo a una pierna.'],
+    mistakes: ['Empujar con la zona lumbar en vez de con los talones.', 'Subir demasiado arqueando la espalda.'],
+    breath: 'Espira al subir, inspira al bajar.',
+    anim: {
+      hl: ['thigh', 'glute'], props: [MAT], frames: [
+        { p: { anchor: ['shoulder', .55, .12], torso: 90, arms: [-90, -90], legs: { ik: [-.66, .06], bend: [0, 1], foot: 170 } }, hold: .2, d: .9, l: 'Clava los talones y sube' },
+        { p: { anchor: ['shoulder', .55, .12], torso: 108, arms: [-90, -90], legs: { ik: [-.66, .06], bend: [0, 1], foot: 170 } }, hold: .6, d: 1, l: 'Baja despacio' },
       ],
     },
   },
