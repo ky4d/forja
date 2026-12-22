@@ -1,4 +1,5 @@
 // Planes semanales y programas mensuales.
+import { srcOf } from '../logic/moves.js';
 import { WEEKLY, MONTHLY, SESS, WEEK, MONTH } from '../data/routines.js';
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs } from '../logic/workout.js';
@@ -75,7 +76,9 @@ export function renderMonthly(app) {
     <div class="cal">
       <div class="crow head"><span></span>${DAYS_SHORT.map(d => `<span>${d}</span>`).join('')}</div>
       ${m.weeks.map((w, wi) => `<div class="crow"><span class="wk">S${wi + 1}</span>${plan.days.map((sid, di) => {
-        const d = addDays(start, wi * 7 + di), key = iso(d), s = sid && SESS[sid];
+        const d = addDays(start, wi * 7 + di);
+        if (active && !st.goal) sid = plan.days[(srcOf(d).getDay() + 6) % 7];
+        const key = iso(d), s = sid && SESS[sid];
         const cls = ['cd', s ? '' : 'off', key === t ? 'today' : '', s && done.has(key + '|' + sid) ? 'done' : ''].join(' ');
         return s ? `<button class="${cls}" data-day="${sid}" data-wk="${wi}" title="${esc(s.name)}"><span class="num">${d.getDate()}</span><span class="ab">${esc(s.short)}</span><span class="full">${esc(s.name)}</span></button>`
           : `<span class="${cls}"><span class="num">${d.getDate()}</span></span>`;

@@ -3,9 +3,10 @@ import { EXERCISES } from '../data/exercises.js';
 import { TYPES, MUSCLES, EQUIP } from '../data/catalog.js';
 import { exerciseCard, mountCanvases, bindOpen } from './ui.js';
 import { ICON } from './icons.js';
+import { favs, favFirst, isFav } from '../logic/favs.js';
 import { esc, $, $$ } from '../util.js';
 
-const TICON = { todos: ICON.grid, fuerza: ICON.dumbbell, cardio: ICON.heart, core: ICON.core, movilidad: ICON.stretch };
+const TICON = { todos: ICON.grid, fav: ICON.star, fuerza: ICON.dumbbell, cardio: ICON.heart, core: ICON.core, movilidad: ICON.stretch };
 
 const f = { type: 'todos', muscle: '', equip: '', q: '' };
 
@@ -14,7 +15,7 @@ export function render(app) {
     <header class="phead2"><span class="ctype">${EXERCISES.length} ejercicios animados</span><h1>Ejercicios</h1></header>
     <label class="searchbar">${ICON.search}<input id="fq" type="search" placeholder="Buscar: sentadilla, plancha, comba…" autocomplete="off" aria-label="Buscar ejercicio"></label>
     <div class="typetiles scroll" role="group" aria-label="Tipo">
-      ${[{ id: 'todos', name: 'Todos' }, ...TYPES].map(t => `<button type="button" data-type="${t.id}" class="${f.type === t.id ? 'on' : ''}" ${t.desc ? `title="${esc(t.desc)}"` : ''}><span class="ic">${TICON[t.id] || ICON.grid}</span><strong>${esc(t.name)}</strong><span>${t.id === 'todos' ? EXERCISES.length : EXERCISES.filter(e => e.type === t.id).length}</span></button>`).join('')}
+      ${[{ id: 'todos', name: 'Todos' }, { id: 'fav', name: 'Favoritos' }, ...TYPES].map(t => `<button type="button" data-type="${t.id}" class="${f.type === t.id ? 'on' : ''}" ${t.desc ? `title="${esc(t.desc)}"` : ''}><span class="ic">${TICON[t.id] || ICON.grid}</span><strong>${esc(t.name)}</strong><span>${t.id === 'todos' ? EXERCISES.length : t.id === 'fav' ? favs('ex').length : EXERCISES.filter(e => e.type === t.id).length}</span></button>`).join('')}
     </div>
     <div class="frow2">
       <label class="pillsel"><span>Músculo</span><select id="fmuscle"><option value="">Todos</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
@@ -30,13 +31,13 @@ export function render(app) {
   const grid = $('#grid', app);
   const draw = () => {
     const q = f.q.trim().toLowerCase();
-    const list = EXERCISES.filter(e =>
-      (f.type === 'todos' || e.type === f.type) &&
+    const list = favFirst(EXERCISES, 'ex').filter(e =>
+      (f.type === 'todos' || (f.type === 'fav' ? isFav('ex', e.id) : e.type === f.type)) &&
       (!f.muscle || e.primary.includes(f.muscle) || e.secondary.includes(f.muscle)) &&
       (!f.equip || e.equip.includes(f.equip)) &&
       (!q || (e.name + ' ' + e.desc).toLowerCase().includes(q)));
     $('#rcount', app).textContent = `${list.length} ${list.length === 1 ? 'ejercicio' : 'ejercicios'}`;
-    grid.innerHTML = list.length ? list.map(exerciseCard).join('') : '<p class="empty">Ningún ejercicio coincide con estos filtros.</p>';
+    grid.innerHTML = list.length ? list.map(exerciseCard).join('') : `<p class="empty">${f.type === 'fav' && !favs('ex').length ? 'Aún no tienes favoritos. Abre un ejercicio y toca la estrella para tenerlo aquí.' : 'Ningún ejercicio coincide con estos filtros.'}</p>`;
     mountCanvases(grid);
   };
   $$('[data-type]', app).forEach(b => b.onclick = () => {
@@ -49,4 +50,8 @@ export function render(app) {
   $('#fq', app).oninput = e => { f.q = e.target.value; draw(); };
   bindOpen(grid);
   draw();
+  // Si marcas o quitas un favorito desde la ficha, la lista se pone al día
+  const onFav = () => { $('[data-type="fav"] > span:last-child', app).textContent = favs('ex').length; draw(); };
+  document.addEventListener('forja:fav', onFav);
+  return () => document.removeEventListener('forja:fav', onFav);
 }

@@ -9,6 +9,12 @@ import { alternatives, equipText } from '../logic/swap.js';
 import { noteWidget } from './note.js';
 import { hurts, ZONES } from '../logic/pain.js';
 import { ICON } from './icons.js';
+import { favButton, bindFavs } from './fav.js';
+import { isFav } from '../logic/favs.js';
+import { TEMPOS, tempoPref, setTempoPref, canTempo } from '../logic/tempo.js';
+import { tempoBar } from './tempobar.js';
+import { navigate } from '../nav.js';
+import { store } from '../logic/store.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -22,7 +28,7 @@ export function mountCanvases(root, opts = {}) {
 
 export function exerciseCard(ex) {
   return `<button class="card ex" data-open="${ex.id}">
-    <canvas data-ex="${ex.id}" aria-hidden="true"></canvas>
+    <canvas data-ex="${ex.id}" aria-hidden="true"></canvas>${isFav('ex', ex.id) ? `<span class="favmark" title="Favorito">${ICON.star}</span>` : ''}
     <span class="cbody">
       <span class="ctype">${esc(typeName(ex.type))}</span>
       <strong>${esc(ex.name)}</strong>
@@ -59,12 +65,12 @@ export function openExercise(ex) {
     <div class="dhead">
       <div class="dtitle"><span class="ctype">${esc(typeName(ex.type))}</span><h2>${esc(ex.name)}</h2>
         <div class="dpills"><span class="dpill">${levelDots(ex.level)} ${esc(LEVELS[ex.level])}</span><span class="dpill">${ICON.timer}${prescription(d)} · descanso ${d.rest} s</span></div></div>
-      <button class="pround" id="dclose" type="button" aria-label="Cerrar">${ICON.x}</button>
+      <div class="dbtns">${favButton('ex', ex.id, ex.name)}<button class="pround" id="dclose" type="button" aria-label="Cerrar">${ICON.x}</button></div>
     </div>
     <div class="dgrid">
       <div class="dstage">
         <div class="stage"><canvas id="dcanvas" aria-label="Animación de ${esc(ex.name)}"></canvas>
-          <p class="phase" id="dphase" aria-live="polite"></p><span class="dreps" id="dreps">0 reps</span></div>
+          <p class="phase" id="dphase" aria-live="polite"></p><span class="dreps" id="dreps">0 reps</span>${canTempo(ex) ? '<div class="tempobar" id="dtbar" hidden aria-hidden="true"></div>' : ''}</div>
         <div class="dctrl">
           <button class="pround big" id="dplay" type="button"></button>
           <div class="seg dspeed" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}" title="${speedName(s)}">${s.toLocaleString('es-ES')}×</button>`).join('')}</div>
@@ -74,6 +80,7 @@ export function openExercise(ex) {
           <input type="range" id="dseek" min="0" max="1000" value="0" aria-label="Momento del movimiento">
           <button class="pround" id="dnextph" type="button" aria-label="Fase siguiente">›</button>
         </div>
+        ${canTempo(ex) ? `<div class="dtempo"><span>Ritmo</span><div class="seg dspeed" role="group" aria-label="Ritmo de cada repetición">${TEMPOS.map(t => `<button type="button" data-tempo="${t.id}">${t.name}</button>`).join('')}</div><p class="small muted" id="dtdesc"></p></div>` : ''}
         <p class="small muted dseekhelp">Pausa y arrastra para ver cada momento del movimiento, o salta de fase en fase.</p>
       </div>
       <div class="dinfo">
@@ -85,6 +92,7 @@ export function openExercise(ex) {
           ${tile('dumbbell', 'Material', esc(ex.equip.map(e => EQUIP[e]).join(', ')))}
           ${tile('timer', 'Recomendado', `${prescription(d)} · descanso ${d.rest} s`)}
         </dl>
+        <button class="irow2 dhist" type="button" id="dhist"><span class="dic">${ICON.trend}</span><span class="tx"><strong>Tu historial</strong><span>${(n => n ? `${n} ${n === 1 ? 'sesión' : 'sesiones'}: evolución, mejores series y próxima marca` : 'Aún no lo has hecho')(store.get().history.filter(h => (h.log || []).some(s => s.ex === ex.id && !s.warm)).length)}</span></span><span class="chev" aria-hidden="true">›</span></button>
         <div id="dnote" class="notebox"></div>
         <section class="dsec"><h3><span class="dic">${ICON.list}</span>Cómo se hace</h3>
           <ol class="steps2">${ex.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></section>
@@ -100,12 +108,19 @@ export function openExercise(ex) {
     <div class="dfoot"><button class="btn primary wide" id="dtrain">${ICON.play}Practicar ahora · ${prescription(d)}</button></div>`;
   const seek = $('#dseek', dlg); let seeking = false;
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
+  let tbar = null;
   const v = new AnimationView($('#dcanvas', dlg), ex, {
     autoplay: true,
     onLabel: l => { phase.textContent = l; },
     onRep: n => { reps.textContent = `${n} ${n === 1 ? 'rep' : 'reps'}`; },
-    onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); },
+    onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); tbar?.(); },
   });
+  if (canTempo(ex)) {
+    tbar = tempoBar($('#dtbar', dlg), v);
+    const pick = id => { v.setTempo(id); tbar(); $$('[data-tempo]', dlg).forEach(x => { x.classList.toggle('on', x.dataset.tempo === id); x.setAttribute('aria-pressed', x.dataset.tempo === id); }); $('#dtdesc', dlg).textContent = TEMPOS.find(t => t.id === id).desc + (id ? ' También se usará en tus entrenos.' : ''); };
+    pick(tempoPref());
+    $$('[data-tempo]', dlg).forEach(b => b.onclick = () => { setTempoPref(b.dataset.tempo); pick(b.dataset.tempo); if (!v.playing) { v.playing = true; sync(); } });
+  }
   const pause = () => { v.playing = false; sync(); };
   seek.addEventListener('pointerdown', () => { seeking = true; pause(); });
   seek.addEventListener('pointerup', () => { seeking = false; });
@@ -123,6 +138,8 @@ export function openExercise(ex) {
   });
   const close = () => { v.destroy(); dlg.close(); };
   $('#dclose', dlg).onclick = close;
+  bindFavs(dlg);
+  $('#dhist', dlg).onclick = () => { close(); navigate('ejercicio=' + ex.id); };
   noteWidget($('#dnote', dlg), ex.id);
   dlg.onclick = e => { if (e.target === dlg) close(); };
   dlg.onclose = () => v.destroy();

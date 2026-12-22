@@ -13,7 +13,7 @@ function original(h) {
   return SESS[h.id] || null;
 }
 
-export const canRepeat = h => (h.log || []).some(s => EX[s.ex] && !s.warm);
+export const canRepeat = h => !h.fmt && (h.log || []).some(s => EX[s.ex] && !s.warm);
 
 export function repeatSession(h) {
   const log = (h.log || []).filter(s => EX[s.ex] && !s.warm);

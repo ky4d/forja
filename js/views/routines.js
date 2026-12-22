@@ -8,6 +8,8 @@ import { editSession, editCircuit } from './builder.js';
 import { bindOpen, mountCanvases, prescription, levelDots } from './ui.js';
 import { esc, fmtMin } from '../util.js';
 import { swapOf, swapItem } from '../logic/swap.js';
+import { favFirst } from '../logic/favs.js';
+import { favButton, bindFavs } from './fav.js';
 
 const exLink = (id, from) => `<button class="link" data-open="${id}">${esc(EX[id].name)}</button>${from && from !== id ? ` <small class="swapped" title="Lo cambiaste por este">en lugar de ${esc(EX[from].name)}</small>` : ''}`;
 
@@ -28,13 +30,13 @@ export function renderSessions(app) {
   app.innerHTML = `<section class="wrap pad">
     <h1>Sesiones diarias</h1>
     <p class="lead">Cada sesión es un entrenamiento de un día: calentamiento, bloque principal y vuelta a la calma. Pulsa un ejercicio para ver cómo se hace.</p>
-    <div class="cards2">${SESSIONS.map(s => {
+    <div class="cards2">${favFirst(SESSIONS, 'ses').map(s => {
       const secs = totalSecs(buildSteps(s));
       const thumbs = exercisesOf(s).filter(id => EX[id].type !== 'movilidad').slice(0, 4);
       return `<article class="panel">
         <div class="thumbs">${thumbs.map(id => `<canvas data-ex="${id}" aria-hidden="true"></canvas>`).join('')}</div>
         <span class="ctype">${esc(s.focus)}</span>
-        <h3>${esc(s.name)}</h3>
+        <div class="favrow"><h3>${esc(s.name)}</h3>${favButton('ses', s.id, s.name)}</div>
         <p class="muted">${levelDots(s.level)} ${LEVELS[s.level]} · ${fmtMin(secs)}</p>
         <p>${esc(s.desc)}</p>
         ${s.blocks.map(blockHTML).join('')}
@@ -46,7 +48,7 @@ export function renderSessions(app) {
   app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(SESSIONS.find(s => s.id === b.dataset.start)));
   app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editSession(SESS[b.dataset.edit]));
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => editSession(SESS[b.dataset.copy], true));
-  bindOpen(app);
+  bindOpen(app); bindFavs(app);
   mountCanvases(app, { autoplay: false });
 }
 
@@ -54,13 +56,13 @@ export function renderCircuits(app) {
   app.innerHTML = `<section class="wrap pad">
     <h1>Circuitos</h1>
     <p class="lead">Encadenas los ejercicios por tiempo, uno tras otro, y repites la vuelta. La barra muestra una vuelta: <span class="key w">trabajo</span> <span class="key r">pausa</span>.</p>
-    <div class="cards2">${CIRCUITS.map(c => {
+    <div class="cards2">${favFirst(CIRCUITS, 'circ').map(c => {
       const secs = totalSecs(buildSteps(circuitSession(c)));
       const roundLen = c.items.length * c.work + (c.items.length - 1) * c.rest;
       const bar = c.items.map((id, i) => `<i class="w" style="flex:${c.work}" title="${esc(EX[id].name)}"></i>${i < c.items.length - 1 ? `<i class="r" style="flex:${c.rest}"></i>` : ''}`).join('');
       return `<article class="panel">
         <span class="ctype">${levelDots(c.level)} ${LEVELS[c.level]}</span>
-        <h3>${esc(c.name)}</h3>
+        <div class="favrow"><h3>${esc(c.name)}</h3>${favButton('circ', c.id, c.name)}</div>
         <div class="kpis small"><div><b>${c.work}/${c.rest}</b><span>s trabajo / pausa</span></div><div><b>${c.rounds}</b><span>vueltas</span></div><div><b>${fmtMin(secs)}</b><span>en total</span></div></div>
         <p>${esc(c.desc)}</p>
         <div class="tl" aria-label="Una vuelta dura ${Math.round(roundLen / 60 * 10) / 10} minutos">${bar}</div>
@@ -73,6 +75,6 @@ export function renderCircuits(app) {
   app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRC[b.dataset.start])));
   app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editCircuit(CIRC[b.dataset.edit]));
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => editCircuit(CIRC[b.dataset.copy], true));
-  bindOpen(app);
+  bindOpen(app); bindFavs(app);
   mountCanvases(app, { autoplay: false });
 }

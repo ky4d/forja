@@ -100,6 +100,7 @@ function draw(app) {
       </div></div>
       ${isWeighted(exSel) ? '<p class="muted small">1RM estimado: el peso máximo que podrías levantar una vez, calculado con la fórmula de Epley a partir de tu mejor serie de cada día.</p>' : ''}
       <div id="cex"></div>
+      <p><a class="btn small" href="#ejercicio=${exSel}">Ver el historial completo ›</a></p>
       ${table(['Fecha', em.name, ...(isWeighted(exSel) ? ['Peso máx.', 'Volumen'] : []), 'Series'], ser.map(s => [dshort(parseISO(s.date)), `${nf(s.y)} ${em.unit}`, ...(isWeighted(exSel) ? [`${s.kg} kg`, `${Math.round(s.vol)} kg`] : []), s.sets]))}`
       : '<p class="empty">Las sesiones guardadas antes de esta versión no tienen series registradas. Entrena una sesión y aparecerá aquí.</p>'}
 

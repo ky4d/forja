@@ -5,14 +5,14 @@ import { store } from './store.js';
 let lock = null;
 export const gymPref = () => !!store.get().gym;
 
-async function keepAwake(on) {
+export async function keepAwake(on) {
   try {
     if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener?.('release', () => { lock = null; }); }
     if (!on && lock) { await lock.release(); lock = null; }
   } catch { lock = null; }
 }
 // Al volver a la app, el bloqueo de pantalla se ha perdido: se pide otra vez
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.documentElement.classList.contains('gym')) keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.documentElement.matches('.gym,.infmt')) keepAwake(true); });
 
 // Activa o desactiva el aspecto del modo gimnasio en la página (no cambia la preferencia)
 export function gymLook(on) {

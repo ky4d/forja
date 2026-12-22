@@ -20,6 +20,7 @@ import { celebrateHTML } from './achievements.js';
 import { openExercise, muscleList } from './ui.js';
 import { ghostHTML } from '../logic/ghost.js';
 import { hurts, safeAlt, ZONES } from '../logic/pain.js';
+import { favs } from '../logic/favs.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
 let picking = false, query = '', type = '', done = null, confirmEnd = '', msg = '';
@@ -121,7 +122,7 @@ export function render(app) {
   }
 
   function picker() {
-    const q = query.trim().toLowerCase(), f = F();
+    const q = query.trim().toLowerCase(), f = F(), fav = favs('ex').filter(id => EX[id]);
     const recent = [...new Set([...(f?.log || []).map(s => s.ex).reverse(), ...loggedExercises(store.get().history)])].filter(id => EX[id]).slice(0, 6);
     const list = EXERCISES.filter(e => (!type || e.type === type) && (!q || (e.name + ' ' + muscleList(e.primary)).toLowerCase().includes(q)));
     const row = e => `<button class="row" type="button" data-pick="${e.id}"><strong>${esc(e.name)}</strong><span>${esc(muscleList(e.primary))}</span></button>`;
@@ -129,7 +130,8 @@ export function render(app) {
       <div class="fpickhead"><h2>${f?.cur ? 'Cambiar ejercicio' : 'Elige un ejercicio'}</h2>${f?.cur ? '<button class="btn small" id="fpickno" type="button">Cancelar</button>' : ''}</div>
       <input id="fq" type="search" placeholder="Buscar: press, sentadilla, espalda…" value="${esc(query)}" aria-label="Buscar ejercicio" autocomplete="off">
       <div class="chips scroll" id="ftypes"><button type="button" data-type="" class="${!type ? 'on' : ''}">Todos</button>${TYPES.map(t => `<button type="button" data-type="${t.id}" class="${type === t.id ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>
-      ${!q && !type && recent.length ? `<h3>Recientes</h3><div class="list">${recent.map(id => row(EX[id])).join('')}</div><h3>Todos</h3>` : ''}
+      ${!q && !type && fav.length ? `<h3>Favoritos</h3><div class="list">${fav.map(id => row(EX[id])).join('')}</div>` : ''}
+      ${!q && !type && recent.length ? `<h3>Recientes</h3><div class="list">${recent.map(id => row(EX[id])).join('')}</div>` : ''}${!q && !type && (recent.length || fav.length) ? '<h3>Todos</h3>' : ''}
       <div class="list" id="flist">${list.map(row).join('') || '<p class="muted">No hay ejercicios con ese nombre.</p>'}</div>
     </div>`;
   }

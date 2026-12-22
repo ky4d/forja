@@ -1,6 +1,7 @@
 // Vista de animación sobre <canvas>. Un único bucle requestAnimationFrame
 // anima todas las vistas visibles; las que salen del DOM se liberan solas.
 import { compile, sample, drawScene } from './skeleton.js';
+import { phasesOf, retime, phaseAt } from '../logic/tempo.js';
 
 const clips = new Map();
 export function clipOf(ex) {
@@ -54,15 +55,19 @@ export class AnimationView {
     this.palette = opts.palette || null;
     this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
     this.visible = true;
+    this.tempo = opts.tempo || '';
     this.set(ex, opts.at);
     views.add(this); io.observe(canvas); ro.observe(canvas);
     ensureLoop();
   }
   set(ex, at = 0) {
-    this.ex = ex; this.clip = clipOf(ex);
+    this.ex = ex; this.phases = phasesOf(ex, this.tempo); this.clip = retime(clipOf(ex), this.phases);
     this.t = at * this.clip.total; this.reps = 0; this.label = null;
     this.resize();
   }
+  // Ritmo de las repeticiones ('3-1-1'…; '' = el de la animación). phase: en qué fase va
+  setTempo(id) { if ((this.tempo || '') === id) return; this.tempo = id; const r = this.reps; this.set(this.ex); this.reps = r; }
+  get phase() { return this.phases ? phaseAt(this.phases, this.t) : null; }
   restart() { this.t = 0; this.reps = 0; this.draw(); }
   // Posición dentro del ciclo (0–1) y salto a un punto concreto o a la fase anterior/siguiente
   get pos() { return this.t / this.clip.total; }

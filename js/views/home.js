@@ -16,13 +16,17 @@ import { kmText, paceText } from '../logic/cardio.js';
 import { painZones, ZONES } from '../logic/pain.js';
 import { todayChanges } from './pain.js';
 import { ICON } from './icons.js';
+import { todaySession } from '../logic/short.js';
+import { timePick, bindTimePick } from './timepick.js';
+import { dueTests } from '../logic/tests.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
   const st = store.get();
   const d0 = today(), p = plannedFor(d0);
-  const s = p.session || SESS['movilidad'];
-  const steps = buildSteps(s, p.mod);
+  const ts = p.session ? todaySession(p) : null; // recortada si hoy tienes menos tiempo
+  const s = ts ? ts.session : SESS['movilidad'], mod = ts ? ts.mod : p.mod;
+  const steps = buildSteps(s, mod);
   const ids = exercisesOf(s).filter(id => EX[id].type !== 'movilidad' || !p.session);
   const live = activeWorkout();
 
@@ -56,6 +60,7 @@ export function render(app) {
   else notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>¿Tienes un objetivo?</strong><span>Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo.</span></span><a class="btn small" href="#objetivo">Elegir</a></div>`);
   if (d0.getDate() <= 7 && hist.some(h => h.date.slice(0, 7) === iso(addDays(d0, -d0.getDate())).slice(0, 7))) notes.push(`<div class="note2 banner"><span class="ni">${ICON.cal}</span><span class="nt"><strong>Tu resumen de ${esc(addDays(d0, -d0.getDate()).toLocaleDateString('es-ES', { month: 'long' }))}</strong><span>Días entrenados, récords, logros y cómo ha cambiado tu cuerpo.</span></span><a class="btn small" href="#resumen">Ver</a></div>`);
   { const z = painZones(); if (z.length) { const c = todayChanges(); notes.push(`<div class="note2 banner"><span class="ni">${ICON.alert}</span><span class="nt"><strong>Molestias: ${esc(z.map(k => ZONES[k].name).join(' · '))}</strong><span>${c.length ? `Hoy cambiamos ${c.length} ${c.length === 1 ? 'ejercicio' : 'ejercicios'} para no cargar esa zona.` : 'Tu sesión de hoy no la carga.'} ¿Sigue molestando?</span></span><a class="btn small" href="#molestias">Revisar</a></div>`); } }
+  { const dt = dueTests(); if (dt.length) notes.push(`<div class="note2 banner"><span class="ni">${ICON.gauge}</span><span class="nt"><strong>Toca repetir ${dt.length === 1 ? 'un test' : 'tus tests'} de forma</strong><span>${esc(dt.map(t => t.name).join(' · '))}. Mira cuánto has mejorado en 4 semanas.</span></span><a class="btn small" href="#tests">Hacer</a></div>`); }
   { const pl = plateaus(hist)[0]; if (pl) notes.push(`<div class="note2 banner"><span class="ni">${ICON.trend}</span><span class="nt"><strong>Estancamiento: ${esc(EX[pl.id].name)}</strong><span>${esc(plateauText(pl))}.</span></span><a class="btn small" href="#progreso">Ver qué hacer</a></div>`); }
 
   app.innerHTML = `<section class="wrap home">
@@ -70,7 +75,8 @@ export function render(app) {
       <div class="tc-text">
         <h2>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : 'Hoy toca descanso'}</h2>
         <p>${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
-        <div class="tc-meta"><span>${ICON.clock}${fmtMin(totalSecs(steps))}</span><span>${ICON.list}${exercisesOf(s).length} ejercicios</span><span>${ICON.layers}${steps.filter(x => x.kind === 'work').length} series</span></div>
+        <div class="tc-meta"><span>${ICON.clock}${fmtMin(ts ? ts.secs : totalSecs(steps))}</span><span>${ICON.list}${exercisesOf(s).length} ejercicios</span><span>${ICON.layers}${steps.filter(x => x.kind === 'work').length} series</span></div>
+        ${ts ? timePick(ts) : ''}
       </div>
       <div class="tc-actions">
         ${live ? `<button class="btn light" id="resume">${ICON.play}Continuar «${esc(live.session.name)}»</button>` : ''}
@@ -92,6 +98,7 @@ export function render(app) {
             ? `<button class="${cls}" data-i="${i}" type="button" aria-label="${esc(t)}" title="${esc(w.session.name)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></button>`
             : `<div class="${cls}" aria-label="${esc(t)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></div>`;
         }).join('')}</div>
+        <a class="btn small wmove" href="#semana">${ICON.swap}Mover sesiones</a>
         ${next.length ? `<ul class="wnext">${next.map(w => `<li><button type="button" data-i="${w.i}"><span class="ic">${esc(DAYS[w.i].slice(0, 2))}</span><span class="tx"><strong>${esc(w.session.name)}</strong><span>${iso(w.d) === iso(d0) ? 'Hoy' : esc(w.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))} · ${w.optional ? 'opcional · ' : ''}${fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
           : `<p class="muted small" style="margin:12px 0 0">No te quedan sesiones esta semana. ¡Buen trabajo!</p>`}
       </section>
@@ -135,7 +142,8 @@ export function render(app) {
   });
   label();
 
-  $('#start', app).onclick = () => startWorkout(s, p.mod);
+  $('#start', app).onclick = () => startWorkout(s, mod);
+  bindTimePick(app, () => { const y = scrollY; v.destroy(); render(app); scrollTo(0, y); });
   $('#resume', app)?.addEventListener('click', () => navigate('entrenar'));
   $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; startWorkout(w.session, w.mod); });
   intakeCard($('#intake', app));

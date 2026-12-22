@@ -9,6 +9,7 @@ import { planDay, goalsOf, goalInfo } from './planner.js';
 import { autoAdjust, withAdjust, makeup } from './adapt.js';
 import { applySwaps } from './swap.js';
 import { applyPain } from './pain.js';
+import { srcOf } from './moves.js';
 import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
@@ -97,6 +98,7 @@ export function plannedFor(date) {
       return { ...r, mod: withAdjust(r.mod, adj), source: src, goal: true };
     }
   }
+  date = srcOf(date); // plan semanal o mensual: el día puede tener la sesión de otro
   if (st.monthly && st.monthlyStart && MONTH[st.monthly]) {
     const diff = Math.round((date - parseISO(st.monthlyStart)) / 864e5);
     if (diff >= 0 && diff < 28) {

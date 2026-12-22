@@ -25,6 +25,12 @@ import { celebrateHTML } from './achievements.js';
 import { ghostHTML, monthAgo } from '../logic/ghost.js';
 import { ZONES } from '../logic/pain.js';
 import { gymPref, gymLook, setGym } from '../logic/gym.js';
+import { todaySession } from '../logic/short.js';
+import { timePick, bindTimePick } from './timepick.js';
+import { favs, favFirst } from '../logic/favs.js';
+import { tempoPref, setTempoPref, nextTempo, canTempo } from '../logic/tempo.js';
+import { tempoBar } from './tempobar.js';
+import { formatActive } from './formats.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -44,10 +50,10 @@ export function loadLive() { try { return JSON.parse(localStorage.getItem(LIVE))
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
 export function startWorkout(session, mod = null) {
-  session = tailorWarm(tailorCool(session));
+  if (!session.fitted) session = tailorWarm(tailorCool(session)); // recortada: ya viene con todo a medida
   W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
   enter(0);
-  try { audio ??= new AudioContext(); audio.resume?.(); } catch { audio = null; }
+  unlockAudio();
   setVoice(false); W.announce = true;
   navigate('entrenar');
 }
@@ -82,7 +88,8 @@ function record() {
   persist();
 }
 
-function beep(freq = 880, dur = .12) {
+export function unlockAudio() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { audio = null; } }
+export function beep(freq = 880, dur = .12) {
   if (!audio || !store.get().sound) return;
   try {
     const o = audio.createOscillator(), g = audio.createGain();
@@ -100,7 +107,8 @@ export function render(app) {
 }
 
 function renderPicker(app) {
-  const p = plannedFor(today());
+  const p = plannedFor(today()), ts = p.session ? todaySession(p) : null;
+  const fex = favs('ex').filter(id => EX[id]), fses = SESSIONS.filter(s => favs('ses').includes(s.id)), fcir = CIRCUITS.filter(c => favs('circ').includes(c.id));
   const lastH = store.get().history.find(h => (h.log || []).some(s => EX[s.ex] && EX[s.ex].type !== 'movilidad'));
   const stretchS = stretchSession(lastH ? loadOfLog(lastH.log) : {});
   const stretchLabel = lastH ? `${stretchMinutes(stretchS)} min para lo que trabajaste en «${lastH.name}».` : `${stretchMinutes(stretchS)} min de vuelta a la calma guiada.`;
@@ -109,7 +117,7 @@ function renderPicker(app) {
   const item = (attr, icon, name, sub) => `<button class="irow2" type="button" ${attr}><span class="ic">${icon}</span><span class="tx"><strong>${esc(name)}</strong><span>${esc(sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
   app.innerHTML = `<section class="wrap pad trainhub">
     <header class="phead2"><span class="ctype">Elige qué hacer</span><h1>Entrenar</h1></header>
-    ${p.session ? `<article class="todaymini"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong><span class="tm-meta">${ICON.clock}${fmtMin(totalSecs(buildSteps(p.session, p.mod)))} · ${esc(p.session.focus || '')}</span></div><button class="btn light" data-today>${ICON.play}Empezar</button></article>` : ''}
+    ${p.session ? `<article class="todaymini"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong><span class="tm-meta">${ICON.clock}${fmtMin(ts.secs)} · ${esc(p.session.focus || '')}</span>${timePick(ts)}</div><button class="btn light" data-today>${ICON.play}Empezar</button></article>` : ''}
     <label class="switchrow gympick"><span class="ic">${ICON.moon}</span><span class="tx"><strong>Modo gimnasio</strong><span>Pantalla oscura con botones grandes y la pantalla siempre encendida durante el entreno guiado</span></span><input type="checkbox" role="switch" id="gympref" ${gymPref() ? 'checked' : ''}></label>
     <h2>Herramientas</h2>
     <div class="restcards hub">
@@ -117,16 +125,22 @@ function renderPicker(app) {
       <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
       <button class="restcard" type="button" data-stretchall><span class="ic">${ICON.stretch}</span><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
       <a class="restcard" href="#descanso"><span class="ic">${ICON.timer}</span><span><strong>Descanso</strong><span>Cuenta atrás con aviso</span></span></a>
+      <a class="restcard" href="#formatos"><span class="ic">${ICON.bolt}</span><span><strong>Formatos</strong><span>${formatActive() ? 'Tienes uno en pausa: sigue' : 'EMOM, AMRAP y Tabata con récord'}</span></span></a>
+      <a class="restcard" href="#tests"><span class="ic">${ICON.gauge}</span><span><strong>Tests de forma</strong><span>Mide cuánto mejoras</span></span></a>
       <a class="restcard" href="#discos"><span class="ic">${ICON.disc}</span><span><strong>Discos</strong><span>Qué poner en la barra</span></span></a>
     </div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
     <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series · con tus pesos de ahora`)).join('')}</div>` : ''}
+    ${fex.length + fses.length + fcir.length ? `<h2>Favoritos</h2>
+    <div class="card2 ilist">${fses.map(s => item(`data-s="${s.id}"`, ICON.star, s.name, `Sesión · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}${fcir.map(c => item(`data-c="${c.id}"`, ICON.star, c.name, `Circuito · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}${fex.map(id => item(`data-fx="${id}"`, ICON.star, EX[id].name, 'Ejercicio · historial y práctica')).join('')}</div>` : ''}
     <h2>Sesiones</h2>
-    <div class="card2 ilist">${SESSIONS.map(s => item(`data-s="${s.id}"`, ICON.dumbbell, s.name, `${s.focus} · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}</div>
+    <div class="card2 ilist">${favFirst(SESSIONS, 'ses').map(s => item(`data-s="${s.id}"`, ICON.dumbbell, s.name, `${s.focus} · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}</div>
     <h2>Circuitos</h2>
-    <div class="card2 ilist">${CIRCUITS.map(c => item(`data-c="${c.id}"`, ICON.circuit, c.name, `${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}</div>
+    <div class="card2 ilist">${favFirst(CIRCUITS, 'circ').map(c => item(`data-c="${c.id}"`, ICON.circuit, c.name, `${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}</div>
   </section>`;
-  app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(p.session, p.mod));
+  app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(ts.session, ts.mod));
+  bindTimePick(app, () => { const y = scrollY; renderPicker(app); scrollTo(0, y); });
+  app.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => navigate('ejercicio=' + b.dataset.fx));
   app.querySelector('[data-stretchall]').onclick = () => startWorkout(stretchS);
   app.querySelector('#gympref').onchange = e => setGym(e.target.checked);
   app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const s = repeatSession(recent[+b.dataset.rep]); if (s) startWorkout(s); });
@@ -177,11 +191,11 @@ function renderLive(app) {
       </div>
       <div class="pbar" aria-hidden="true"><i id="pprog"></i></div>
       <div class="ptools" role="group" aria-label="Opciones del entreno">
-        ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}
+        ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}<button class="ptog ptempo" id="ptempo" type="button" aria-pressed="false">${ICON.gauge}<span></span></button>
         <span class="pstep" id="pstep"></span>
       </div>
       <div class="pgrid">
-        <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span></div>
+        <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span><div class="tempobar" id="ptbar" hidden aria-hidden="true"></div></div>
         <div class="pside">
           <div class="pcard">
             <div class="pmain">
@@ -213,8 +227,9 @@ function renderLive(app) {
 
   const el = id => $('#' + id, app);
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
+  let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
-    autoplay: true,
+    autoplay: true, onTick: () => tbar?.(),
     onLabel: l => { el('pphase').textContent = l; },
     onRep: n => {
       const s = W.steps[W.idx];
@@ -226,8 +241,11 @@ function renderLive(app) {
     },
   });
 
+  tbar = tempoBar(el('ptbar'), view, ph => beep(ph.k === 'fuerza' ? 990 : ph.k === 'aguanta' ? 760 : 560, .06));
+
   function show() {
     const s = W.steps[W.idx];
+    view.setTempo(s.kind === 'work' && s.mode === 'reps' ? tempoPref() : '');
     const exId = s.kind === 'work' ? s.ex : s.next;
     if (exId && view.ex.id !== exId) view.set(EX[exId]);
     view.restart();
@@ -302,6 +320,7 @@ function renderLive(app) {
     const press = (id, on) => { el(id).setAttribute('aria-pressed', !!on); el(id).classList.toggle('on', !!on); };
     press('psound', store.get().sound); press('pauto', W.auto); press('pgym', gymPref());
     el('pvoice').hidden = !voiceSupported(); press('pvoice', voiceOn());
+    { const t = tempoPref(), can = s.kind !== 'work' || (s.mode === 'reps' && canTempo(ex)), b = el('ptempo'); press('ptempo', t && can); b.hidden = !can; b.lastChild.textContent = t || 'Ritmo'; b.setAttribute('aria-label', `Ritmo de las repeticiones: ${t || 'normal'}. Toca para cambiar`); b.title = 'Ritmo de las repeticiones: frenar, aguantar y hacer fuerza'; }
     el('pstep').textContent = `Paso ${W.idx + 1} de ${W.steps.length}`;
     el('pplay').innerHTML = W.running ? `${ICON.pause}<span>Pausa</span>` : `${ICON.play}<span>Seguir</span>`;
     el('pplay').classList.toggle('paused', !W.running);
@@ -373,6 +392,7 @@ function renderLive(app) {
   };
   el('pprev').onclick = () => { enter(W.idx - 1); show(); announce(); };
   el('pend').onclick = finish;
+  el('ptempo').onclick = () => { setTempoPref(nextTempo(tempoPref())); const s = W.steps[W.idx]; if (s.kind === 'work') view.setTempo(tempoPref()); paint(); };
   el('pmin').onclick = () => { W.running = false; persist(); navigate('inicio'); };
   el('psound').onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
   el('pvoice').onclick = () => { setVoice(!voiceOn()); paint(); if (voiceOn()) setTimeout(announce, 900); };

@@ -4,7 +4,7 @@ import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs, plannedFor } from '../logic/workout.js';
 import { autoAdjust, recommendations, applyRec, dismissRec, matcher, adherence } from '../logic/adapt.js';
 import { store } from '../logic/store.js';
-import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
+import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekMoved, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
 import { startWorkout } from './player.js';
 import { blockHTML } from './routines.js';
 import { bindOpen } from './ui.js';
@@ -186,7 +186,7 @@ function dashboard(app, p) {
   const match = matcher(hist), hit = past.filter(x => match(x.date, x.session.id)).length;
   const allPlanned = plannedBetween(p, start, end).length;
   const pct = past.length ? Math.round(hit / past.length * 100) : null;
-  const wk = weekPlan(p, wNow), wMon = addDays(mon0, wNow * 7);
+  const wk = weekMoved(p, wNow), wMon = addDays(mon0, wNow * 7);
   const s = todayP?.session;
 
   app.innerHTML = `<section class="hero goalhero">
@@ -204,7 +204,7 @@ function dashboard(app, p) {
     </div>
   </section>
   <section class="wrap pad">
-    <div class="sechead"><h2>${notYet ? 'Primera semana' : over ? 'Última semana' : 'Esta semana'}</h2><span class="muted">Semana ${wNow + 1} · ${esc(ph.name)}</span></div>
+    <div class="sechead"><h2>${notYet ? 'Primera semana' : over ? 'Última semana' : 'Esta semana'}</h2><span class="seclinks"><span class="muted">Semana ${wNow + 1} · ${esc(ph.name)}</span>${notYet || over ? '' : '<a href="#semana">Mover sesiones ›</a>'}</span></div>
     <div class="week">${wk.map((x, i) => {
       const d = addDays(wMon, i), k = iso(d), out = d < start;
       if (!x || out) return `<div class="day rest${k === tk ? ' today' : ''}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${out ? '—' : 'Descanso'}</strong><span class="muted">${out ? 'Antes del inicio' : 'Recupera'}</span></div>`;
@@ -222,7 +222,7 @@ function dashboard(app, p) {
     <div class="cal gcal">
       <div class="crow head"><span></span>${DAYS_SHORT.map(d => `<span>${d}</span>`).join('')}</div>
       ${[...Array(p.weeks)].map((_, w) => {
-        const wp = weekPlan(p, w), mod = weekPhase(p, w);
+        const wp = weekMoved(p, w), mod = weekPhase(p, w);
         return `<div class="crow${w === wNow && !notYet && !over ? ' curw' : ''}"><span class="wk" title="${esc(mod.name)}">S${w + 1}<i class="ph-${mod.kind}"></i></span>${wp.map((x, i) => {
           const d = addDays(mon0, w * 7 + i), k = iso(d), out = d < start;
           const cls = ['cd', !x || out ? 'off' : '', x?.optional ? 'opt' : '', k === tk ? 'today' : '', x && done.has(k + '|' + x.id) ? 'done' : ''].join(' ');
@@ -253,7 +253,7 @@ function dashboard(app, p) {
     </div>
   </section>`;
 
-  const at = (w, d) => { const x = weekPlan(p, +w)[+d]; return x && startWorkout(x, weekPhase(p, +w)); };
+  const at = (w, d) => { const x = weekMoved(p, +w)[+d]; return x && startWorkout(x, weekPhase(p, +w)); };
   app.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
