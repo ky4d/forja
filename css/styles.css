@@ -25,10 +25,10 @@
   --stroke:light-dark(transparent,#22242b);
   --r:20px;
 }
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light],:root.theme-light{color-scheme:light!important}
+:root[data-theme=dark],:root.theme-dark{color-scheme:dark!important}
 /* Modo gimnasio: oscuro siempre, botones y números grandes, sin barras de navegación */
-:root.gym{color-scheme:dark}
+:root.gym,:root.gym.theme-light{color-scheme:dark!important}
 html.gym .top .bar,html.gym #nav,html.gym #subnav{display:none}
 html.gym body{padding-bottom:env(safe-area-inset-bottom)}
 html.gym .play{padding-block:10px 24px}
