@@ -2,6 +2,7 @@
 // del catálogo (SESSIONS, CIRCUITS, WEEKLY) para que toda la app las vea igual.
 import { SESSIONS, SESS, CIRCUITS, CIRC, WEEKLY, WEEK } from '../data/routines.js';
 import { store } from './store.js';
+import { canSpecial } from './special.js';
 
 export const MY_WEEK = 'mi-semana';
 export const newId = p => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -31,7 +32,7 @@ export function normalizeSession(d) {
     ? (CIRC[b.circuit] ? { name: b.name.trim() || 'Circuito', circuit: b.circuit } : null)
     : (b.items.length ? {
       name: b.name.trim() || 'Bloque',
-      items: b.items.map((it, i) => ({ ex: it.ex, sets: lim('sets', it.sets), ...(it.reps != null ? { reps: lim('reps', it.reps) } : { secs: lim('secs', it.secs) }), rest: lim('rest', it.rest), ...(it.pair && i > 0 ? { pair: true } : {}) })),
+      items: b.items.map((it, i) => ({ ex: it.ex, sets: lim('sets', it.sets), ...(it.reps != null ? { reps: lim('reps', it.reps) } : { secs: lim('secs', it.secs) }), rest: lim('rest', it.rest), ...(it.pair && i > 0 ? { pair: true } : {}), ...(it.reps != null && canSpecial(it.ex, it.tech) ? { tech: it.tech } : {}) })),
     } : null)).filter(Boolean);
   return { id: d.id, name, short: shortOf(name), focus: d.focus.trim() || 'Mi rutina', level: +d.level || 0, desc: d.desc.trim(), blocks };
 }

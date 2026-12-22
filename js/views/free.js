@@ -21,9 +21,13 @@ import { openExercise, muscleList } from './ui.js';
 import { ghostHTML } from '../logic/ghost.js';
 import { hurts, safeAlt, ZONES } from '../logic/pain.js';
 import { favs } from '../logic/favs.js';
+import { SPECIAL, canSpecial, extraParts, dropKg, setTag, specialName } from '../logic/special.js';
+import { checkTargets, goalText } from '../logic/targets.js';
+import { openCard, cardOfEntry } from './card.js';
+import { ICON } from './icons.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
-let picking = false, query = '', type = '', done = null, confirmEnd = '', msg = '';
+let tech = '', picking = false, query = '', type = '', done = null, confirmEnd = '', msg = '';
 const MAX_SECS = 4 * 3600;
 const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
 const F = () => store.get().free;
@@ -36,8 +40,9 @@ export const freeActive = () => !!F();
 // Valores con los que se rellena la siguiente serie: lo último de hoy o de otro día
 function defaults(id) {
   const ex = EX[id], f = F();
-  const last = [...(f?.log || [])].reverse().find(s => s.ex === id && !s.warm)
-    || store.get().history.flatMap(h => [...(h.log || [])].reverse()).find(s => s.ex === id);
+  if (f?.sp?.ex === id) { const p = f.sp.parts[f.sp.k]; return { reps: p.reps, kg: f.sp.kg ? dropKg(id, f.sp.kg, p.factor) : 0 }; } // bajada o tramo pendiente
+  const last = [...(f?.log || [])].reverse().find(s => s.ex === id && !s.warm && !s.mini)
+    || store.get().history.flatMap(h => [...(h.log || [])].reverse()).find(s => s.ex === id && !s.mini);
   if (ex.mode === 'time') return { secs: last?.secs || ex.def?.secs || 30 };
   const ov = isWeighted(id) && !(f?.log || []).some(s => s.ex === id && !s.warm) ? overrideKg(store.get().history, id) : null;
   return { reps: last?.reps || ex.def?.reps || 10, kg: isWeighted(id) ? (ov ?? last?.kg ?? lastKg(store.get().history, id)) : (last?.kg || 0) };
@@ -71,12 +76,13 @@ export function render(app) {
     return `<div class="banner dark fsum"><div><span class="ctype">Entreno guardado</span><br><strong>${e.sets} ${e.sets === 1 ? 'serie' : 'series'} · ${((n) => n + (n === 1 ? ' ejercicio' : ' ejercicios'))(new Set(e.log.map(s => s.ex)).size)} · ${fmtTime(e.secs)}</strong>
       ${vol ? `<p>${Math.round(vol).toLocaleString('es-ES')} kg levantados en total.</p>` : ''}
       ${e.prs.length ? `<p><b>${e.prs.length === 1 ? 'Nuevo récord' : e.prs.length + ' récords nuevos'}:</b> ${e.prs.map(p => `${esc(EX[p.id].name)} ${nf(p.value)} ${p.metric.unit}`).join(' · ')}</p>` : ''}</div>
+      ${e.goals?.length ? `<p><b>¡Meta conseguida!</b> ${e.goals.map(t => `${esc(EX[t.ex].name)}: ${esc(goalText(t))}`).join(' · ')}</p>` : ''}
       ${celebrateHTML(e.ach)}${stretchCardHTML(e.log, { dark: true })}</div>
-      <a class="btn primary" href="#progreso">Ver mi progreso</a></div>`;
+      <div class="actions fsumact"><button class="btn light" type="button" id="fimg">${ICON.image}Imagen para compartir</button><a class="btn primary" href="#progreso">Ver mi progreso</a></div></div>`;
   }
 
   function live(f) {
-    const work = f.log.filter(s => !s.warm), ids = [...new Set(f.log.map(s => s.ex))], vol = work.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
+    const work = f.log.filter(s => !s.warm && !s.mini), ids = [...new Set(f.log.map(s => s.ex))], vol = f.log.filter(s => !s.warm).reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
     const cur = f.cur && EX[f.cur];
     return `<section class="wrap pad free">
       <div class="fhead"><div><span class="ctype">Entreno libre · en curso</span><h1>Entreno libre</h1></div>
@@ -87,7 +93,7 @@ export function render(app) {
 
       ${cur && !picking ? current(cur) : picker()}
 
-      ${f.log.length ? `<h2>Series de hoy</h2><div class="flog">${ids.map(id => `<div class="fgroup"><strong>${esc(EX[id].name)}</strong><ol>${f.log.map((s, i) => [s, i]).filter(([s]) => s.ex === id).map(([s, i]) => `<li><span>${s.secs ? `${s.secs} s` : `${s.reps} reps${s.kg ? ` × ${nf(s.kg)} kg` : ''}`}${s.warm ? ' <small>(aproximación)</small>' : ''}</span><button class="link" data-del="${i}" type="button" aria-label="Borrar esta serie">Borrar</button></li>`).join('')}</ol></div>`).join('')}</div>` : ''}
+      ${f.log.length ? `<h2>Series de hoy</h2><div class="flog">${ids.map(id => `<div class="fgroup"><strong>${esc(EX[id].name)}</strong><ol>${f.log.map((s, i) => [s, i]).filter(([s]) => s.ex === id).map(([s, i]) => `<li><span>${s.secs ? `${s.secs} s` : `${s.reps} reps${s.kg ? ` × ${nf(s.kg)} kg` : ''}`}${s.warm ? ' <small>(aproximación)</small>' : setTag(s) ? ` <small>(${esc(setTag(s))})</small>` : ''}</span><button class="link" data-del="${i}" type="button" aria-label="Borrar esta serie">Borrar</button></li>`).join('')}</ol></div>`).join('')}</div>` : ''}
       ${msg ? `<p class="small bkmsg" role="status">${esc(msg)}</p>` : ''}
     </section>`;
   }
@@ -95,20 +101,23 @@ export function render(app) {
   function current(ex) {
     const d = defaults(ex.id), time = ex.mode === 'time', w = isWeighted(ex.id), rest = restOf(ex);
     const r = restState();
+    const sp = F()?.sp?.ex === ex.id ? F().sp : null, techs = Object.keys(SPECIAL).filter(k => canSpecial(ex.id, k));
     return `<div class="fcur panel">
       <div class="fcurtop"><canvas id="fcanvas" aria-hidden="true"></canvas>
         <div><span class="ctype">${esc(muscleList(ex.primary))}</span><h2>${esc(ex.name)}</h2>
         <div class="actions"><button class="btn small" id="fchange" type="button">Cambiar ejercicio</button><button class="btn small" id="ftech" type="button">Ver técnica</button></div></div></div>
       <div class="notebox" id="fnote"></div>
       ${(() => { const z = hurts(ex.id), alt = z && safeAlt(ex.id); return z ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[z].de)} y este ejercicio la carga.${alt ? ` <button class="link" type="button" data-pick="${alt}">Cambiar por ${esc(EX[alt].name)}</button>` : ''}</p>` : ''; })()}
-      ${ghostHTML(ex.id, (F()?.log || []).filter(s => s.ex === ex.id && !s.warm).length + 1)}
-      ${w ? warmupHTML(ex.id, d.kg, d.reps) : ''}
+      ${ghostHTML(ex.id, (F()?.log || []).filter(s => s.ex === ex.id && !s.warm && !s.mini).length + 1)}
+      ${w && !sp ? warmupHTML(ex.id, d.kg, d.reps) : ''}
+      ${sp ? `<div class="spnow" role="status"><strong>${esc(specialName(sp.tech))} · ${SPECIAL[sp.tech].part.toLowerCase()} ${sp.k + 1} de ${sp.parts.length}</strong><span>${sp.tech === 'drop' ? `Baja a ${nf(d.kg)} kg y sigue sin descansar.` : 'Descansa 15 segundos y sigue con el mismo peso.'} Haz las que puedas.</span><button class="btn small" type="button" id="fspend">Dejarlo aquí</button></div>` : ''}
       <div class="fin">
         ${time ? stepper('fsecs', 'Segundos', d.secs, 5, 's') : stepper('freps', 'Repeticiones', d.reps, 1, '')}
         ${!time ? stepper('fkg', w ? 'Peso (kg)' : 'Lastre (kg)', d.kg, stepOf(ex.id), 'kg', !w) : ''}
       </div>
       ${usesBar(ex.id) ? `<div id="fplates">${plateHTML(d.kg)}</div>` : ''}
-      <button class="btn primary big fsave" id="fsave" type="button">Guardar serie</button>
+      ${!sp && techs.length ? `<div class="spick"><span>Tipo de serie</span><div class="chips" role="group" aria-label="Tipo de serie"><button type="button" data-sp="" class="${tech ? '' : 'on'}" aria-pressed="${!tech}">Normal</button>${techs.map(k => `<button type="button" data-sp="${k}" class="${tech === k ? 'on' : ''}" aria-pressed="${tech === k}">${SPECIAL[k].name}</button>`).join('')}</div>${tech ? `<p class="muted small">${SPECIAL[tech].desc}</p>` : ''}</div>` : ''}
+      <button class="btn primary big fsave" id="fsave" type="button">${sp ? `Guardar ${SPECIAL[sp.tech].part.toLowerCase()}` : 'Guardar serie'}</button>
       <label class="fauto"><input type="checkbox" id="fauto" ${store.get().freeAutoRest ? 'checked' : ''}><span>Empezar descanso de ${fmtTime(rest)} al guardar${r.running ? ` <span class="muted">(ahora quedan ${fmtTime(r.remaining)})</span>` : ''}</span></label>
       ${voiceSupported() ? `<label class="fauto"><input type="checkbox" id="fvoice" ${voiceOn() ? 'checked' : ''}><span>Avisos por voz (manos libres)</span></label>` : ''}
     </div>`;
@@ -159,7 +168,7 @@ export function render(app) {
     $('#fchange', app)?.addEventListener('click', () => { picking = true; query = ''; draw(); });
     $('#fpickno', app)?.addEventListener('click', () => { picking = false; draw(); });
     $('#ftech', app)?.addEventListener('click', () => openExercise(EX[F().cur]));
-    $$('[data-pick]', app).forEach(b => b.onclick = () => { const f = F(); f.cur = b.dataset.pick; save(f); picking = false; query = ''; msg = ''; draw(); scrollTo(0, 0); });
+    $$('[data-pick]', app).forEach(b => b.onclick = () => { const f = F(); f.cur = b.dataset.pick; delete f.sp; tech = ''; save(f); picking = false; query = ''; msg = ''; draw(); scrollTo(0, 0); });
     $$('[data-type]', app).forEach(b => b.onclick = () => { type = b.dataset.type; draw(); });
     const fq = $('#fq', app);
     if (fq) fq.oninput = () => {
@@ -171,6 +180,9 @@ export function render(app) {
       const i = $('#' + b.dataset.step, app), d = +b.dataset.d;
       i.value = String(Math.max(0, Math.round(((parseFloat(String(i.value).replace(',', '.')) || 0) + d) * 10) / 10));
     });
+    $$('[data-sp]', app).forEach(b => b.onclick = () => { const v = ['freps', 'fkg'].map(i => $('#' + i, app)?.value); tech = b.dataset.sp; const y = scrollY; draw(); ['freps', 'fkg'].forEach((i, k) => { const n = $('#' + i, app); if (n && v[k] != null) n.value = v[k]; }); refreshWarm(); scrollTo(0, y); });
+    $('#fspend', app)?.addEventListener('click', () => { const f = F(), ex = EX[f.cur]; delete f.sp; save(f); if (store.get().freeAutoRest) startRest(restOf(ex)); draw(); });
+    $('#fimg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(h => h.date === done.date && h.id === 'libre') || done, done.prs)));
     $('#fkg', app)?.addEventListener('input', () => refreshWarm());
     $$('[data-step="fkg"]', app).forEach(b => b.addEventListener('click', () => refreshWarm()));
     $('#fauto', app)?.addEventListener('change', e => store.set({ freeAutoRest: e.target.checked }));
@@ -184,9 +196,19 @@ export function render(app) {
         if (!reps) return $('#freps', app).focus();
         set = { ex: ex.id, reps, ...(kg ? { kg } : {}) };
       }
+      let wait = store.get().freeAutoRest ? restOf(ex) : 0;
+      if (f.sp?.ex === ex.id) { // trozo de una serie especial
+        Object.assign(set, { tech: f.sp.tech, mini: true });
+        if (++f.sp.k >= f.sp.parts.length) delete f.sp; else wait = f.sp.tech === 'pause' ? 15 : 0;
+      } else if (tech && canSpecial(ex.id, tech)) {
+        set.tech = tech;
+        const parts = extraParts(tech, set.reps).filter(p => p.reps);
+        if (parts.length) { f.sp = { ex: ex.id, tech, k: 0, kg: set.kg || 0, parts }; wait = tech === 'pause' ? 15 : 0; }
+        tech = '';
+      }
       f.log.push(set); save(f);
-      if (store.get().freeAutoRest) startRest(restOf(ex));
-      msg = `Serie ${f.log.filter(s => s.ex === ex.id).length} de ${ex.name} guardada.`;
+      if (wait) startRest(wait);
+      msg = set.mini ? `${SPECIAL[set.tech].part} de ${ex.name} guardada.`.replace(/^(Tramo.*)guardada/, '$1guardado') : `Serie ${f.log.filter(s => s.ex === ex.id && !s.mini).length} de ${ex.name} guardada.`;
       draw();
     });
     $$('[data-del]', app).forEach(b => b.onclick = () => { const f = F(); f.log.splice(+b.dataset.del, 1); save(f); msg = 'Serie borrada.'; draw(); });
@@ -196,11 +218,11 @@ export function render(app) {
       const f = F();
       if (!f.log.filter(s => !s.warm).length) { confirmEnd = 'empty'; return draw(); }
       const log = f.log.filter(s => !s.warm).map(({ warm, ...s }) => s);
-      const entry = { date: f.date, id: 'libre', name: 'Entreno libre', secs: elapsed(f), sets: log.length, log };
+      const entry = { date: f.date, id: 'libre', name: 'Entreno libre', secs: elapsed(f), sets: log.filter(s => !s.mini).length, log };
       const prs = newRecords(entry, store.get().history);
       store.addHistory(entry);
       store.set({ free: null });
-      done = { ...entry, prs, ach: syncAchievements() }; msg = ''; picking = false;
+      done = { ...entry, prs, goals: checkTargets(), ach: syncAchievements() }; tech = ''; msg = ''; picking = false;
       document.dispatchEvent(new CustomEvent('forja:workout', { detail: entry }));
       draw(); scrollTo(0, 0);
     });

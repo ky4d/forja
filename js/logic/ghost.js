@@ -10,7 +10,7 @@ export function monthAgo(id, hist = store.get().history, d0 = today()) {
   for (const h of hist) {
     const days = Math.round((d0 - parseISO(h.date)) / 864e5);
     if (days < 21 || days > 42) continue;
-    const sets = (h.log || []).filter(s => s.ex === id && !s.warm);
+    const sets = (h.log || []).filter(s => s.ex === id && !s.warm && !s.mini);
     if (!sets.length) continue;
     if (!best || Math.abs(days - 28) < Math.abs(best.days - 28)) best = { date: h.date, days, sets };
   }

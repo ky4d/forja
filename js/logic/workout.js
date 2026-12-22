@@ -10,6 +10,7 @@ import { autoAdjust, withAdjust, makeup } from './adapt.js';
 import { applySwaps } from './swap.js';
 import { applyPain } from './pain.js';
 import { srcOf } from './moves.js';
+import { canSpecial, extraParts } from './special.js';
 import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
@@ -17,7 +18,8 @@ const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
 
 // Paso: { kind:'work'|'rest', ex, mode:'reps'|'time', reps?, secs?, set, of, block, round?, rounds?, next? }
 // extra: cambios solo para este entrenamiento ({ ejercicio: sustituto }), además de los guardados
-export function buildSteps(session, mod = null, extra = null) {
+// techs: series especiales elegidas hoy ({ ejercicio: 'drop' | 'fail' | 'pause' | '' })
+export function buildSteps(session, mod = null, extra = null, techs = null) {
   session = applyPain(applySwaps(session, extra));
   const steps = [];
   const work = s => steps.push({ kind: 'work', ...s });
@@ -49,6 +51,14 @@ export function buildSteps(session, mod = null, extra = null) {
               : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block, ...ss });
           });
           const last = members.at(-1);
+          const it = g[0], tech = techs?.[it.ex] ?? it.tech;
+          if (g.length === 1 && s === max && it.reps && canSpecial(it.ex, tech)) {
+            const main = steps.at(-1), parts = extraParts(tech, main.reps), of = parts.filter(p => p.reps).length;
+            main.tech = tech; if (tech === 'fail') main.amap = true;
+            let k = 0;
+            for (const p of parts) steps.push(p.rest ? { kind: 'rest', secs: p.rest, block, mini: true }
+              : { kind: 'work', ex: it.ex, mode: 'reps', reps: p.reps, set: ++k, of, block, tech, mini: true, amap: true, factor: p.factor });
+          }
           rest(last.rest ?? EX[last.ex].def.rest, b.name);
         }
       }

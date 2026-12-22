@@ -41,7 +41,7 @@ function draw(app) {
     app.innerHTML = `<section class="wrap pad"><h1>Progreso</h1>
       <div class="panel emptyp"><h3>Aún no hay entrenamientos registrados</h3>
       <p>Cuando completes series en el modo Entrenar, aquí verás tu actividad semanal, tu constancia, cómo sube el peso en cada ejercicio y tus récords.</p>
-      <div class="actions"><button class="btn primary" id="go">Empezar a entrenar</button><button class="btn" id="demo">Ver un ejemplo con datos ficticios</button></div></div>
+      <div class="actions"><button class="btn primary" id="go">Empezar a entrenar</button><a class="btn" href="#historial=nuevo">Añadir un entreno que ya hice</a><button class="btn" id="demo">Ver un ejemplo con datos ficticios</button></div></div>
       ${bodyAndBackup(st, data)}</section>`;
     $('#go', app).onclick = () => navigate('entrenar');
     $('#demo', app).onclick = () => { demo = true; draw(app); };
@@ -73,6 +73,12 @@ function draw(app) {
       <div><i class="si s3">${ICON.layers}</i><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
       <div><i class="si s4">${ICON.bolt}</i><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
     </div>
+    ${demo ? '' : `<div class="restcards hub phub">
+      <a class="restcard" href="#historial"><span class="ic">${ICON.list}</span><span><strong>Historial</strong><span>Corregir, borrar o añadir entrenos</span></span></a>
+      <a class="restcard" href="#metas"><span class="ic">${ICON.target}</span><span><strong>Metas</strong><span>Una marca, una fecha y el camino</span></span></a>
+      <a class="restcard" href="#series"><span class="ic">${ICON.layers}</span><span><strong>Series de la semana</strong><span>Qué músculos se quedan cortos</span></span></a>
+      <a class="restcard" href="#ano"><span class="ic">${ICON.star}</span><span><strong>Tu año</strong><span>El resumen, pantalla a pantalla</span></span></a>
+    </div>`}
     ${plats.length ? `<h2 id="estanc">Estancamientos</h2>
       <p class="muted small">Ejercicios que llevan 3 sesiones o más sin superar tu mejor marca, durante 2 semanas o más. Es normal: elige cómo desatascarte.</p>
       <div class="plats">${plats.map(p => `<div class="plcard" data-pl="${p.id}"><span class="ctype">Estancado</span><strong>${esc(EX[p.id].name)}</strong><p>${esc(plateauText(p))}.</p>

@@ -31,6 +31,9 @@ import { favs, favFirst } from '../logic/favs.js';
 import { tempoPref, setTempoPref, nextTempo, canTempo } from '../logic/tempo.js';
 import { tempoBar } from './tempobar.js';
 import { formatActive } from './formats.js';
+import { SPECIAL, canSpecial, dropKg, needsSpotter, specialName } from '../logic/special.js';
+import { checkTargets, goalText } from '../logic/targets.js';
+import { openCard, cardOfEntry } from './card.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -51,7 +54,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 export function startWorkout(session, mod = null) {
   if (!session.fitted) session = tailorWarm(tailorCool(session)); // recortada: ya viene con todo a medida
-  W = { session, mod, swaps: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: {}, sugg: {} };
+  // kg0: pesos ya decididos (los de una meta); techs: series especiales elegidas hoy
+  W = { session, mod, swaps: {}, techs: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
   enter(0);
   unlockAudio();
   setVoice(false); W.announce = true;
@@ -59,10 +63,10 @@ export function startWorkout(session, mod = null) {
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, ach: W.ach } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, techs: W.techs, goals: W.goals, ach: W.ach } : null;
 export function restore(s) {
   if (!s?.session) return;
-  W = { log: [], kg: {}, sugg: {}, swaps: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps), reps: 0, running: false };
+  W = { log: [], kg: {}, sugg: {}, swaps: {}, techs: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps, s.techs), reps: 0, running: false };
 }
 
 function enter(i) {
@@ -74,6 +78,7 @@ function enter(i) {
   W.cur = s.kind === 'work' && s.mode === 'reps'
     ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? (W.sugg[s.ex] ??= suggestKg(store.get().history, s.ex)).kg) : null }
     : null;
+  if (s.mini && W.cur?.kg) W.cur.kg = dropKg(s.ex, W.cur.kg, s.factor);
   persist();
 }
 
@@ -82,8 +87,12 @@ function record() {
   if (s.kind !== 'work') return;
   if (s.mode === 'time') W.log.push({ ex: s.ex, secs: Math.max(1, Math.round(s.secs - Math.max(0, W.remaining))) });
   else {
-    W.log.push({ ex: s.ex, reps: W.cur.reps, target: s.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}) });
-    if (W.cur.kg) W.kg[s.ex] = W.cur.kg;
+    // Los trozos de una serie especial van sin objetivo y no cambian el peso de la próxima vez
+    if (s.mini) { if (W.cur.reps) W.log.push({ ex: s.ex, reps: W.cur.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}), tech: s.tech, mini: true }); }
+    else {
+      W.log.push({ ex: s.ex, reps: W.cur.reps, target: s.reps, ...(W.cur.kg ? { kg: W.cur.kg } : {}), ...(s.tech ? { tech: s.tech } : {}) });
+      if (W.cur.kg) W.kg[s.ex] = W.cur.kg;
+    }
   }
   persist();
 }
@@ -150,7 +159,7 @@ function renderPicker(app) {
 
 function renderSummary(app) {
   const work = W.steps.filter(s => s.kind === 'work');
-  const done = W.doneSets ?? work.length;
+  const done = W.doneSets ?? work.filter(s => !s.mini).length;
   const vol = W.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
   const prs = W.prs || [];
   app.innerHTML = `<section class="hero"><div class="wrap hgrid one">
@@ -160,13 +169,15 @@ function renderSummary(app) {
     <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>ejercicios</span></div>
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
+    ${W.goals?.length ? `<div class="prs"><strong>¡Meta conseguida!</strong>${W.goals.map(t => `<span>${esc(EX[t.ex].name)}: ${esc(goalText(t))}</span>`).join('')}</div>` : ''}
     ${celebrateHTML(W.ach)}
     ${W.session.id !== 'estiramientos' && !W.session.blocks.some(b => b.cool) ? stretchCardHTML(W.log) : ''}
     ${W.log.length && W.session.id !== 'estiramientos' ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
       ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
-    <div class="actions"><button class="btn light" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
+    <div class="actions">${W.log.length ? `<button class="btn light" type="button" id="simg">${ICON.image}Imagen para compartir</button>` : ''}<button class="btn ghost" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
+  $('#simg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(x => x.date === W.entryDate && x.id === W.session.id) || { date: W.entryDate || iso(today()), name: W.session.name, secs: W.elapsed, sets: done, log: W.log }, prs)));
   $('#again', app).onclick = () => startWorkout(W.session, W.mod);
   $('[data-stretch]', app)?.addEventListener('click', () => startWorkout(stretchFromLog(W.log)));
   $$('[data-rpe]', app).forEach(b => b.onclick = () => {
@@ -234,8 +245,9 @@ function renderLive(app) {
     onRep: n => {
       const s = W.steps[W.idx];
       if (s.kind !== 'work' || s.mode !== 'reps') return;
-      W.reps = Math.min(n, s.reps);
+      W.reps = s.amap ? n : Math.min(n, s.reps); // al fallo se sigue contando y la terminas tú
       paint();
+      if (s.amap) { if (n === s.reps) beep(1320, .2); say(String(n), { ifIdle: true }); return; }
       if (W.reps < s.reps) say(String(W.reps), { ifIdle: true });
       if (W.reps >= s.reps && W.auto) { beep(1320, .2); setTimeout(() => { if (W && W.steps[W.idx] === s) next(); }, 600); }
     },
@@ -252,20 +264,49 @@ function renderLive(app) {
     view.speed = s.kind === 'rest' ? .6 : 1;
     el('pstage').classList.toggle('resting', s.kind === 'rest');
     el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
-    const orig = s.kind === 'work' ? (W.steps0?.[W.idx]?.ex ?? s.ex) : null;
-    el('pswapline').innerHTML = s.kind === 'work' && !s.round
-      ? `<button class="btn small swapbtn" id="pswapbtn" type="button">${ICON.swap}Cambiar ejercicio</button>${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
+    const orig = s.kind === 'work' ? origOf(s.ex) : null;
+    el('pswapline').innerHTML = s.kind === 'work' && !s.round && !s.mini
+      ? `<button class="btn small swapbtn" id="pswapbtn" type="button">${ICON.swap}Cambiar ejercicio</button>${techable(s) ? ` <button class="btn small swapbtn techbtn${techOf(s.ex) ? ' on' : ''}" id="ptechbtn" type="button">${ICON.bolt}${techOf(s.ex) ? esc(specialName(techOf(s.ex))) : 'Serie especial'}</button>` : ''}${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
     el('pswap').hidden = true;
     if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
+    $('#ptechbtn', app)?.addEventListener('click', openTech);
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
       ${W.cur.kg != null && usesBar(s.ex) ? '<div id="pplates"></div>' : ''}
-      ${W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}
-      ${s.set === 1 && W.sugg[s.ex]?.dir !== -1 && (W.plats ??= plateaus(store.get().history)).some(p => p.id === s.ex) ? `<p class="sugg">Llevas ${W.plats.find(p => p.id === s.ex).n} sesiones sin superar tu marca aquí. En Progreso tienes ideas para desatascarte.</p>` : ''}
-      ${W.cur.kg && s.set === 1 ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
+      ${s.mini ? `<p class="sugg">${s.tech === 'drop' ? 'Baja el peso y sigue sin descansar.' : 'Mismo peso.'} Haz las que puedas con buena técnica y apunta cuántas.</p>` : s.tech ? `<p class="sugg">${s.tech === 'fail' ? 'Hoy esta serie va al fallo: sigue hasta que no salga otra bien hecha y apunta cuántas.' : `Serie especial: ${specialName(s.tech).toLowerCase()}. Al guardarla viene lo mejor.`}</p>` : ''}
+      ${!s.mini && W.cur.kg != null && W.kg[s.ex] == null && W.sugg[s.ex]?.why ? `<p class="sugg${W.sugg[s.ex].dir > 0 ? ' up' : W.sugg[s.ex].dir < 0 ? ' down' : ''}">${esc(W.sugg[s.ex].why)}</p>` : ''}
+      ${s.set === 1 && !s.mini && W.sugg[s.ex]?.dir !== -1 && (W.plats ??= plateaus(store.get().history)).some(p => p.id === s.ex) ? `<p class="sugg">Llevas ${W.plats.find(p => p.id === s.ex).n} sesiones sin superar tu marca aquí. En Progreso tienes ideas para desatascarte.</p>` : ''}
+      ${W.cur.kg && s.set === 1 && !s.mini ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
     $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
     paint();
+  }
+
+  // Serie especial en la última serie del ejercicio actual (solo para hoy)
+  const items0 = W.session.blocks.flatMap(b => b.items || []);
+  const techOf = id => W.steps.find(x => x.ex === id && x.tech)?.tech || '';
+  const techable = s => s.mode === 'reps' && !s.superset && !s.round && !s.mini && canSpecial(s.ex, 'fail');
+  function openTech() {
+    const s = W.steps[W.idx], box = el('pswap'), now = techOf(s.ex);
+    W.running = false; paint();
+    box.innerHTML = `<div class="fpickhead"><strong>Última serie de ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+      <p class="small muted">Para exprimir la última serie. Con una por ejercicio basta, y mejor no a diario.${needsSpotter(s.ex) ? ' Con barra, usa los topes de seguridad o pide que te ayuden.' : ''}</p>
+      <div class="list">${[['', { name: 'Normal', desc: 'Las repeticiones previstas y listo.' }], ...Object.entries(SPECIAL).filter(([k]) => canSpecial(s.ex, k))].map(([k, t]) => `<button class="row${k === now ? ' on' : ''}" type="button" data-tech="${k}" aria-pressed="${k === now}"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></button>`).join('')}</div>`;
+    box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    $$('[data-tech]', box).forEach(b => b.onclick = () => {
+      const cur = W.cur;
+      W.techs = { ...W.techs, [s.ex]: b.dataset.tech };
+      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs);
+      enter(W.idx); if (cur) W.cur = cur; show();
+    });
+  }
+  // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
+  function origOf(id) {
+    const back = Object.fromEntries(Object.entries(W.swaps || {}).map(([a, b]) => [b, a]));
+    let o = id; for (let i = 0; i < 3 && back[o] && back[o] !== id && !items0.some(x => x.ex === o); i++) o = back[o];
+    return o;
   }
 
   // Cambiar el ejercicio actual por una alternativa (solo hoy o siempre)
@@ -281,7 +322,6 @@ function renderLive(app) {
     $('#pswapno', box).onclick = () => { box.hidden = true; };
     $$('[data-swap]', box).forEach(b => b.onclick = () => {
       const to = b.dataset.swap, from = s.ex;
-      W.steps0 ??= W.steps.map(x => ({ ex: x.ex }));
       W.swaps = { ...W.swaps, [from]: to };
       if ($('#pswapall', box).checked) saveSwap(from, to);
       // Sin historial del nuevo ejercicio: peso equivalente aproximado (barra ↔ mancuernas)
@@ -291,7 +331,7 @@ function renderLive(app) {
         const stp = bar(to) ? 2.5 : 1;
         W.kg[to] = Math.max(stp, Math.round(kg0 * f / stp) * stp);
       }
-      W.steps = buildSteps(W.session, W.mod, W.swaps);
+      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs);
       enter(W.idx); show();
     });
   }
@@ -305,7 +345,8 @@ function renderLive(app) {
       return say(`Descanso, ${secsWords(s.secs)}.${ex ? ` Después, ${ex.name}${nx.mode === 'reps' ? `, ${nx.reps} repeticiones` : ''}.` : ''}`);
     }
     const ex = EX[s.ex];
-    const what = s.mode === 'reps' ? `${s.reps} repeticiones${W.cur?.kg ? `, con ${kgWords(W.cur.kg)}` : ''}` : `${secsWords(s.secs).replace(/^u/, 'U')}. ¡Ya!`;
+    if (s.mini) return say(`${SPECIAL[s.tech].part} ${s.set} de ${s.of}. ${s.tech === 'drop' && W.cur?.kg ? `Baja a ${kgWords(W.cur.kg)} y sigue.` : 'Mismo peso.'} Las que puedas.`);
+    const what = s.mode === 'reps' ? `${s.reps} repeticiones${W.cur?.kg ? `, con ${kgWords(W.cur.kg)}` : ''}${s.amap ? '. Al fallo: haz todas las que puedas' : ''}` : `${secsWords(s.secs).replace(/^u/, 'U')}. ¡Ya!`;
     say(`${ex.name}. ${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? `, ${s.superset.label.toLowerCase()}` : ''}. ${what}`);
   }
 
@@ -327,7 +368,7 @@ function renderLive(app) {
     el('pprev').disabled = W.idx === 0;
     if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; const pp = $('#pplates', app); if (pp) pp.innerHTML = plateHTML(W.cur.kg); }
     if (s.kind === 'rest') {
-      el('pset').textContent = 'Descanso';
+      el('pset').textContent = s.mini ? 'Descanso-pausa' : 'Descanso';
       el('pname').textContent = 'Recupera';
       el('pcount').innerHTML = `<b class="t">${fmtTime(W.remaining)}</b><span>de descanso</span>`;
       ring(W.remaining / s.secs);
@@ -336,11 +377,11 @@ function renderLive(app) {
       el('pextra').className = 'btn light wide';
       el('pghost').innerHTML = '';
     } else {
-      const gh = ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
+      const gh = s.mini ? '' : ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
       if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
-      el('pset').textContent = `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}`;
+      el('pset').textContent = s.mini ? `${SPECIAL[s.tech].part} ${s.set} de ${s.of} · ${specialName(s.tech)}` : `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}${s.tech ? ` · ${specialName(s.tech)}` : ''}`;
       el('pname').textContent = ex.name;
-      el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>de ${s.reps} reps</span>` : `<b class="t">${fmtTime(W.remaining)}</b><span>restante</span>`;
+      el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>${s.amap ? `reps · ${s.reps} o más` : `de ${s.reps} reps`}</span>` : `<b class="t">${fmtTime(W.remaining)}</b><span>restante</span>`;
       ring(s.mode === 'reps' ? W.reps / s.reps : W.remaining / s.secs);
       el('phint').textContent = ex.tips[0] || '';
       el('pextra').innerHTML = s.mode === 'reps' ? `${ICON.check}Serie hecha y guardar` : `${ICON.check}Terminar intervalo`;
@@ -348,7 +389,7 @@ function renderLive(app) {
     }
     const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work');
     const direct = s.kind === 'work' && W.steps[W.idx + 1]?.kind === 'work' && !W.steps[W.idx + 1].round;
-    const upTxt = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
+    const upTxt = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name}${up.mini ? ` (${SPECIAL[up.tech].part.toLowerCase()} ${up.set})` : ''} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
     if (el('pup').dataset.t !== upTxt) { el('pup').dataset.t = upTxt; el('pup').innerHTML = `<span class="ic">${up ? ICON.next : ICON.check}</span><span>${esc(upTxt)}</span>`; }
   }
 
@@ -362,13 +403,14 @@ function renderLive(app) {
   function finish() {
     say('Entrenamiento terminado. ¡Buen trabajo!');
     W.done = true;
-    W.doneSets = W.log.length;
+    W.doneSets = W.log.filter(s => !s.mini).length;
     const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
     W.prs = newRecords(entry, store.get().history);
     W.entryDate = entry.date; W.rpe = null;
     // Unos estiramientos justo después de otro entreno no cuentan como otra sesión
     const extra = W.session.id === 'estiramientos' && store.get().history.some(h => h.date === entry.date);
     if (W.log.length && !extra) store.addHistory(entry);
+    W.goals = checkTargets();
     W.ach = W.log.length ? syncAchievements() : null;
     persist();
     clearInterval(timer);

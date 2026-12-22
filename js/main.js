@@ -27,11 +27,16 @@ import { render as week } from './views/week.js';
 import { render as exercise } from './views/exercise.js';
 import { render as formats } from './views/formats.js';
 import { render as tests } from './views/tests.js';
+import { render as historial } from './views/history.js';
+import { render as targets } from './views/targets.js';
+import { render as volume } from './views/volume.js';
+import { render as year } from './views/year.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar, semana: week, ejercicio: exercise, formatos: formats, tests,
+  historial, metas: targets, series: volume, ano: year,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
@@ -41,7 +46,7 @@ const GROUPS = {
   ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear', 'importar'],
     sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Semanal'], ['mensual', 'Mensual'], ['crear', '+ Crear']] },
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos'] },
-  progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio'],
+  progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano'],
     sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['resumen', 'Mes'], ['logros', 'Logros'], ['tests', 'Tests']] },
   perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos'],
     sub: [['perfil', 'Mi perfil'], ['objetivo', 'Mi objetivo'], ['molestias', 'Molestias'], ['fotos', 'Fotos']] },

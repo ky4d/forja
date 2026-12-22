@@ -1,7 +1,7 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'def214b5dd';
+const VERSION = 'ea6133b4ca';
 const FILES = [
   "./",
   "css/styles.css",
@@ -44,15 +44,19 @@ const FILES = [
   "js/logic/rest.js",
   "js/logic/share.js",
   "js/logic/short.js",
+  "js/logic/special.js",
   "js/logic/stats.js",
   "js/logic/store.js",
   "js/logic/stretch.js",
   "js/logic/swap.js",
+  "js/logic/targets.js",
   "js/logic/tempo.js",
   "js/logic/tests.js",
   "js/logic/voice.js",
+  "js/logic/volume.js",
   "js/logic/warmplan.js",
   "js/logic/workout.js",
+  "js/logic/year.js",
   "js/main.js",
   "js/nav.js",
   "js/splash.js",
@@ -63,6 +67,7 @@ const FILES = [
   "js/views/backup.js",
   "js/views/bodymap.js",
   "js/views/builder.js",
+  "js/views/card.js",
   "js/views/cardio.js",
   "js/views/charts.js",
   "js/views/exercise.js",
@@ -70,6 +75,7 @@ const FILES = [
   "js/views/formats.js",
   "js/views/free.js",
   "js/views/goal.js",
+  "js/views/history.js",
   "js/views/home.js",
   "js/views/icons.js",
   "js/views/intake.js",
@@ -87,12 +93,15 @@ const FILES = [
   "js/views/routines.js",
   "js/views/share.js",
   "js/views/stretchcard.js",
+  "js/views/targets.js",
   "js/views/tempobar.js",
   "js/views/tests.js",
   "js/views/timepick.js",
   "js/views/ui.js",
+  "js/views/volume.js",
   "js/views/warmup.js",
   "js/views/week.js",
+  "js/views/year.js",
   "manifest.webmanifest"
 ];
 const CACHE = 'forja-' + VERSION;

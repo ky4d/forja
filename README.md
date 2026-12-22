@@ -44,6 +44,12 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/logic/favs.js` y `js/views/fav.js`: favoritos de ejercicios, sesiones y circuitos (`store.favs`), que salen los primeros.
 - `js/views/exercise.js` (#ejercicio=id): página de cada ejercicio con evolución, mejores series, próxima marca a batir e historial.
 - `js/logic/tests.js` y `js/views/tests.js` (#tests): flexiones, plancha y sentadillas en un minuto cada 4 semanas (`store.tests`), con gráfica y aviso en Inicio cuando toca repetir.
+- `js/views/history.js` (#historial): todos los entrenos por meses, sin límite; al tocar uno se corrige (series, pesos, fecha, duración), se borra (con «Deshacer») o se crea su imagen. También añade entrenos pasados (`#historial=nuevo`). Usa `store.editHistory`.
+- `js/logic/targets.js` y `js/views/targets.js` (#metas): metas por ejercicio (`store.targets`) con camino en línea recta, trabajo y marca de cada semana, ritmo razonable según tu nivel y aviso en Inicio si vas por detrás. Se dan por conseguidas solo al hacer esa serie de verdad.
+- `js/logic/special.js`: series especiales en la última serie (`tech` en el ejercicio: `drop`, `fail` o `pause`). Los trozos extra se apuntan con `mini: true` y sin `target`, así no cuentan como series ni cambian el peso propuesto.
+- `js/logic/volume.js` y `js/views/volume.js` (#series): series por músculo de lunes a domingo, lo que queda en el plan, lo que falta (`store.weekSets`) y una sesión corta para completarlo.
+- `js/logic/year.js` y `js/views/year.js` (#ano, #ano=2025): resumen del año en pantallas que se pasan una a una.
+- `js/views/card.js`: imagen de 1080 × 1350 para compartir un entreno, un formato o el año; se dibuja en el móvil.
 - `js/theme.js`: modo claro, oscuro o automático (el del sistema). Botón en la cabecera y opción «Apariencia» en Mi perfil; se guarda con tus datos y se aplica antes de pintar la página.
 - `js/splash.js`: pantalla de bienvenida al abrir la app (logo, figura animada, saludo y lo que toca hoy). Dura unos 3 segundos, sale una vez por apertura y se salta tocándola.
 - `js/logic/profile.js`: perfil personal y medidas corporales con fecha (peso, grasa, masa muscular, perímetros) e IMC.

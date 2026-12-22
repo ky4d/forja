@@ -14,7 +14,7 @@ export const allSets = hist => hist.flatMap(h => (h.log || []).map(s => ({ ...s,
 
 // Último peso usado en un ejercicio (o uno inicial razonable)
 export function lastKg(hist, id) {
-  for (const h of hist) for (const s of [...(h.log || [])].reverse()) if (s.ex === id && s.kg) return s.kg;
+  for (const h of hist) for (const s of [...(h.log || [])].reverse()) if (s.ex === id && s.kg && !s.mini) return s.kg;
   const eq = EX[id].equip.find(e => KG0[e]);
   return eq ? KG0[eq] : 0;
 }
@@ -72,7 +72,7 @@ export function exerciseSeries(hist, id) {
     const v = m.of(s);
     if (v == null) continue;
     const cur = byDate.get(s.date) || { date: s.date, y: -Infinity, sets: 0, vol: 0, kg: 0, reps: 0 };
-    cur.sets++; cur.vol += (s.kg || 0) * (s.reps || 0);
+    if (!s.mini) cur.sets++; cur.vol += (s.kg || 0) * (s.reps || 0);
     cur.kg = Math.max(cur.kg, s.kg || 0); cur.reps = Math.max(cur.reps, s.reps || 0);
     if (v > cur.y) cur.y = v;
     byDate.set(s.date, cur);
@@ -114,7 +114,7 @@ export function newRecords(entry, prevHist) {
 export function muscleLoad(hist, days = 30) {
   const from = iso(addDays(today(), -days + 1)), load = {};
   for (const s of allSets(hist)) {
-    if (s.date < from || !EX[s.ex]) continue;
+    if (s.date < from || s.mini || !EX[s.ex]) continue;
     EX[s.ex].primary.forEach(m => load[m] = (load[m] || 0) + 1);
     EX[s.ex].secondary.forEach(m => load[m] = (load[m] || 0) + .5);
   }

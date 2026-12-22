@@ -28,15 +28,16 @@ export function repeatSession(h) {
   orig?.blocks.forEach(b => (b.items || []).forEach(i => { restOf[i.ex] ??= i.rest; }));
   const by = new Map();
   for (const s of log) {
+    if (s.mini) { const p = by.get(s.ex); if (p) p.tech = s.tech; continue; } // trozos de una serie especial
     const it = by.get(s.ex) || { ex: s.ex, sets: 0, reps: 0, secs: 0 };
-    it.sets++;
+    it.sets++; if (s.tech) it.tech = s.tech;
     if (s.secs != null) it.secs = Math.max(it.secs, s.secs); else it.reps = Math.max(it.reps, s.target || s.reps || 0);
     by.set(s.ex, it);
   }
   const items = [...by.values()].map(it => ({
     ex: it.ex, sets: Math.min(10, it.sets),
     ...(it.secs ? { secs: it.secs } : { reps: it.reps || EX[it.ex].def?.reps || 10 }),
-    rest: restOf[it.ex] ?? EX[it.ex].def?.rest ?? 60,
+    rest: restOf[it.ex] ?? EX[it.ex].def?.rest ?? 60, ...(it.tech ? { tech: it.tech } : {}),
   }));
   return { id: h.id || 'repetir', name: h.name, focus: 'Repetición', blocks: [{ name: 'Principal', items }] };
 }

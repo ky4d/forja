@@ -43,10 +43,7 @@ export function saveCardio({ kind, secs, km, date = iso(today()) }) {
   const k = KINDS[kind];
   const entry = { date, id: 'cardio:' + kind, name: k.name, secs: Math.round(secs), sets: 0, log: [], cardio: { kind, secs: Math.round(secs), km: km > 0 ? Math.round(km * 1000) / 1000 : 0 } };
   const before = cardioRecords(kind);
-  // En su sitio por fecha (el historial va del más reciente al más antiguo)
-  const h = [...store.get().history], i = h.findIndex(x => x.date <= date);
-  h.splice(i < 0 ? h.length : i, 0, entry);
-  store.set({ history: h.slice(0, 300) });
+  store.addHistory(entry);
   const after = cardioRecords(kind), news = [];
   if (after.pace && (!before.pace || better(kind, after.pace.v, before.pace.v)) && after.pace.e === entry) news.push(`${KINDS[kind].pace === 'speed' ? 'Velocidad media' : 'Ritmo'} más rápido: ${paceText(kind, entry.secs, entry.cardio.km)}`);
   if (after.far && entry.cardio.km && (!before.far || entry.cardio.km > before.far.e.cardio.km)) news.push(`Distancia más larga: ${kmText(entry.cardio.km)}`);

@@ -10,6 +10,8 @@ import { openExercise, muscleList, typeName } from './ui.js';
 import { favButton, bindFavs } from './fav.js';
 import { lineChart } from './charts.js';
 import { noteWidget } from './note.js';
+import { targetFor, goalText, status, STATUS } from '../logic/targets.js';
+import { setTag } from '../logic/special.js';
 import { ICON } from './icons.js';
 import { navigate } from '../nav.js';
 import { esc, $, parseISO } from '../util.js';
@@ -41,7 +43,9 @@ export function render(app, id) {
   const bestDay = ser.length ? ser.reduce((a, b) => b.y > a.y ? b : a) : null, nm = nextMark(hist, id);
   const byReps = w ? REPS.map(r => ({ r, s: sets.filter(s => s.kg && s.reps >= r).sort((a, b) => b.kg - a.kg || b.reps - a.reps || (a.date < b.date ? -1 : 1))[0] })).filter(x => x.s) : [];
   const top = w ? [] : [...sets].filter(s => m.of(s) != null).sort((a, b) => m.of(b) - m.of(a)).slice(0, 3);
-  const back = history.length > 1;
+  const back = history.length > 1, tg = targetFor(id), goalable = ex.type === 'fuerza' || ex.type === 'core';
+
+  const goalLink = () => !goalable ? '' : `<a class="card2 wgoal" href="#metas=${id}"><span class="ic">${ICON.target}</span><span class="tx"><strong>${tg ? `Meta: ${esc(goalText(tg))}` : 'Ponerme una meta'}</strong><span>${tg ? `Para el ${esc(dl(tg.date))} · ${STATUS[status(tg).k].toLowerCase()}` : 'Una marca y una fecha, con el camino semana a semana'}</span></span><span class="chev" aria-hidden="true">›</span></a>`;
 
   app.innerHTML = `<section class="wrap pad exhist">
     ${back ? '<button class="link exback" type="button" id="exback">‹ Volver</button>' : ''}
@@ -52,7 +56,7 @@ export function render(app, id) {
     <div class="stats stats2">
       <div><i class="si s1">${ICON.target}</i><b>${bestDay ? `${nf(bestDay.y)} ${m.unit}` : '—'}</b><span>${w ? 'mejor 1RM estimado' : 'mejor marca'}</span></div>
       <div><i class="si s2">${ICON.cal}</i><b>${days.length}</b><span>${days.length === 1 ? 'sesión' : 'sesiones'}</span></div>
-      <div><i class="si s3">${ICON.layers}</i><b>${sets.length}</b><span>series</span></div>
+      <div><i class="si s3">${ICON.layers}</i><b>${sets.filter(s => !s.mini).length}</b><span>series</span></div>
       <div><i class="si s4">${ICON.dumbbell}</i><b>${vol ? (vol >= 1000 ? `${nf(vol / 1000)} t` : `${Math.round(vol)} kg`) : reps ? reps.toLocaleString('es-ES') : `${Math.max(1, Math.round(secs / 60))} min`}</b><span>${vol ? 'levantados' : reps ? 'repeticiones' : 'en total'}</span></div>
     </div>
     ${nm ? `<div class="nextmark"><span class="ni">${ICON.trend}</span><div><span class="ctype">Próxima marca a batir</span><strong>${esc(nm.text)}</strong><span>${esc(nm.why)}</span></div></div>` : ''}
@@ -61,9 +65,10 @@ export function render(app, id) {
     ${byReps.length || top.length ? `<section class="card2"><header><h2>Mejores series</h2></header>
       <ul class="bestl">${byReps.length ? byReps.map(({ r, s }) => `<li><span>${r === 1 ? '1 repetición' : `${r} repeticiones o más`}</span><b>${nf(s.kg)} kg</b><small>${s.reps} reps · ${esc(dl(s.date))}</small></li>`).join('')
         : top.map((s, i) => `<li><span>${i + 1}.ª</span><b>${esc(setTxt(s))}</b><small>${esc(dl(s.date))}</small></li>`).join('')}</ul></section>` : ''}
-    <section class="card2"><header><h2>Historial</h2></header>
+    ${goalLink()}
+    <section class="card2"><header><h2>Historial</h2><a href="#historial">Todos ›</a></header>
       <ul class="exdays" id="exdays"></ul><button class="btn wide" type="button" id="exmore" hidden>Ver más</button></section>`
-    : `<div class="panel emptyp"><h3>Aún no lo has hecho</h3><p>Cuando completes series de este ejercicio verás aquí tu evolución, tus mejores series y la próxima marca a batir.</p></div>`}
+    : `${goalLink()}<div class="panel emptyp"><h3>Aún no lo has hecho</h3><p>Cuando completes series de este ejercicio verás aquí tu evolución, tus mejores series y la próxima marca a batir.</p></div>`}
     <div class="notebox" id="exnote"></div>
   </section>`;
 
@@ -77,7 +82,7 @@ export function render(app, id) {
   if (ser.length) lineChart($('#exchart', app), ser.map(s => ({ t: parseISO(s.date), y: s.y, tip: [dl(s.date), `${m.name}: ${nf(s.y)} ${m.unit}`, ...(w ? [`Hasta ${nf(s.kg)} kg`] : []), `${s.sets} ${s.sets === 1 ? 'serie' : 'series'}`] })), { fmt: v => nf(v) });
   let shown = 10;
   const list = () => {
-    $('#exdays', app).innerHTML = days.slice(0, shown).map(({ h, sets: ss }) => { const best = bestDay?.date === h.date; return `<li><div><strong>${esc(dl(h.date))}</strong><span>${esc(h.name)}</span>${best ? '<em>Mejor marca</em>' : ''}</div><p>${ss.map(s => `<span>${esc(setTxt(s))}</span>`).join('')}</p></li>`; }).join('');
+    $('#exdays', app).innerHTML = days.slice(0, shown).map(({ h, sets: ss }) => { const best = bestDay?.date === h.date; return `<li><div><strong>${esc(dl(h.date))}</strong><span>${esc(h.name)}</span>${best ? '<em>Mejor marca</em>' : ''}</div><p>${ss.map(s => `<span>${esc(setTxt(s))}${setTag(s) ? ` <small>${esc(setTag(s))}</small>` : ''}</span>`).join('')}</p></li>`; }).join('');
     const more = $('#exmore', app); more.hidden = shown >= days.length;
     more.onclick = () => { shown += 20; list(); };
   };

@@ -1,4 +1,5 @@
 // Formatos (#formatos): EMOM, AMRAP y Tabata con tu récord en cada uno, y crear los tuyos.
+import { openCard, cardOfEntry } from './card.js';
 import { EX } from '../data/exercises.js';
 import { AnimationView } from '../anim/view.js';
 import { KINDS, allFormats, formatById, choices, saveFormat, removeFormat, safeItems, lengthOf, at, repsPerRound, scoreText, attempts, best, ROUNDS, WORK } from '../logic/formats.js';
@@ -175,7 +176,7 @@ export function render(app) {
         ${d.saved ? `<span class="tm-meta">${!d.prev ? 'Primera marca: ya tienes algo que batir.' : sc > d.prev.fmt.score ? `¡Récord! Antes: ${esc(scoreText(f.kind, d.prev.fmt.score, d.prev.fmt.per))}` : sc === d.prev.fmt.score ? 'Igualas tu récord.' : `Tu récord sigue en ${esc(scoreText(f.kind, d.prev.fmt.score, d.prev.fmt.per))}`}</span>` : ''}</div></div>
       ${d.saved ? `${celebrateHTML(d.ach)}${stretchCardHTML(d.log, { dark: true })}
         ${past.length > 1 ? `<section class="card2"><header><h2>Tus intentos</h2></header><ul class="bestl">${past.map(h => `<li><span>${esc(parseISO(h.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</span><b>${esc(scoreText(f.kind, h.fmt.score, h.fmt.per))}</b></li>`).join('')}</ul></section>` : ''}
-        <div class="actions"><button class="btn primary" type="button" id="fmagain">Repetir</button><button class="btn" type="button" id="fmlistb">Volver a Formatos</button></div>`
+        <div class="actions"><button class="btn primary" type="button" id="fmagain">Repetir</button><button class="btn" type="button" id="fmimg">${ICON.image}Imagen</button><button class="btn" type="button" id="fmlistb">Volver a Formatos</button></div>`
       : `<section class="card2"><header><h2>¿Es correcto?</h2></header>
         ${f.kind === 'amrap' ? `<p class="muted small">Si te quedaste a medias, suma las repeticiones sueltas de ${esc(EX[f.items[d.idx % d.n].ex].name.toLowerCase())}.</p>${step('extra', 'Reps sueltas', d.extra)}`
         : f.kind === 'tabata' ? `<p class="muted small">Apunta las repeticiones de cada intervalo.</p><div class="fmreps">${d.reps.slice(0, d.slots).map((v, k) => step(k, `${k + 1}. ${EX[f.items[k % d.n].ex].name}`, v)).join('')}</div>`
@@ -187,6 +188,7 @@ export function render(app) {
     $$('[data-min]', app).forEach(b => b.onclick = () => { const k = +b.dataset.min; d.fails = d.fails.includes(k) ? d.fails.filter(x => x !== k) : [...d.fails, k]; draw(); });
     $('#fmsave', app)?.addEventListener('click', () => { save(d); draw(); scrollTo(0, 0); });
     $('#fmdrop', app)?.addEventListener('click', () => { if (confirm('¿Descartar este resultado?')) { done = null; draw(); } });
+    $('#fmimg', app)?.addEventListener('click', () => { const h = attempts(f.id)[0]; if (h) openCard(cardOfEntry(h)); });
     $('#fmagain', app)?.addEventListener('click', () => begin(formatById(f.id) || f));
     $('#fmlistb', app)?.addEventListener('click', () => { done = null; draw(); scrollTo(0, 0); });
     $('[data-stretch]', app)?.addEventListener('click', () => startWorkout(stretchFromLog(d.log)));

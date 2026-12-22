@@ -1,4 +1,5 @@
 // Creador de rutinas: sesiones propias (bloques de ejercicios o circuitos) y circuitos propios.
+import { SPECIAL, canSpecial } from '../logic/special.js';
 import { EX, EXERCISES } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS, CIRC, SESS } from '../data/routines.js';
 import { TYPES, MUSCLES, LEVELS } from '../data/catalog.js';
@@ -176,14 +177,14 @@ function sessionWarnings() {
   return w;
 }
 
-function itemRow(it, bi, ii, n) {
-  const ex = EX[it.ex], t = it.reps == null;
+function itemRow(it, bi, ii, n, next) {
+  const ex = EX[it.ex], t = it.reps == null, solo = !(it.pair && ii > 0) && !next?.pair, techs = t || !solo ? [] : Object.keys(SPECIAL).filter(k => canSpecial(it.ex, k));
   return `${ii > 0 ? `<div class="pairwrap" data-b="${bi}" data-i="${ii}"><button class="pairbtn${it.pair ? ' on' : ''}" data-act="ipair" aria-pressed="${!!it.pair}">${it.pair ? 'Unido al anterior: sin descanso entre ellos · Separar' : '+ Unir con el anterior (biserie)'}</button></div>` : ''}<div class="irow${it.pair && ii > 0 ? ' paired' : ''}" data-b="${bi}" data-i="${ii}">
     <canvas data-ex="${ex.id}" aria-hidden="true"></canvas>
     <div class="iname"><button class="link" data-open="${ex.id}">${esc(ex.name)}</button><span class="muted small">${esc(typeName(ex.type))}</span></div>
     <div class="seg mini" role="group" aria-label="Medir por">
       <button data-act="imode" data-m="reps" class="${t ? '' : 'on'}">Reps</button><button data-act="imode" data-m="time" class="${t ? 'on' : ''}">Tiempo</button></div>
-    <div class="nums">${num('sets', it.sets, 'Series', 'sets')}${t ? num('secs', it.secs, 'Segundos', 'secs') : num('reps', it.reps, 'Reps', 'reps')}${num('rest', it.rest, 'Descanso s', 'rest')}</div>
+    <div class="nums">${num('sets', it.sets, 'Series', 'sets')}${t ? num('secs', it.secs, 'Segundos', 'secs') : num('reps', it.reps, 'Reps', 'reps')}${num('rest', it.rest, 'Descanso s', 'rest')}${techs.length ? `<label class="nf techsel"><span>Última serie</span><select data-f="tech"><option value="">Normal</option>${techs.map(k => `<option value="${k}" ${it.tech === k ? 'selected' : ''}>${SPECIAL[k].name}</option>`).join('')}</select></label>` : ''}</div>
     ${iconBtns('i', ii === 0, ii === n - 1)}
   </div>`;
 }
@@ -200,7 +201,7 @@ function blockEditor(b, bi, n) {
     </div>
     ${circ ? `<label class="nf wide"><span>Circuito</span><select data-f="circuit">${CIRCUITS.map(x => `<option value="${x.id}" ${x.id === b.circuit ? 'selected' : ''}>${esc(x.name)}${x.custom ? ' (mío)' : ''}</option>`).join('')}</select></label>
       ${c ? `<p class="muted small">${c.items.map(id => esc(EX[id].name)).join(' · ')} — ${c.rounds} vueltas de ${c.work}/${c.rest} s</p>` : ''}`
-      : `${b.items.map((it, ii) => itemRow(it, bi, ii, b.items.length)).join('') || '<p class="muted small">Sin ejercicios todavía.</p>'}
+      : `${b.items.map((it, ii) => itemRow(it, bi, ii, b.items.length, b.items[ii + 1])).join('') || '<p class="muted small">Sin ejercicios todavía.</p>'}
       <button class="btn add" data-act="iadd">+ Añadir ejercicios</button>`}
   </div>`;
 }

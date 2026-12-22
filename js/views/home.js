@@ -19,6 +19,9 @@ import { ICON } from './icons.js';
 import { todaySession } from '../logic/short.js';
 import { timePick, bindTimePick } from './timepick.js';
 import { dueTests } from '../logic/tests.js';
+import { lagging, status, weekWork, all as targets } from '../logic/targets.js';
+import { weekVolume } from '../logic/volume.js';
+import { historyIcon } from './history.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
@@ -60,6 +63,9 @@ export function render(app) {
   else notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>¿Tienes un objetivo?</strong><span>Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo.</span></span><a class="btn small" href="#objetivo">Elegir</a></div>`);
   if (d0.getDate() <= 7 && hist.some(h => h.date.slice(0, 7) === iso(addDays(d0, -d0.getDate())).slice(0, 7))) notes.push(`<div class="note2 banner"><span class="ni">${ICON.cal}</span><span class="nt"><strong>Tu resumen de ${esc(addDays(d0, -d0.getDate()).toLocaleDateString('es-ES', { month: 'long' }))}</strong><span>Días entrenados, récords, logros y cómo ha cambiado tu cuerpo.</span></span><a class="btn small" href="#resumen">Ver</a></div>`);
   { const z = painZones(); if (z.length) { const c = todayChanges(); notes.push(`<div class="note2 banner"><span class="ni">${ICON.alert}</span><span class="nt"><strong>Molestias: ${esc(z.map(k => ZONES[k].name).join(' · '))}</strong><span>${c.length ? `Hoy cambiamos ${c.length} ${c.length === 1 ? 'ejercicio' : 'ejercicios'} para no cargar esa zona.` : 'Tu sesión de hoy no la carga.'} ¿Sigue molestando?</span></span><a class="btn small" href="#molestias">Revisar</a></div>`); } }
+  if (store.saveFailed()) notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.alert}</span><span class="nt"><strong>No se está guardando</strong><span>El móvil no deja más espacio a la app. Haz una copia de tus datos ahora.</span></span><a class="btn small" href="#perfil">Hacer copia</a></div>`);
+  { const l = lagging()[0]; if (l) notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>${l.s.k === 'late' ? 'Se pasó la fecha de tu meta' : 'Vas por detrás en tu meta'}: ${esc(EX[l.t.ex].name)}</strong><span>${l.s.k === 'late' ? 'Dale una fecha nueva o cámbiala.' : `Esta semana toca ${esc(weekWork(l.t, undefined, l.s.cur).text)}.`}</span></span><a class="btn small" href="#metas">Ver</a></div>`); }
+  { const m = d0.getMonth(), y = m === 0 ? d0.getFullYear() - 1 : d0.getFullYear(); if ((m === 0 || (m === 11 && d0.getDate() >= 15)) && new Set(hist.filter(h => h.date.startsWith(y + '-')).map(h => h.date)).size >= 5) notes.push(`<div class="note2 banner"><span class="ni">${ICON.star}</span><span class="nt"><strong>Tu ${y} en Forja</strong><span>Días, toneladas, récords y tu ejercicio favorito del año.</span></span><a class="btn small" href="#ano=${y}">Ver</a></div>`); }
   { const dt = dueTests(); if (dt.length) notes.push(`<div class="note2 banner"><span class="ni">${ICON.gauge}</span><span class="nt"><strong>Toca repetir ${dt.length === 1 ? 'un test' : 'tus tests'} de forma</strong><span>${esc(dt.map(t => t.name).join(' · '))}. Mira cuánto has mejorado en 4 semanas.</span></span><a class="btn small" href="#tests">Hacer</a></div>`); }
   { const pl = plateaus(hist)[0]; if (pl) notes.push(`<div class="note2 banner"><span class="ni">${ICON.trend}</span><span class="nt"><strong>Estancamiento: ${esc(EX[pl.id].name)}</strong><span>${esc(plateauText(pl))}.</span></span><a class="btn small" href="#progreso">Ver qué hacer</a></div>`); }
 
@@ -99,6 +105,8 @@ export function render(app) {
             : `<div class="${cls}" aria-label="${esc(t)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></div>`;
         }).join('')}</div>
         <a class="btn small wmove" href="#semana">${ICON.swap}Mover sesiones</a>
+        ${(() => { const v = weekVolume(), n = v.short.length; return `<a class="btn small wmove" href="#series">${ICON.layers}${n ? `${n} ${n === 1 ? 'músculo corto' : 'músculos cortos'}` : 'Series por músculo'}</a>`; })()}
+        ${(() => { const t = targets().find(x => !x.done); return t ? `<a class="wgoal" href="#metas"><span class="ic">${ICON.target}</span><span class="tx"><strong>Meta: ${esc(EX[t.ex].name)}</strong><span>Esta semana: ${esc(weekWork(t, undefined, status(t).cur).text)}</span></span><span class="chev" aria-hidden="true">›</span></a>` : ''; })()}
         ${next.length ? `<ul class="wnext">${next.map(w => `<li><button type="button" data-i="${w.i}"><span class="ic">${esc(DAYS[w.i].slice(0, 2))}</span><span class="tx"><strong>${esc(w.session.name)}</strong><span>${iso(w.d) === iso(d0) ? 'Hoy' : esc(w.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))} · ${w.optional ? 'opcional · ' : ''}${fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
           : `<p class="muted small" style="margin:12px 0 0">No te quedan sesiones esta semana. ¡Buen trabajo!</p>`}
       </section>
@@ -126,8 +134,8 @@ export function render(app) {
     </a>
 
     <section class="card2" style="margin-top:14px" aria-labelledby="h-last">
-      <header><h2 id="h-last">Últimos entrenamientos</h2><a href="#progreso">Ver todo ›</a></header>
-      ${hist.length ? `<ul class="hist2">${hist.slice(0, 4).map((h, i) => `<li class="hrow"><span class="ic">${h.cardio ? ICON.heart : ICON.dumbbell}</span><span class="tx"><strong>${esc(h.name)}</strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio') : `${h.sets} series`}</span></span>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</li>`).join('')}</ul>`
+      <header><h2 id="h-last">Últimos entrenamientos</h2><a href="#historial">Ver todo ›</a></header>
+      ${hist.length ? `<ul class="hist2">${hist.slice(0, 4).map((h, i) => `<li class="hrow"><span class="ic">${historyIcon(h)}</span><span class="tx"><strong><a href="#historial=${i}">${esc(h.name)}</a></strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio') : `${h.sets} series`}</span></span>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</li>`).join('')}</ul>`
         : '<p class="muted small" style="margin:0">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
     </section>
   </section>`;

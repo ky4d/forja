@@ -11,7 +11,7 @@ export function baseURL() {
   return /ky4d\.github\.io|localhost|127\.0\.0\.1/.test(location.host) ? here : SITE;
 }
 
-const itemOut = it => [it.ex, it.sets, it.reps != null ? it.reps : -it.secs, it.rest, it.pair ? 1 : 0];
+const itemOut = it => [it.ex, it.sets, it.reps != null ? it.reps : -it.secs, it.rest, it.pair ? 1 : 0, ...(it.tech ? [it.tech] : [])];
 const circOut = c => ({ n: c.name, l: c.level, d: c.desc, i: c.items, w: c.work, r: c.rest, v: c.rounds, rr: c.roundRest });
 
 // Rutina → objeto compacto
@@ -58,7 +58,7 @@ export function unpack(o) {
   const blocks = (o.b || []).map(b => {
     if (b.c) { const r = circIn(b.c); lost += r.lost; if (!r.circ.items.length) return null; circuits.push(r.circ); return { name: txt(b.n, 40), circuit: r.circ.id, items: [] }; }
     if (b.cid) return CIRC[b.cid] && !CIRC[b.cid].custom ? { name: txt(b.n, 40), circuit: b.cid, items: [] } : null;
-    const items = (b.i || []).filter(a => EX[a[0]]).map(([ex, sets, r, rest, pair]) => ({ ex, sets, ...(r >= 0 ? { reps: r } : { secs: -r }), rest, pair: !!pair }));
+    const items = (b.i || []).filter(a => EX[a[0]]).map(([ex, sets, r, rest, pair, tech]) => ({ ex, sets, ...(tech ? { tech: String(tech) } : {}), ...(r >= 0 ? { reps: r } : { secs: -r }), rest, pair: !!pair }));
     lost += (b.i || []).length - items.length;
     return { name: txt(b.n, 40), items };
   }).filter(Boolean);
