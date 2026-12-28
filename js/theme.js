@@ -11,6 +11,8 @@ export const themePref = () => (['light', 'dark'].includes(store.get().theme) ? 
 
 // Tema que se ve ahora mismo
 export function effectiveTheme() {
+  const p = themePref();
+  if (p !== 'auto') return p;
   const t = root.getAttribute('data-theme');
   return t === 'light' || t === 'dark' ? t : sysDark.matches ? 'dark' : 'light';
 }
@@ -19,6 +21,8 @@ export function applyTheme(pref = themePref()) {
   if (pref === 'light' || pref === 'dark') root.setAttribute('data-theme', pref);
   else if (host) root.setAttribute('data-theme', host);
   else root.removeAttribute('data-theme');
+  root.classList.toggle('theme-light', pref === 'light');
+  root.classList.toggle('theme-dark', pref === 'dark');
   const btn = document.getElementById('themebtn');
   if (btn) {
     const dark = effectiveTheme() === 'dark';

@@ -18,7 +18,7 @@
 <script>
 var r=document.documentElement;window.__forjaHostTheme=r.getAttribute('data-theme');
 try{if(sessionStorage.getItem('forjaSplash'))r.classList.add('nosplash')}catch(e){}
-try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t==='light'||t==='dark')r.setAttribute('data-theme',t)}catch(e){}
+try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);r.classList.add('theme-'+t)}}catch(e){}
 </script>
 </head>
 <body>
