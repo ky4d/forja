@@ -13,6 +13,7 @@ import { kmText, paceText, KINDS as CARDIO } from '../logic/cardio.js';
 import { scoreText } from '../logic/formats.js';
 import { RPE } from '../logic/adapt.js';
 import { setTag } from '../logic/special.js';
+import { matches } from '../logic/search.js';
 import { openCard, cardOfEntry } from './card.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, parseISO, today, addDays, fmtMin } from '../util.js';
@@ -37,7 +38,7 @@ const draw = app => E ? editor(app) : list(app);
 
 function list(app) {
   const all = store.get().history, t = q.trim().toLowerCase();
-  const hit = h => !t || (h.name + ' ' + [...new Set((h.log || []).map(s => EX[s.ex]?.name || ''))].join(' ')).toLowerCase().includes(t);
+  const hit = h => !t || matches(t, h.name + ' ' + [...new Set((h.log || []).map(s => EX[s.ex]?.name || ''))].join(' '));
   const found = all.map((h, i) => ({ h, i })).filter(x => hit(x.h)), page = found.slice(0, shown), by = new Map();
   page.forEach(x => { const k = x.h.date.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
   app.innerHTML = `<section class="wrap pad histpage">

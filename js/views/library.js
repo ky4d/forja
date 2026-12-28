@@ -4,6 +4,7 @@ import { TYPES, MUSCLES, EQUIP } from '../data/catalog.js';
 import { exerciseCard, mountCanvases, bindOpen } from './ui.js';
 import { ICON } from './icons.js';
 import { favs, favFirst, isFav } from '../logic/favs.js';
+import { matches } from '../logic/search.js';
 import { esc, $, $$ } from '../util.js';
 
 const TICON = { todos: ICON.grid, fav: ICON.star, fuerza: ICON.dumbbell, cardio: ICON.heart, core: ICON.core, movilidad: ICON.stretch };
@@ -30,12 +31,11 @@ export function render(app) {
 
   const grid = $('#grid', app);
   const draw = () => {
-    const q = f.q.trim().toLowerCase();
     const list = favFirst(EXERCISES, 'ex').filter(e =>
       (f.type === 'todos' || (f.type === 'fav' ? isFav('ex', e.id) : e.type === f.type)) &&
       (!f.muscle || e.primary.includes(f.muscle) || e.secondary.includes(f.muscle)) &&
       (!f.equip || e.equip.includes(f.equip)) &&
-      (!q || (e.name + ' ' + e.desc).toLowerCase().includes(q)));
+      matches(f.q, e.name + ' ' + e.desc));
     $('#rcount', app).textContent = `${list.length} ${list.length === 1 ? 'ejercicio' : 'ejercicios'}`;
     grid.innerHTML = list.length ? list.map(exerciseCard).join('') : `<p class="empty">${f.type === 'fav' && !favs('ex').length ? 'Aún no tienes favoritos. Abre un ejercicio y toca la estrella para tenerlo aquí.' : 'Ningún ejercicio coincide con estos filtros.'}</p>`;
     mountCanvases(grid);

@@ -1,5 +1,5 @@
 // Arranque y enrutado por hash.
-import { setRender } from './nav.js';
+import { setRender, navigateNow, landing } from './nav.js';
 import { render as home } from './views/home.js';
 import { render as library } from './views/library.js';
 import { renderSessions, renderCircuits } from './views/routines.js';
@@ -31,12 +31,13 @@ import { render as historial } from './views/history.js';
 import { render as targets } from './views/targets.js';
 import { render as volume } from './views/volume.js';
 import { render as year } from './views/year.js';
+import { render as buscar, fresh as newSearch } from './views/search.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar, semana: week, ejercicio: exercise, formatos: formats, tests,
-  historial, metas: targets, series: volume, ano: year,
+  historial, metas: targets, series: volume, ano: year, buscar,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
@@ -54,8 +55,10 @@ const GROUPS = {
 const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) || 'inicio';
 
 function tabs(name) {
-  const tab = tabOf(name), sub = GROUPS[tab].sub, el = document.getElementById('subnav');
+  // El buscador no es de ninguna pestaña: se marca la lupa
+  const tab = name === 'buscar' ? '' : tabOf(name), sub = GROUPS[tab]?.sub, el = document.getElementById('subnav');
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
+  document.getElementById('searchbtn').toggleAttribute('aria-current', !tab);
   el.hidden = !sub;
   el.innerHTML = sub ? sub.map(([r, t]) => `<a href="#${r}"${r === name ? ' aria-current="page"' : ''}>${t}</a>`).join('') : '';
   el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -85,7 +88,14 @@ function go() {
   app.onclick = app.oninput = null;
   cleanup = ROUTES[name](app, arg) || null;
   scrollTo(0, 0);
+  landing(app);
 }
+
+// Lupa de la cabecera: abre el buscador vacío y con el teclado listo
+document.getElementById('searchbtn').addEventListener('click', e => {
+  e.preventDefault(); newSearch(); navigateNow('buscar');
+  document.getElementById('gq')?.focus({ preventScroll: true });
+});
 
 // Punto en «Logros» cuando hay medallas nuevas sin ver
 function achBadge() {

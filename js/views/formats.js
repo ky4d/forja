@@ -19,6 +19,7 @@ let R = null;      // en curso: { f, acc, t0, fails, idx, reps, cue }
 let done = null;   // recién terminado
 let draft = null;  // creando uno
 let kind = 'todos';
+export const showKind = k => { kind = k; };
 try { R = JSON.parse(localStorage.getItem(KEY)); if (R && !(R.f?.items?.length && R.f.items.every(i => EX[i.ex]))) R = null; if (R) R.t0 = null; } catch { R = null; }
 
 // Segundos desde el inicio (negativos durante la cuenta atrás)

@@ -12,6 +12,7 @@ import { esc, $, $$, fmtMin, DAYS, DAYS_SHORT, today, addDays, mondayOf, iso, pa
 
 let selWeek = null, selMonth = null;
 export const showWeek = id => { selWeek = id; };
+export const showMonth = id => { selMonth = id; };
 
 const dayCell = (sid, i, mod, extra = '') => {
   const s = sid && SESS[sid];

@@ -1719,3 +1719,29 @@ html.gym .live2 .count b.t{font-size:36px}
 .yact{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .btn.ghostw{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)}
 .ynav{display:flex;align-items:center;justify-content:space-between;padding-top:12px;font-size:14px;font-weight:700}
+
+/* ---------- Buscador general ---------- */
+.searchbtn{margin:0 0 0 auto;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.searchbtn svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.searchbtn[aria-current]{background:var(--panel);color:var(--red)}
+.searchbtn + .themebtn{margin-left:-8px}
+.searchpage .searchbar{margin-bottom:14px;min-width:0}
+.searchpage .searchbar input{min-width:0;-webkit-appearance:none;appearance:none}
+.searchpage input::-webkit-search-cancel-button{display:none}
+.sclear{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;border-radius:14px;cursor:pointer}
+.sclear[hidden]{display:none}
+.sclear:focus-visible{outline:3px solid var(--red)}
+.searchpage h2{font-size:17px;margin:20px 0 8px}
+.searchpage mark{background:none;color:var(--red)}
+.sthumb{width:52px;height:44px;flex:none;border-radius:12px;background:var(--panel2)}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.srecent{flex-wrap:wrap}
+.srecent button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfilter small{opacity:.65;font-weight:600}
+.smore{margin-top:8px}
+.sfuzzy{margin:12px 0 0}
+.snone{padding:28px 4px}
+.snone p{margin:0 0 6px}
+.landed{animation:landed 1.8s ease-out}
+h2.landed,h3.landed{border-radius:8px}
+@keyframes landed{0%,55%{outline:3px solid var(--red);outline-offset:3px}100%{outline:3px solid transparent;outline-offset:3px}}
