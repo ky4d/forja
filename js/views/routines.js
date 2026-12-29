@@ -1,4 +1,5 @@
 // Sesiones diarias y circuitos.
+import { ICON } from './icons.js';
 import { SESSIONS, CIRCUITS, CIRC, SESS } from '../data/routines.js';
 import { EX } from '../data/exercises.js';
 import { LEVELS } from '../data/catalog.js';
@@ -28,7 +29,7 @@ export function blockHTML(b) {
 
 export function renderSessions(app) {
   app.innerHTML = `<section class="wrap pad">
-    <h1>Sesiones diarias</h1>
+    <header class="listhead"><h1>Sesiones diarias</h1><a class="btn small" href="#crear">${ICON.plus}Crear</a></header>
     <p class="lead">Cada sesión es un entrenamiento de un día: calentamiento, bloque principal y vuelta a la calma. Pulsa un ejercicio para ver cómo se hace.</p>
     <div class="cards2">${favFirst(SESSIONS, 'ses').map(s => {
       const secs = totalSecs(buildSteps(s));
@@ -54,7 +55,7 @@ export function renderSessions(app) {
 
 export function renderCircuits(app) {
   app.innerHTML = `<section class="wrap pad">
-    <h1>Circuitos</h1>
+    <header class="listhead"><h1>Circuitos</h1><a class="btn small" href="#crear">${ICON.plus}Crear</a></header>
     <p class="lead">Encadenas los ejercicios por tiempo, uno tras otro, y repites la vuelta. La barra muestra una vuelta: <span class="key w">trabajo</span> <span class="key r">pausa</span>.</p>
     <div class="cards2">${favFirst(CIRCUITS, 'circ').map(c => {
       const secs = totalSecs(buildSteps(circuitSession(c)));

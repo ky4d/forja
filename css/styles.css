@@ -1952,3 +1952,31 @@ html.gym .plbtn{min-height:52px;font-size:17px}
 .foldb .seg.mini button{flex:1 1 auto}
 /* Móviles muy estrechos */
 @media(max-width:360px){.seg,.chips{flex-wrap:wrap}.rctl{gap:6px}.rctl .btn{padding-inline:10px;min-width:0}.rctl .btn.round{width:52px;height:52px;padding:0}}
+/* Fichas de arriba: en el móvil ocupan todo el ancho y caben siempre, sin desplazarse */
+@media(max-width:600px){
+  .subnav:has(a + a){width:auto;max-width:none}
+  .subnav:has(a + a) a{flex:1 1 auto;padding-inline:6px;text-align:center}
+}
+@media(max-width:350px){.subnav:has(a + a){gap:0;padding:3px}.subnav:has(a + a) a{font-size:13px;padding-inline:4px}}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.listhead h1{min-width:0}
+.listhead .btn{flex:none}
+.listhead .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.planpick{display:flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:16px;background:var(--panel2);max-width:340px}
+.planpick a{flex:1;text-align:center;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:650;color:var(--mute);text-decoration:none}
+.planpick a[aria-current]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.planpick a:focus-visible{outline:3px solid var(--red)}
+/* Tipos de ejercicio y nombres de plan: todos a la vista, sin tiras cortadas */
+.planpick ~ .chips.scroll{flex-wrap:wrap;overflow:visible}
+@media(max-width:600px){
+  .typetiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:0;padding-inline:0;overflow:visible}
+  .typetiles button{min-width:0;padding:10px 11px;gap:6px}
+  .typetiles .ic{width:30px;height:30px;border-radius:10px}
+  .planpick{max-width:none}
+}
+.listhead + .planpick{margin-top:12px}
+@media(max-width:600px){
+  .planpick ~ .chips.scroll{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-inline:0;padding-inline:0}
+  .planpick ~ .chips.scroll button{min-width:0;min-height:48px;padding:8px 12px;text-align:left;font-size:14px;line-height:1.25;white-space:normal}
+}
+@media(max-width:360px){.frow2 .pillsel{flex-direction:column;align-items:flex-start;gap:0;padding-block:7px}.frow2 .pillsel select{width:100%;padding-left:0}}

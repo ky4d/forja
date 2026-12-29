@@ -9,6 +9,7 @@ import { setMyWeekDay } from '../logic/custom.js';
 import { SESSIONS } from '../data/routines.js';
 import { startWorkout } from './player.js';
 import { levelDots } from './ui.js';
+import { ICON } from './icons.js';
 import { esc, $, $$, fmtMin, DAYS, DAYS_SHORT, today, addDays, mondayOf, iso, parseISO } from '../util.js';
 
 let selWeek = null, selMonth = null;
@@ -22,6 +23,10 @@ const dayCell = (sid, i, mod, extra = '') => {
     : `<div class="day rest" ${extra}><span class="dname">${DAYS[i]}</span><strong>Descanso</strong><span class="muted">Recupera</span></div>`;
 };
 
+// Semanal y Mensual comparten la ficha «Planes»: se cambia de uno a otro aquí
+const planHead = (on, title) => `<header class="listhead"><h1>${title}</h1><a class="btn small" href="#crear">${ICON.plus}Crear</a></header>
+    <nav class="planpick" aria-label="Tipo de plan">${[['semanal', 'Semanal'], ['mensual', 'Mensual']].map(([r, t]) => `<a href="#${r}"${r === on ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+
 export function renderWeekly(app) {
   const st = store.get();
   selWeek ??= st.weekly;
@@ -29,7 +34,7 @@ export function renderWeekly(app) {
   const sessions = p.days.filter(Boolean).length;
   const mins = p.days.reduce((t, sid) => t + (sid ? totalSecs(buildSteps(SESS[sid])) : 0), 0);
   app.innerHTML = `<section class="wrap pad">
-    <h1>Plan semanal</h1>
+    ${planHead('semanal', 'Plan semanal')}
     <p class="lead">Qué sesión toca cada día de la semana. El plan activo decide lo que ves en Inicio.</p>
     ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, decide lo que toca cada día. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${WEEKLY.map(w => `<button role="tab" data-w="${w.id}" class="${w.id === selWeek ? 'on' : ''}">${esc(w.name)}${w.id === st.weekly ? ' · activo' : ''}</button>`).join('')}</div>
@@ -61,7 +66,7 @@ export function renderMonthly(app) {
   const maxF = Math.max(...m.weeks.map(w => w.reps * (1 + w.sets / 4)));
 
   app.innerHTML = `<section class="wrap pad">
-    <h1>Programa mensual</h1>
+    ${planHead('mensual', 'Programa mensual')}
     <p class="lead">Cuatro semanas sobre un plan semanal con progresión: el volumen sube y la última semana se ajusta para recuperar.</p>
     ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, tiene prioridad sobre los programas mensuales. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${MONTHLY.map(x => `<button role="tab" data-m="${x.id}" class="${x.id === selMonth ? 'on' : ''}">${esc(x.name)}${x.id === st.monthly ? ' · activo' : ''}</button>`).join('')}</div>

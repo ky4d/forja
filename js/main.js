@@ -50,7 +50,7 @@ const ROUTES = {
 const GROUPS = {
   inicio: { routes: ['inicio', 'semana'] },
   ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear', 'importar'],
-    sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Semanal'], ['mensual', 'Mensual'], ['crear', '+ Crear']] },
+    sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Planes']] }, // «Crear» es un botón en cada lista
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos', 'intervalos'] },
   progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano', 'comparar', 'mas'],
     sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['historial', 'Historial'], ['mas', 'Más']] },
@@ -61,7 +61,7 @@ const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) |
 
 function tabs(name) {
   // El buscador no es de ninguna pestaña: se marca la lupa
-  const tab = name === 'buscar' ? '' : tabOf(name), sub = name === 'perfil' ? null : GROUPS[tab]?.sub, chip = MORE.includes(name) ? 'mas' : name, el = document.getElementById('subnav');
+  const tab = name === 'buscar' ? '' : tabOf(name), sub = name === 'perfil' ? null : GROUPS[tab]?.sub, chip = MORE.includes(name) ? 'mas' : name === 'mensual' ? 'semanal' : name, el = document.getElementById('subnav');
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
   document.getElementById('searchbtn').toggleAttribute('aria-current', !tab);
   el.hidden = !sub;
