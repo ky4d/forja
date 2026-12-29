@@ -8,6 +8,12 @@ const litres = ml => ml >= 1000 ? `${nf(ml / 1000)} l` : `${ml} ml`;
 const lvl = (v, t) => !v ? 0 : v >= t ? 4 : v >= t * .8 ? 3 : v >= t * .5 ? 2 : 1;
 const PCT = ['nada', 'menos de la mitad', 'más de la mitad', 'casi', 'objetivo cumplido'];
 
+// Resumen de una línea para la fila plegada
+export function intakeLine() {
+  const t = targets(), d = dayIntake();
+  return `${d.p} de ${t.protein} g · ${litres(d.w)} de ${litres(t.water)}`;
+}
+
 let undo = []; // últimas sumas de esta visita, para deshacer
 
 function meter(label, v, t, fmt) {
@@ -26,7 +32,7 @@ function html() {
     ${meter('Agua', d.w, t.water, litres)}
     <div class="ibtns">${W_STEPS.map(ml => `<button class="btn small" type="button" data-ik="w" data-amt="${ml}">+ ${ml === 250 ? 'Vaso' : 'Botella'} (${ml} ml)</button>`).join('')}
       ${undo.length ? '<button class="link small" type="button" id="iundo">Deshacer</button>' : ''}</div>
-    <p class="muted small">${t.known ? `Objetivo con tu peso: ${t.fromPlan ? `${nf(t.perKg)} g de proteína por kilo, según tu objetivo` : '1,6 g de proteína por kilo'} y unos 35 ml de agua por kilo${t.train ? ', más medio litro porque hoy entrenas' : ''}.` : 'Objetivo orientativo: <a href="#perfil">apunta tu peso en Mi perfil</a> para ajustarlo a ti.'}
+    <p class="muted small">${t.known ? `Objetivo con tu peso: ${t.fromPlan ? `${nf(t.perKg)} g de proteína por kilo, según tu objetivo` : '1,6 g de proteína por kilo'} y unos 35 ml de agua por kilo${t.train ? ', más medio litro porque hoy entrenas' : ''}.` : 'Objetivo orientativo: <a href="#perfil=medidas">apunta tu peso en Mi perfil</a> para ajustarlo a ti.'}
       Referencias: 100 g de pollo o atún ≈ 25 g · 1 huevo ≈ 6 g · 1 yogur griego ≈ 10 g · 1 batido ≈ 25 g.</p>
     <details class="iwk"><summary>Últimos 7 días</summary>
       <div class="iweeks" aria-hidden="true">${row('Proteína', 'p', 'tp', v => `${v} g`)}${row('Agua', 'w', 'tw', litres)}
@@ -38,14 +44,14 @@ function html() {
   </div>`;
 }
 
-export function intakeCard(box) {
+export function intakeCard(box, onChange) {
   if (!box) return;
   undo = [];
   const draw = (focusSel) => {
     const open = $('.iwk', box)?.open;
     box.innerHTML = html();
     if (open) $('.iwk', box).open = true;
-    if (focusSel) $(focusSel, box)?.focus();
+    if (focusSel) { $(focusSel, box)?.focus(); onChange?.(); }
   };
   box.onclick = e => {
     const b = e.target.closest('[data-ik]');

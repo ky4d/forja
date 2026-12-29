@@ -16,12 +16,14 @@ export function plateaus(hist, acts = store.get().plateau || {}, now = today()) 
   const out = [];
   if (comeback(now)) return out; // recién vuelto de una pausa es normal estar por debajo de tu marca
   for (const id of loggedExercises(hist)) {
+    if (['movilidad', 'cardio'].includes(EX[id].type)) continue; // calentar, estirar o hacer intervalos no se mide por marcas
     const ser = exerciseSeries(hist, id);
     if (ser.length < 4) continue;
     let best = -Infinity, bi = -1;
     ser.forEach((s, i) => { if (bi < 0 || s.y > best * 1.005) { best = Math.max(best, s.y); bi = i; } });
     const since = ser.slice(bi + 1), last = ser.at(-1);
     if (since.length < 3) continue;
+    if (metricOf(id).key === 'secs' && since.every(s => s.y === best)) continue; // siempre los segundos que marca la sesión
     const span = days(parseISO(ser[bi].date), parseISO(last.date));
     if (span < 14 || days(parseISO(last.date), now) > 21) continue;
     // Ya elegiste qué hacer: no se vuelve a avisar hasta 3 sesiones después

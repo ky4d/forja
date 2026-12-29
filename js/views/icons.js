@@ -19,6 +19,7 @@ export const ICON = {
   repeat: sv('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
   circuit: sv('<path d="M12 3a9 9 0 1 1-9 9"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>'),
   search: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  sliders: sv('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'),
   moon: sv('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   grid: sv('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
   move: sv('<circle cx="12" cy="5" r="2"/><path d="M4 21l4-6 4 2 4-6 4 2"/><path d="M8 15l-1-5 5-1 3 3"/>'),

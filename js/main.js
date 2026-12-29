@@ -35,36 +35,37 @@ import { render as buscar, fresh as newSearch } from './views/search.js';
 import { render as pausa } from './views/pause.js';
 import { render as comparar } from './views/compare.js';
 import { render as glosario, initGloss } from './views/gloss.js';
+import { render as mas, MORE } from './views/more.js';
 import { render as intervalos } from './views/intervals.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar, semana: week, ejercicio: exercise, formatos: formats, tests,
-  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos,
+  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos, mas,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
-// tienen subapartados que se muestran arriba como fichas.
+// tienen subapartados que se muestran arriba como fichas. Lo menos diario de Progreso va en «Más».
 const GROUPS = {
   inicio: { routes: ['inicio', 'semana'] },
   ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear', 'importar'],
     sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Semanal'], ['mensual', 'Mensual'], ['crear', '+ Crear']] },
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos', 'intervalos'] },
-  progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano', 'comparar'],
-    sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['resumen', 'Mes'], ['logros', 'Logros'], ['tests', 'Tests']] },
+  progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano', 'comparar', 'mas'],
+    sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['historial', 'Historial'], ['mas', 'Más']] },
   perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos', 'pausa', 'glosario'],
-    sub: [['perfil', 'Mi perfil'], ['objetivo', 'Mi objetivo'], ['molestias', 'Molestias'], ['fotos', 'Fotos']] },
+    sub: [['perfil', '‹ Yo']] }, // «Yo» es una lista: desde cada apartado se vuelve a ella
 };
 const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) || 'inicio';
 
 function tabs(name) {
   // El buscador no es de ninguna pestaña: se marca la lupa
-  const tab = name === 'buscar' ? '' : tabOf(name), sub = GROUPS[tab]?.sub, el = document.getElementById('subnav');
+  const tab = name === 'buscar' ? '' : tabOf(name), sub = name === 'perfil' ? null : GROUPS[tab]?.sub, chip = MORE.includes(name) ? 'mas' : name, el = document.getElementById('subnav');
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
   document.getElementById('searchbtn').toggleAttribute('aria-current', !tab);
   el.hidden = !sub;
-  el.innerHTML = sub ? sub.map(([r, t]) => `<a href="#${r}"${r === name ? ' aria-current="page"' : ''}>${t}</a>`).join('') : '';
+  el.innerHTML = sub ? sub.map(([r, t]) => `<a href="#${r}"${r === chip ? ' aria-current="page"' : ''}>${t}</a>`).join('') : '';
   el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -101,10 +102,10 @@ document.getElementById('searchbtn').addEventListener('click', e => {
   document.getElementById('gq')?.focus({ preventScroll: true });
 });
 
-// Punto en «Logros» cuando hay medallas nuevas sin ver
+// Punto en «Progreso» y «Más» cuando hay medallas nuevas sin ver
 function achBadge() {
   const n = route === 'logros' ? 0 : unseenCount(), txt = n ? ` (${n} ${n === 1 ? 'logro nuevo' : 'logros nuevos'})` : '';
-  const a = document.querySelector('#nav a[data-tab="progreso"]'), s = document.querySelector('#subnav a[href="#logros"]');
+  const a = document.querySelector('#nav a[data-tab="progreso"]'), s = document.querySelector('#subnav a[href="#mas"]');
   a?.classList.toggle('newdot', n > 0);
   a?.setAttribute('aria-label', 'Progreso' + txt);
   s?.classList.toggle('newdot', n > 0);

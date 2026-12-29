@@ -12,12 +12,14 @@ export function navigateNow(name) {
 }
 // Abre una pantalla y va a un punto de ella: un selector, o «h:Título» para buscar un título
 export function jump(name, at) { target = at || null; navigate(name); }
+export const aim = at => { target = at; }; // desde la propia pantalla, antes de landing()
 export function landing(app) {
   const at = target; target = null;
   if (!at) return;
   const hit = at.startsWith('h:') ? [...app.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === at.slice(2)) : app.querySelector(at);
-  const box = hit?.closest('.panel,.card2,article') || hit;
-  if (!box) return;
+  if (!hit) return;
+  for (let d = hit.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; // si está plegado, se abre
+  const box = hit.matches('details') ? hit : hit.closest('.panel,.card2,article') || hit;
   const top = document.querySelector('header.top').getBoundingClientRect().height + 12;
   scrollTo(0, Math.max(0, box.getBoundingClientRect().top + scrollY - top));
   box.classList.add('landed');

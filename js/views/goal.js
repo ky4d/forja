@@ -246,7 +246,7 @@ function dashboard(app, p) {
       <div class="panel"><h3>Revisiones</h3><ul class="tips">${[...Array(Math.ceil(p.weeks / 4))].map((_, i) => {
         const w = Math.min(p.weeks, (i + 1) * 4), d = toReal(addDays(mon0, w * 7 - 1), start);
         return `<li class="${d < t ? 'past' : ''}"><b>${esc(fmtD(d, { day: 'numeric', month: 'short' }))}</b> · semana ${w}: ${w === p.weeks ? 'revisión final: compara tus marcas y tu peso con los del inicio.' : 'mira tus gráficas y anota tu peso y medidas.'}</li>`;
-      }).join('')}</ul><div class="actions"><a class="btn" href="#perfil">Anotar medidas</a><a class="btn" href="#progreso">Ver mi progreso</a></div></div>
+      }).join('')}</ul><div class="actions"><a class="btn" href="#perfil=medidas">Anotar medidas</a><a class="btn" href="#progreso">Ver mi progreso</a></div></div>
     </div>
     ${advice(p).map(a => `<p class="gnote${a.warn ? ' alert' : ''}">${esc(a.text)}</p>`).join('')}
     ${forYou(p)}

@@ -1,6 +1,7 @@
 // Reproductor de sesiones en tiempo real: animación guía, contador de repeticiones,
 // temporizadores de trabajo y descanso, avisos sonoros y resumen final.
 import { ICON } from './icons.js';
+import { fold } from './fold.js';
 import { EX } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView } from '../anim/view.js';
@@ -146,29 +147,37 @@ function renderPicker(app) {
   const recent = [], seen = new Set();
   for (const h of store.get().history) { if (recent.length >= 3) break; if (!seen.has(h.name) && canRepeat(h)) { seen.add(h.name); recent.push(h); } }
   const item = (attr, icon, name, sub) => `<button class="irow2" type="button" ${attr}><span class="ic">${icon}</span><span class="tx"><strong>${esc(name)}</strong><span>${esc(sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  // Lo que está a medias no se esconde: sale arriba hasta que lo termines
+  const ivCard = `<a class="restcard" href="#intervalos"><span class="ic">${ICON.trend}</span><span><strong>Intervalos</strong><span>${intervalActive() ? 'Tienes unos en pausa: sigue' : 'Cardio fuerte y suave, con pitidos'}</span></span></a>`;
+  const fmCard = `<a class="restcard" href="#formatos"><span class="ic">${ICON.bolt}</span><span><strong>Formatos</strong><span>${formatActive() ? 'Tienes uno en pausa: sigue' : 'EMOM, AMRAP y Tabata con récord'}</span></span></a>`;
+  const going = [...(intervalActive() ? [ivCard] : []), ...(formatActive() ? [fmCard] : [])];
   app.innerHTML = `<section class="wrap pad trainhub">
     <header class="phead2"><span class="ctype">Elige qué hacer</span><h1>Entrenar</h1></header>
     ${p.session ? `<article class="todaymini"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong><span class="tm-meta">${ICON.clock}${fmtMin(ts.secs)} · ${esc(p.session.focus || '')}</span>${timePick(ts)}</div><button class="btn light" data-today>${ICON.play}Empezar</button></article>` : ''}
-    <label class="switchrow gympick"><span class="ic">${ICON.moon}</span><span class="tx"><strong>Modo gimnasio</strong><span>Pantalla oscura con botones grandes y la pantalla siempre encendida durante el entreno guiado</span></span><input type="checkbox" role="switch" id="gympref" ${gymPref() ? 'checked' : ''}></label>
-    <h2>Herramientas</h2>
-    <div class="restcards hub">
+    ${going.length ? `<div class="restcards hub two2">${going.join('')}</div>` : ''}
+    <h2>Por tu cuenta</h2>
+    <div class="restcards hub two2">
       <a class="restcard" href="#libre"><span class="ic">${ICON.dumbbell}</span><span><strong>Entreno libre</strong><span>Series, reps y kilos a tu aire</span></span></a>
-      <a class="restcard" href="#intervalos"><span class="ic">${ICON.trend}</span><span><strong>Intervalos</strong><span>${intervalActive() ? 'Tienes unos en pausa: sigue' : 'Cardio fuerte y suave, con pitidos'}</span></span></a>
       <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
-      <button class="restcard" type="button" data-stretchall><span class="ic">${ICON.stretch}</span><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
-      <a class="restcard" href="#descanso"><span class="ic">${ICON.timer}</span><span><strong>Descanso</strong><span>Cuenta atrás con aviso</span></span></a>
-      <a class="restcard" href="#formatos"><span class="ic">${ICON.bolt}</span><span><strong>Formatos</strong><span>${formatActive() ? 'Tienes uno en pausa: sigue' : 'EMOM, AMRAP y Tabata con récord'}</span></span></a>
-      <a class="restcard" href="#tests"><span class="ic">${ICON.gauge}</span><span><strong>Tests de forma</strong><span>Mide cuánto mejoras</span></span></a>
-      <a class="restcard" href="#discos"><span class="ic">${ICON.disc}</span><span><strong>Discos</strong><span>Qué poner en la barra</span></span></a>
     </div>
     ${recent.length ? `<h2>Repetir un entreno reciente</h2>
     <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series · con tus pesos de ahora`)).join('')}</div>` : ''}
     ${fex.length + fses.length + fcir.length ? `<h2>Favoritos</h2>
     <div class="card2 ilist">${fses.map(s => item(`data-s="${s.id}"`, ICON.star, s.name, `Sesión · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}${fcir.map(c => item(`data-c="${c.id}"`, ICON.star, c.name, `Circuito · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}${fex.map(id => item(`data-fx="${id}"`, ICON.star, EX[id].name, 'Ejercicio · historial y práctica')).join('')}</div>` : ''}
-    <h2>Sesiones</h2>
-    <div class="card2 ilist">${favFirst(SESSIONS, 'ses').map(s => item(`data-s="${s.id}"`, ICON.dumbbell, s.name, `${s.focus} · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}</div>
-    <h2>Circuitos</h2>
-    <div class="card2 ilist">${favFirst(CIRCUITS, 'circ').map(c => item(`data-c="${c.id}"`, ICON.circuit, c.name, `${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}</div>
+    <h2>Todo lo demás</h2>
+    <div class="folds">
+      ${fold('en-ses', { icon: ICON.list, title: 'Sesiones', sub: `${SESSIONS.length} entrenos completos para elegir`, body: `<div class="ilist">${favFirst(SESSIONS, 'ses').map(s => item(`data-s="${s.id}"`, ICON.dumbbell, s.name, `${s.focus} · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}</div>` })}
+      ${fold('en-circ', { icon: ICON.circuit, title: 'Circuitos', sub: `${CIRCUITS.length} por tiempo, con vueltas`, body: `<div class="ilist">${favFirst(CIRCUITS, 'circ').map(c => item(`data-c="${c.id}"`, ICON.circuit, c.name, `${c.work}/${c.rest} s · ${c.rounds} vueltas · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}</div>` })}
+      ${fold('en-mas', { icon: ICON.grid, title: 'Más herramientas', sub: 'Estirar, descanso, discos, intervalos, formatos y tests', body: `<div class="restcards hub two2">
+        <button class="restcard" type="button" data-stretchall><span class="ic">${ICON.stretch}</span><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
+        <a class="restcard" href="#descanso"><span class="ic">${ICON.timer}</span><span><strong>Descanso</strong><span>Cuenta atrás con aviso</span></span></a>
+        <a class="restcard" href="#discos"><span class="ic">${ICON.disc}</span><span><strong>Discos</strong><span>Qué poner en la barra</span></span></a>
+        ${intervalActive() ? '' : ivCard}
+        ${formatActive() ? '' : fmCard}
+        <a class="restcard" href="#tests"><span class="ic">${ICON.gauge}</span><span><strong>Tests de forma</strong><span>Mide cuánto mejoras</span></span></a>
+      </div>` })}
+      <label class="lrow gympick"><span class="ic">${ICON.moon}</span><span class="tx"><strong>Modo gimnasio</strong><span>Pantalla oscura y siempre encendida, con botones grandes</span></span><input type="checkbox" role="switch" id="gympref" ${gymPref() ? 'checked' : ''}></label>
+    </div>
   </section>`;
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(ts.session, ts.mod));
   bindTimePick(app, () => { const y = scrollY; renderPicker(app); scrollTo(0, y); });
@@ -217,6 +226,7 @@ function renderSummary(app) {
   $('#prog', app).onclick = () => { W = null; persist(); navigate('progreso'); };
 }
 
+let optsOpen = false; // «Opciones» abiertas durante el entreno
 function renderLive(app) {
   const tog = (id, ic, label) => `<button class="ptog" id="${id}" type="button" aria-pressed="false" aria-label="${label}" title="${label}">${ICON[ic]}<span>${label}</span></button>`;
   app.innerHTML = `<section class="play live2">
@@ -228,9 +238,12 @@ function renderLive(app) {
         <button class="btn small pendbtn" id="pend" type="button">Terminar</button>
       </div>
       <div class="pbar" aria-hidden="true"><i id="pprog"></i></div>
-      <div class="ptools" role="group" aria-label="Opciones del entreno">
+      <div class="ptools">
+        <button class="plbtn" id="plist" type="button" aria-haspopup="dialog">${ICON.list}<span class="pltx"><strong>Ver ejercicios</strong><span class="pstep" id="pstep"></span></span></button>
+        <button class="plbtn poptbtn" id="popt" type="button" aria-expanded="${optsOpen}" aria-controls="popts">${ICON.sliders}<strong>Opciones</strong></button>
+      </div>
+      <div class="popts" id="popts" role="group" aria-label="Opciones del entreno"${optsOpen ? '' : ' hidden'}>
         ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}<button class="ptog ptempo" id="ptempo" type="button" aria-pressed="false">${ICON.gauge}<span></span></button>
-        <button class="plbtn" id="plist" type="button" aria-haspopup="dialog">${ICON.list}<strong>Ver ejercicios</strong><span class="pstep" id="pstep"></span></button>
       </div>
       <div class="pgrid">
         <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span><div class="tempobar" id="ptbar" hidden aria-hidden="true"></div></div>
@@ -376,6 +389,7 @@ function renderLive(app) {
     });
   }
   el('plist').onclick = openPlan;
+  el('popt').onclick = () => { optsOpen = !optsOpen; el('popts').hidden = !optsOpen; el('popt').setAttribute('aria-expanded', optsOpen); };
   // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
   function origOf(id) {
     const back = Object.fromEntries(Object.entries(W.swaps || {}).map(([a, b]) => [b, a]));

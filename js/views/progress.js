@@ -8,9 +8,10 @@ import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercise
 import { barChart, lineChart, heatmap } from './charts.js';
 import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
 import { plateaus, plateauText, ACTIONS as PL_ACTIONS, choosePlateau } from '../logic/plateau.js';
-import { navigate } from '../nav.js';
+import { navigate, aim } from '../nav.js';
 import { gl } from './gloss.js';
 import { ICON } from './icons.js';
+import { fold } from './fold.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
 let demo = false, bmode = 'semana', metric = 'mins', exSel = null, msg = '';
@@ -28,8 +29,9 @@ const METRICS = {
   sets: { name: 'Series', unit: 'series', of: w => w.sets },
 };
 
-export function render(app) {
+export function render(app, arg) {
   draw(app);
+  if (arg === 'estanc') aim('#estanc'); // desde el aviso de Hoy
   return () => { demo = false; };
 }
 
@@ -64,6 +66,10 @@ function draw(app) {
   const plats = plateaus(hist, demo ? {} : undefined);
   const recs = records(hist).sort((a, b) => b.date < a.date ? -1 : 1);
 
+  const dm = dayMinutes(hist), m0 = addDays(mondayOf(today()), -15 * 7), k0 = iso(m0);
+  const days16 = Object.keys(dm).filter(k => k >= k0 && dm[k] > 0).length;
+  const lastBw = [...data.bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1).at(-1);
+
   app.innerHTML = `<section class="wrap pad">
     <header class="phead2"><span class="ctype">Tu evolución</span><h1>Progreso</h1></header>
     ${demo ? `<div class="toast demo"><span>Datos de ejemplo, inventados para que veas cómo queda. No se guardan.</span><button class="btn small" id="real">Ver mis datos</button></div>` : ''}
@@ -74,29 +80,18 @@ function draw(app) {
       <div><i class="si s3">${ICON.layers}</i><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
       <div><i class="si s4">${ICON.bolt}</i><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
     </div>
-    ${demo ? '' : `<div class="restcards hub phub">
-      <a class="restcard" href="#historial"><span class="ic">${ICON.list}</span><span><strong>Historial</strong><span>Corregir, borrar o añadir entrenos</span></span></a>
-      <a class="restcard" href="#metas"><span class="ic">${ICON.target}</span><span><strong>Metas</strong><span>Una marca, una fecha y el camino</span></span></a>
-      <a class="restcard" href="#series"><span class="ic">${ICON.layers}</span><span><strong>Series de la semana</strong><span>Qué músculos se quedan cortos</span></span></a>
-      <a class="restcard" href="#ano"><span class="ic">${ICON.star}</span><span><strong>Tu año</strong><span>El resumen, pantalla a pantalla</span></span></a>
-    </div>`}
-    ${plats.length ? `<h2 id="estanc">Estancamientos</h2>
-      <p class="muted small">Ejercicios que llevan 3 sesiones o más sin superar tu mejor marca, durante 2 semanas o más. Es normal: elige cómo desatascarte.</p>
-      <div class="plats">${plats.map(p => `<div class="plcard" data-pl="${p.id}"><span class="ctype">Estancado</span><strong>${esc(EX[p.id].name)}</strong><p>${esc(plateauText(p))}.</p>
-        ${demo ? '' : `<div class="actions">${Object.entries(PL_ACTIONS).filter(([, a]) => !a.only || p.weighted).map(([k, a]) => `<button class="btn small${k === (p.weighted ? 'bajar' : 'rango') ? ' primary' : ''}" type="button" data-plact="${k}">${esc(a.name)}</button>`).join('')}</div>`}</div>`).join('')}</div>` : ''}
-
     <div class="sechead"><h2>${wk.at(-1).sessions ? `Esta semana: ${thisW} ${M.unit}` : `Esta semana aún no has entrenado`}${delta != null && wk.at(-1).sessions ? `<small class="${delta >= 0 ? 'up' : 'down'}"> ${delta >= 0 ? '+' : ''}${delta} % frente a tu media</small>` : ''}</h2>
       <div class="seg" role="group" aria-label="Métrica">${Object.entries(METRICS).map(([k, v]) => `<button data-metric="${k}" class="${k === metric ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <p class="muted small">${M.name} por semana, últimas 12 semanas. La barra de la derecha es la semana actual.</p>
     <div id="cweek"></div>
     ${table(['Semana del', M.name], wk.map(w => [dshort(w.start), M.of(w)]))}
 
-    <h2>Constancia</h2>
-    <p class="muted small">Cada casilla es un día de las últimas 16 semanas; cuanto más oscura, más minutos entrenaste.</p>
-    <div id="cheat"></div>
-    <div class="hleg" aria-hidden="true"><span>Menos</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>Más</span></div>
-
-    <h2>Progreso por ejercicio</h2>
+    <div class="folds">
+      ${plats.length ? fold('estanc', { icon: ICON.gauge, title: 'Estancamientos', sub: `${plats.length} ${plats.length === 1 ? 'ejercicio' : 'ejercicios'}: ${esc(EX[plats[0].id].name)}${plats.length > 1 ? '…' : ''}`, body: `
+      <p class="muted small">Ejercicios que llevan 3 sesiones o más sin superar tu mejor marca, durante 2 semanas o más. Es normal: elige cómo desatascarte.</p>
+      <div class="plats">${plats.map(p => `<div class="plcard" data-pl="${p.id}"><span class="ctype">Estancado</span><strong>${esc(EX[p.id].name)}</strong><p>${esc(plateauText(p))}.</p>
+        ${demo ? '' : `<div class="actions">${Object.entries(PL_ACTIONS).filter(([, a]) => !a.only || p.weighted).map(([k, a]) => `<button class="btn small${k === (p.weighted ? 'bajar' : 'rango') ? ' primary' : ''}" type="button" data-plact="${k}">${esc(a.name)}</button>`).join('')}</div>`}</div>`).join('')}</div>` }) : ''}
+      ${fold('pr-ex', { icon: ICON.trend, title: 'Progreso por ejercicio', sub: exSel ? `${esc(EX[exSel].name)} · ${nf(ser.at(-1).y)} ${em.unit}` : 'Cómo sube cada uno', body: `
     ${exSel ? `<div class="exhead">
       <label class="nf wide"><span>Ejercicio</span><select id="exsel">${exs.map(id => `<option value="${id}" ${id === exSel ? 'selected' : ''}>${esc(EX[id].name)}</option>`).join('')}</select></label>
       <div class="kpis small dark">
@@ -110,19 +105,25 @@ function draw(app) {
       <p><a class="btn small" href="#ejercicio=${exSel}">Ver el historial completo ›</a></p>
       ${table(['Fecha', em.name, ...(isWeighted(exSel) ? ['Peso máx.', 'Volumen'] : []), 'Series'], ser.map(s => [dshort(parseISO(s.date)), `${nf(s.y)} ${em.unit}`, ...(isWeighted(exSel) ? [`${s.kg} kg`, `${Math.round(s.vol)} kg`] : []), s.sets]))}`
       : '<p class="empty">Las sesiones guardadas antes de esta versión no tienen series registradas. Entrena una sesión y aparecerá aquí.</p>'}
-
-    <div class="two">
-      <div><h2>Mapa del cuerpo</h2>
+      ` })}
+      ${fold('pr-rec', { icon: ICON.star, title: 'Récords personales', sub: recs.length ? `El último: ${esc(EX[recs[0].id].name)}, ${nf(recs[0].best)} ${recs[0].metric.unit}` : 'Aún no hay récords', body: `
+        ${recs.length ? `<div class="list">${recs.slice(0, 8).map(r => `<button class="row" data-ex="${r.id}"><strong>${esc(EX[r.id].name)}</strong>
+          <span>${nf(r.best)} ${r.metric.unit}${r.metric.key === 'rm' ? ` (1RM est.) · hasta ${nf(r.maxKg)} kg` : ''} · ${esc(dshort(parseISO(r.date)))}</span></button>`).join('')}</div>` : '<p class="empty">Aún no hay récords.</p>'}
+      ` })}
+      ${fold('pr-const', { icon: ICON.cal, title: 'Constancia', sub: `${days16} ${days16 === 1 ? 'día' : 'días'} de entreno en 16 semanas`, body: `
+    <p class="muted small">Cada casilla es un día de las últimas 16 semanas; cuanto más oscura, más minutos entrenaste.</p>
+    <div id="cheat"></div>
+    <div class="hleg" aria-hidden="true"><span>Menos</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>Más</span></div>
+      ` })}
+      ${fold('pr-mapa', { icon: ICON.user, title: 'Mapa del cuerpo', sub: 'Qué has trabajado y qué descansa', body: `
         <div class="seg mini" role="group" aria-label="Qué muestra el mapa">${Object.entries(BMODES).map(([k, v]) => `<button data-bmode="${k}" class="${k === bmode ? 'on' : ''}" aria-pressed="${k === bmode}">${v.name}</button>`).join('')}</div>
         <p class="muted small">${bmode === 'recup' ? 'Días desde que cada músculo trabajó como principal. Más oscuro: más reciente, aún recuperando.' : 'Series por músculo (las de músculo secundario cuentan la mitad). Más oscuro: más trabajo.'} Toca un músculo para ver el detalle.</p>
         ${bodyMapHTML(hist, bmode)}
-      </div>
-      <div><h2>Récords personales</h2>
-        ${recs.length ? `<div class="list">${recs.slice(0, 8).map(r => `<button class="row" data-ex="${r.id}"><strong>${esc(EX[r.id].name)}</strong>
-          <span>${nf(r.best)} ${r.metric.unit}${r.metric.key === 'rm' ? ` (1RM est.) · hasta ${nf(r.maxKg)} kg` : ''} · ${esc(dshort(parseISO(r.date)))}</span></button>`).join('')}</div>` : '<p class="empty">Aún no hay récords.</p>'}
-      </div>
+      ` })}
+      ${fold('pr-peso', { icon: ICON.scale, title: 'Peso corporal', sub: lastBw ? `${nf(lastBw.kg)} kg · ${esc(dshort(parseISO(lastBw.date)))}` : 'Anótalo para ver la tendencia', body: `
+        ${bodyAndBackup(st, data)}
+      ` })}
     </div>
-    ${bodyAndBackup(st, data)}
   </section>`;
 
   barChart($('#cweek', app), wk.map((w, i) => ({
@@ -130,7 +131,6 @@ function draw(app) {
     tip: [i === wk.length - 1 ? 'Esta semana' : `Semana del ${dshort(w.start)}`, `${w.mins} min · ${w.sessions} sesiones · ${w.sets} series`],
   })), { fmt: v => nf(v) });
 
-  const dm = dayMinutes(hist), m0 = addDays(mondayOf(today()), -15 * 7);
   heatmap($('#cheat', app), [...Array(16)].map((_, c) => [...Array(7)].map((_, r) => {
     const d = addDays(m0, c * 7 + r);
     if (d > today()) return null;
@@ -149,7 +149,7 @@ function draw(app) {
   $$('[data-bmode]', app).forEach(b => b.onclick = () => { bmode = b.dataset.bmode; draw(app); $(`[data-bmode="${bmode}"]`, app)?.focus(); });
   bindBodyMap(app);
   $('#exsel', app)?.addEventListener('change', e => { exSel = e.target.value; draw(app); });
-  $$('[data-ex]', app).forEach(b => b.onclick = () => { exSel = b.dataset.ex; draw(app); $('#exsel', app)?.scrollIntoView({ block: 'center' }); });
+  $$('[data-ex]', app).forEach(b => b.onclick = () => { exSel = b.dataset.ex; draw(app); $('#pr-ex', app).open = true; $('#exsel', app)?.scrollIntoView({ block: 'center' }); });
   bindBody(app, data);
   msg = '';
 }
@@ -158,7 +158,7 @@ function draw(app) {
 function bodyAndBackup(st, data) {
   const bw = [...data.bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1);
   const last = bw.at(-1), first = bw[0];
-  return `<div class="sechead"><h2>Peso corporal</h2><span class="seclinks"><a href="#fotos">Fotos de progreso ›</a><a href="#perfil">Todas mis medidas ›</a></span></div>
+  return `<div class="sechead"><h2>Peso corporal</h2><span class="seclinks"><a href="#fotos">Fotos de progreso ›</a><a href="#perfil=medidas">Todas mis medidas ›</a></span></div>
     ${bw.length ? `<p class="muted">${bw.length > 1 ? `${nf(last.kg)} kg ahora · ${last.kg - first.kg >= 0 ? '+' : ''}${nf(last.kg - first.kg)} kg desde el ${esc(dshort(parseISO(first.date)))}` : `${nf(last.kg)} kg el ${esc(dshort(parseISO(last.date)))}`}</p>` : '<p class="muted">Anota tu peso de vez en cuando (mejor a la misma hora) para ver la tendencia.</p>'}
     ${demo ? '' : `<form class="bwform" id="bwform">
       <label class="nf"><span>Fecha</span><input type="date" id="bwdate" value="${iso(today())}" max="${iso(today())}"></label>
@@ -167,7 +167,7 @@ function bodyAndBackup(st, data) {
     ${bw.length > 1 ? '<div id="cbw"></div>' : ''}
     ${bw.length ? table(['Fecha', 'Peso'], [...bw].reverse().map(b => [dshort(parseISO(b.date)), `${nf(b.kg)} kg`])) : ''}
     ${!demo && bw.length ? `<p class="small"><button class="link" id="bwundo">Borrar el último registro (${esc(dshort(parseISO(last.date)))}, ${nf(last.kg)} kg)</button></p>` : ''}
-    ${demo ? '' : `<p class="small"><a class="link" href="#perfil">Copia de seguridad de tus datos: en Mi perfil ›</a></p>`}`;
+    ${demo ? '' : `<p class="small"><a class="link" href="#perfil=copia">Copia de seguridad de tus datos: en Yo ›</a></p>`}`;
 }
 
 function bindBody(app, data) {
