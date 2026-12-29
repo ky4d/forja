@@ -1,0 +1,1 @@
+export const GRUPOS = ["nada", "pecho_sup", "pecho", "delt_ant", "delt_lat", "delt_post", "trap_sup", "trap_med", "dorsal", "manguito", "biceps", "triceps", "antebrazo", "recto", "oblicuos", "serrato", "lumbares", "gluteo", "gluteo_med", "cuadriceps", "aductores", "isquios", "gemelos", "soleo", "tibial", "flexor_cadera", "cuello"];

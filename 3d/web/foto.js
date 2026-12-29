@@ -1,0 +1,3 @@
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const [, , url, out, w = 1500, h = 900] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text())); await p.goto('http://localhost:8766/web/' + url); await p.waitForFunction(() => window.listo, null, { timeout: 60000 }); await p.screenshot({ path: out }); await b.close(); })().catch(e => { console.log(e.message.slice(0, 300)); process.exit(1); });

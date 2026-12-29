@@ -1,0 +1,2 @@
+cd /home/user/forja3d/web; export NODE_PATH=/opt/node-tools/node_modules
+(timeout 60 node mide.js | grep -v " t=" & timeout 60 node angulos.js b1 '[["sentadilla",1,90,5],["press",1,90,5],["press",0,20,20],["press",1,160,25,[0.3,0.75,-0.05,1.6]]]' & timeout 60 node angulos.js b2 '[["sentadilla",0,10,5,[0.4,1.42,0,0.8]],["sentadilla",0,190,5,[0.4,1.42,0,0.8]],["laterales",0,40,0,[0.27,0.8,0.05,0.8]],["laterales",0,90,0,[0.27,0.8,0.05,0.9]]]' & wait); for x in b1 b2; do ../py/env/bin/python tira.py $x 4; done

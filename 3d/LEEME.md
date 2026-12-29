@@ -1,0 +1,9 @@
+# Prueba 3D (futura versión 2.0)
+
+Fuera de la app: no se publica con ella. `pagina/` es el visor terminado; `py/` genera la figura y `web/` son las pruebas.
+
+Orden: `1_piezas.py` (atlas → piezas), `2_union.py` (superficie única), `3_malla.py` (malla ligera y huesos), `4_ayudantes.py` (pesos), `5_hornea.py` (texturas), `6_exporta.py` y `web/copia.sh`. Los scripts leen y escriben en `../out` y `../fuentes` (el atlas, que no se incluye por tamaño).
+
+## Licencia de la figura
+Adaptada de Z-Anatomy (CC BY-SA 4.0), basado en BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japón).
+Cambios: piezas unidas, más volumen muscular, esqueleto de animación y texturas nuevas. `cuerpo.bin`, `cuerpo.jpg` y `musculos.png` se comparten con licencia CC BY-SA 4.0.
