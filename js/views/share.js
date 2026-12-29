@@ -1,4 +1,5 @@
 // Compartir una rutina (enlace y código QR) e importarla (#importar=…).
+import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { CIRC } from '../data/routines.js';
 import qrcode from '../vendor/qrcode.js';
@@ -31,8 +32,8 @@ export async function openShare(kind, x) {
       </div>
     </div>`;
   const msg = t => { $('#shmsg', dlg).textContent = t; };
-  $('#shclose', dlg).onclick = () => dlg.close();
-  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  $('#shclose', dlg).onclick = () => closeSheet(dlg);
+  dlg.onclick = e => { if (e.target === dlg) closeSheet(dlg); };
   $('#shgo', dlg)?.addEventListener('click', () => navigator.share({ title: `Rutina «${x.name}» · Forja`, text: `Te paso mi rutina «${x.name}» para Forja:`, url }).catch(() => {}));
   $('#shcopy', dlg).onclick = async () => {
     try { await navigator.clipboard.writeText(url); msg('Enlace copiado.'); }

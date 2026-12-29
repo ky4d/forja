@@ -1,5 +1,6 @@
 // Imagen para compartir un entreno, un formato o tu año: se dibuja en el móvil
 // (1080 × 1350), sin subir nada a ningún sitio.
+import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { clipOf } from '../anim/view.js';
 import { drawScene, sample } from '../anim/skeleton.js';
@@ -103,8 +104,8 @@ export async function openCard(d) {
     <div class="cardbox"><img src="${url}" alt="Resumen de ${esc(d.title)}: ${esc(d.kpis.map(k => k.join(' ')).join(', '))}">
       <div class="actions">${can ? `<button class="btn primary" type="button" id="cdshare">${ICON.share}Compartir</button>` : ''}<a class="btn${can ? '' : ' primary'}" id="cdsave" href="${url}" download="${esc(name)}">Guardar imagen</a></div>
       <p class="small muted" id="cdmsg" role="status">En el iPhone también puedes mantener pulsada la imagen. Se crea en tu móvil: no se sube a ningún sitio.</p></div>`;
-  $('#cdclose', dlg).onclick = () => dlg.close();
-  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  $('#cdclose', dlg).onclick = () => closeSheet(dlg);
+  dlg.onclick = e => { if (e.target === dlg) closeSheet(dlg); };
   dlg.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 1000), { once: true });
   $('#cdshare', dlg)?.addEventListener('click', () => navigator.share({ files: [file] }).catch(e => { if (e?.name !== 'AbortError') $('#cdmsg', dlg).textContent = 'No se ha podido compartir. Prueba con «Guardar imagen».'; }));
   if (!dlg.open) dlg.showModal();

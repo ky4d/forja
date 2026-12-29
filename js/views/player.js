@@ -1,5 +1,6 @@
 // Reproductor de sesiones en tiempo real: animación guía, contador de repeticiones,
 // temporizadores de trabajo y descanso, avisos sonoros y resumen final.
+import { an, count, rise, pulse, flash, drawPath, playRecord, TICK, POP } from '../anim/motion.js';
 import { ICON } from './icons.js';
 import { fold } from './fold.js';
 import { EX } from '../data/exercises.js';
@@ -21,8 +22,8 @@ import { tailorWarm } from '../logic/warmplan.js';
 import { stretchCardHTML, stretchFromLog } from './stretchcard.js';
 import { say, voiceOn, setVoice, voiceSupported, unlockVoice, kgWords, secsWords } from '../logic/voice.js';
 import { plateHTML, usesBar } from '../logic/plates.js';
-import { syncAchievements } from '../logic/achievements.js';
-import { celebrateHTML } from './achievements.js';
+import { syncAchievements, evaluate } from '../logic/achievements.js';
+import { celebrateHTML, levelGainHTML, playLevel } from './achievements.js';
 import { ghostHTML, monthAgo } from '../logic/ghost.js';
 import { ZONES } from '../logic/pain.js';
 import { gymPref, gymLook, setGym } from '../logic/gym.js';
@@ -40,7 +41,7 @@ import { openCard, cardOfEntry } from './card.js';
 import { pending, doNow, doLast } from '../logic/order.js';
 import { markOf } from '../logic/overview.js';
 import { planIntro, planDialog } from './planlist.js';
-import { bestSet, recordHTML } from '../logic/record.js';
+import { bestSet, recordHTML, newRecordHTML } from '../logic/record.js';
 import { diaryHTML, bindDiary } from './diary.js';
 import { candidates } from '../logic/compare.js';
 
@@ -189,21 +190,22 @@ function renderPicker(app) {
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRCUITS.find(c => c.id === b.dataset.c))));
 }
 
-function renderSummary(app) {
+function renderSummary(app, fresh = false) {
   const work = W.steps.filter(s => s.kind === 'work');
   const done = W.doneSets ?? work.filter(s => !s.mini).length;
   const vol = W.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
   const prs = W.prs || [], hist = store.get().history, entry = hist.find(x => x.date === W.entryDate && x.id === W.session.id);
   const canCmp = entry && (c => c.eq.length + c.some.length)(candidates(hist, entry));
   app.innerHTML = `<section class="hero"><div class="wrap hgrid one">
-    <div><span class="ctype">Sesión completada</span><h1>${esc(W.session.name)}</h1>
+    <div class="sumbox"><span class="ctype">Sesión completada</span><h1>${esc(W.session.name)}</h1>
     <div class="kpis"><div><b>${fmtTime(W.elapsed)}</b><span>tiempo total</span></div>
     <div><b>${done}</b><span>series hechas</span></div>
-    <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>ejercicios</span></div>
+    <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>${new Set(W.log.map(s => s.ex)).size === 1 ? 'ejercicio' : 'ejercicios'}</span></div>
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
     ${W.goals?.length ? `<div class="prs"><strong>¡Meta conseguida!</strong>${W.goals.map(t => `<span>${esc(EX[t.ex].name)}: ${esc(goalText(t))}</span>`).join('')}</div>` : ''}
     ${celebrateHTML(W.ach)}
+    ${W.xp ? levelGainHTML(W.xp[0], W.xp[1]) : ''}
     ${W.session.id !== 'estiramientos' && !W.session.blocks.some(b => b.cool) ? stretchCardHTML(W.log) : ''}
     ${W.log.length && W.session.id !== 'estiramientos' ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
@@ -211,6 +213,13 @@ function renderSummary(app) {
     ${entry ? diaryHTML(entry) : ''}
     <div class="actions">${W.log.length ? `<button class="btn light" type="button" id="simg">${ICON.image}Imagen para compartir</button>` : ''}${canCmp ? '<button class="btn ghost" type="button" id="scmp">Comparar con otro día</button>' : ''}<button class="btn ghost" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
+  // Recién terminado: las cifras suben una detrás de otra
+  if (fresh) {
+    const k = $$('.hero .kpis > div', app), to = [W.elapsed, done, new Set(W.log.map(s => s.ex)).size, Math.round(vol)];
+    k.forEach((x, i) => { rise(x, i * 220); count($('b', x), 0, to[i], 650, i === 0 ? fmtTime : i === 3 ? v => `${Math.round(v).toLocaleString('es-ES')} kg` : v => String(Math.round(v)), i * 220); });
+    [...$('.sumbox', app).children].filter(x => !x.matches('.ctype,h1,.kpis')).forEach((x, i) => rise(x, k.length * 220 + Math.min(i, 4) * 90));
+    if (W.xp) playLevel($('.lvgain .lvring', app), W.xp[0], W.xp[1], k.length * 220 + 500);
+  }
   $('#simg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(x => x.date === W.entryDate && x.id === W.session.id) || { date: W.entryDate || iso(today()), name: W.session.name, secs: W.elapsed, sets: done, log: W.log }, prs)));
   bindDiary(app, entry);
   $('#scmp', app)?.addEventListener('click', () => { const i = store.get().history.indexOf(entry); W = null; persist(); navigate('comparar=' + i); });
@@ -251,6 +260,7 @@ function renderLive(app) {
           <div class="pcard">
             <div class="pmain">
               <p class="pset" id="pset"></p>
+              <div class="psets" id="psets" aria-hidden="true"></div>
               <h1 id="pname"></h1>
               <div class="pswapline" id="pswapline"></div>
             </div>
@@ -279,6 +289,9 @@ function renderLive(app) {
 
   const el = id => $('#' + id, app);
   const recs = {}; // mejor serie de cada ejercicio (se recalcula al apuntar otra)
+  let shown = -1; // paso que se ve ahora (-1: aún ninguno)
+  let beaten = null, recNow = ''; // récord recién batido, a la vista durante el descanso
+  const setRec = h => { if (recNow !== h) { recNow = h; el('prec').innerHTML = h; if (h && h === beaten?.html) playRecord(el('prec')); } };
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
@@ -298,7 +311,7 @@ function renderLive(app) {
   tbar = tempoBar(el('ptbar'), view, ph => beep(ph.k === 'fuerza' ? 990 : ph.k === 'aguanta' ? 760 : 560, .06));
 
   function show() {
-    const s = W.steps[W.idx];
+    const s = W.steps[W.idx], from = shown; shown = W.idx;
     view.setTempo(s.kind === 'work' && s.mode === 'reps' ? tempoPref() : '');
     const exId = s.kind === 'work' ? s.ex : s.next;
     if (exId && view.ex.id !== exId) view.set(EX[exId]);
@@ -323,7 +336,18 @@ function renderLive(app) {
       ${s.set === 1 && !s.mini && W.sugg[s.ex]?.dir !== -1 && (W.plats ??= plateaus(store.get().history)).some(p => p.id === s.ex) ? `<p class="sugg">Llevas ${W.plats.find(p => p.id === s.ex).n} sesiones sin superar tu marca aquí. En Progreso tienes ideas para desatascarte.</p>` : ''}
       ${W.cur.kg && s.set === 1 && !s.mini ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
     $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
-    paint();
+    sets(); paint();
+    // Cada paso entra desde su lado: el siguiente por la derecha, el anterior por la izquierda
+    if (from >= 0 && from !== shown) an($('.pcard', app), [{ transform: `translateX(${from < shown ? 44 : -44}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 300);
+  }
+
+  // Una rayita por serie del ejercicio; la que acabas de guardar se rellena
+  function sets(just) {
+    let i = W.idx; while (i >= 0 && (W.steps[i].kind !== 'work' || W.steps[i].mini)) i--;
+    const r = W.steps[i], all = !r ? [] : W.steps.map((x, k) => [x, k]).filter(([x]) => x.kind === 'work' && !x.mini && x.ex === r.ex && x.block === r.block && x.of === r.of);
+    el('psets').hidden = all.length < 2 || all.length > 10;
+    el('psets').innerHTML = all.map(([, k]) => `<i class="${W.marks ? W.marks.includes(markOf(W.steps, k)) ? 'on' : '' : k < W.idx ? 'on' : ''}${k === W.idx ? ' now' : ''}"><i></i></i>`).join('');
+    if (just) { const k = all.findIndex(([, k]) => k === just.at); an(el('psets').children[k]?.firstChild, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 380, { delay: 100 }); }
   }
 
   // Serie especial en la última serie del ejercicio actual (solo para hoy)
@@ -389,7 +413,7 @@ function renderLive(app) {
     });
   }
   el('plist').onclick = openPlan;
-  el('popt').onclick = () => { optsOpen = !optsOpen; el('popts').hidden = !optsOpen; el('popt').setAttribute('aria-expanded', optsOpen); };
+  el('popt').onclick = () => { optsOpen = !optsOpen; el('popts').hidden = !optsOpen; el('popt').setAttribute('aria-expanded', optsOpen); if (optsOpen) [...el('popts').children].filter(x => !x.hidden).forEach((x, i) => rise(x, i * 25, -8)); };
   // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
   function origOf(id) {
     const back = Object.fromEntries(Object.entries(W.swaps || {}).map(([a, b]) => [b, a]));
@@ -463,11 +487,11 @@ function renderLive(app) {
       el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
       el('pextra').innerHTML = `${ICON.plus}15 s de descanso`;
       el('pextra').className = 'btn light wide';
-      el('pghost').innerHTML = el('prec').innerHTML = '';
+      el('pghost').innerHTML = ''; setRec(beaten?.at === W.idx ? beaten.html : '');
     } else {
       const rk = s.ex + W.log.length, now = W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : { secs: s.secs };
       const rh = s.round || s.mini ? '' : recordHTML(s.ex, now, rk in recs ? recs[rk] : recs[rk] = bestSet(s.ex, W.log));
-      if (el('prec').innerHTML !== rh) el('prec').innerHTML = rh;
+      setRec(rh);
       const gh = s.mini ? '' : ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
       if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
       el('pset').textContent = s.mini ? `${SPECIAL[s.tech].part} ${s.set} de ${s.of} · ${specialName(s.tech)}` : `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}${s.tech ? ` · ${specialName(s.tech)}` : ''}`;
@@ -484,12 +508,32 @@ function renderLive(app) {
     if (el('pup').dataset.t !== upTxt) { el('pup').dataset.t = upTxt; el('pup').innerHTML = `<span class="ic">${up ? ICON.next : ICON.check}</span><span>${esc(upTxt)}</span>`; }
   }
 
-  function next(log = true) {
+  function next(log = true, timeUp = false) {
+    const s = W.steps[W.idx], at = W.idx, saved = log && s.kind === 'work', best = saved && !s.round && !s.mini ? bestSet(s.ex, W.log) : null, n = W.log.length;
     if (log) record();
     if (W.idx >= W.steps.length - 1) return finish();
     enter(W.idx + 1);
+    const set = W.log[n], html = best && set ? newRecordHTML(s.ex, set, best) : '';
+    beaten = html ? { at: W.idx, html } : null;
     beep(W.steps[W.idx].kind === 'work' ? 990 : 660, .18);
     show(); announce();
+    if (saved) doneFx(at);
+    else if (timeUp) goFx();
+  }
+  // Serie guardada: marca de hecho sobre el botón, el aro se cierra y se rellena su rayita
+  function doneFx(at) {
+    const b = el('pextra'), f = flash($('.pdock', app), 'okfx', TICK, 380);
+    if (f) { f.style.cssText = `left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`; drawPath($('.tick path', f), 260); }
+    an(b, [{ transform: 'none' }, { transform: 'scale(.95)' }, { transform: 'none' }], 240);
+    const r = flash(el('pring'), 'ringfx', '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/></svg>', 200);
+    an(r, [{ transform: 'none' }, { transform: 'scale(1.18)' }], 450);
+    sets({ at });
+  }
+  // Se acaba el descanso: la tarjeta se enciende un momento para verla desde lejos
+  function goFx() {
+    const s = W.steps[W.idx]; if (s.kind !== 'work') return;
+    const f = flash($('.pcard', app), 'gofx', `<strong>${s.mini ? '¡Sigue!' : s.round ? `¡A por la vuelta ${s.set}!` : s.set === 1 ? `¡Vamos con ${esc(EX[s.ex].name)}!` : `¡A por la serie ${s.set}!`}</strong>`, 900);
+    an(f?.firstChild, [{ transform: 'scale(.8)' }, { transform: 'none' }], 380, { easing: POP });
   }
   function finish() {
     say('Entrenamiento terminado. ¡Buen trabajo!');
@@ -500,14 +544,16 @@ function renderLive(app) {
     W.entryDate = entry.date; W.rpe = null;
     // Unos estiramientos justo después de otro entreno no cuentan como otra sesión
     const extra = W.session.id === 'estiramientos' && store.get().history.some(h => h.date === entry.date);
+    const xp0 = evaluate().xp;
     if (W.log.length && !extra) store.addHistory(entry);
     W.goals = checkTargets();
     W.ach = W.log.length ? syncAchievements() : null;
+    W.xp = W.log.length && !extra ? [xp0, evaluate().xp] : null;
     persist();
     clearInterval(timer);
     gymLook(false);
     document.documentElement.classList.remove('inlive');
-    renderSummary(app);
+    renderSummary(app, true);
   }
 
   el('pplay').onclick = () => { W.running = !W.running; paint(); };
@@ -546,11 +592,11 @@ function renderLive(app) {
       const before = Math.ceil(W.remaining);
       W.remaining -= dt;
       const after = Math.ceil(W.remaining);
-      if (after !== before && after <= 3 && after > 0) { if (voiceOn()) say(String(after)); else beep(740, .1); }
+      if (after !== before && after <= 3 && after > 0) { pulse(el('pcount'), 1.35, 420); if (voiceOn()) say(String(after)); else beep(740, .1); }
       else if (after !== before && after === 10 && s.secs > 20) say('Diez segundos');
       else if (after !== before && s.kind === 'work' && s.secs >= 30 && after === Math.ceil(s.secs / 2)) say('Mitad');
       // Si estabas mirando la lista cuando acaba el descanso, el ejercicio te espera en pausa
-      if (W.remaining <= 0) { next(); if (plan && !W.done) { W.running = false; paint(); } plan?.tick(); return; }
+      if (W.remaining <= 0) { next(true, s.kind === 'rest'); if (plan && !W.done) { W.running = false; paint(); } plan?.tick(); return; }
     }
     paint(); plan?.tick();
   }, 200);

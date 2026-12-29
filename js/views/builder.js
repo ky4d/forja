@@ -1,4 +1,5 @@
 // Creador de rutinas: sesiones propias (bloques de ejercicios o circuitos) y circuitos propios.
+import { closeSheet } from '../anim/motion.js';
 import { SPECIAL, canSpecial } from '../logic/special.js';
 import { EX, EXERCISES } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS, CIRC, SESS } from '../data/routines.js';
@@ -334,7 +335,7 @@ function openPicker(onAdd) {
     const n = b.querySelector('.pkn'); n.textContent = '+' + ((+n.textContent.slice(1) || 0) + 1);
     $('#pkcount', dlg).textContent = `${added} añadido${added === 1 ? '' : 's'}`;
   };
-  dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); };
+  dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-x]')) closeSheet(dlg); };
   dlg.onclose = () => { dlg.onclose = null; rerender(); };
   dlg.showModal();
 }

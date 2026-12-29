@@ -1,5 +1,6 @@
 // Pantalla «Temporizador de descanso»: un anillo grande con la cuenta atrás,
 // tiempos rápidos, ±15 s y un contador de series.
+import { an, pulse, POP } from '../anim/motion.js';
 import { store } from '../logic/store.js';
 import { PRESETS, restState, startRest, choose, pauseRest, resumeRest, addTime, stopRest, resetSets, clearDone } from '../logic/rest.js';
 import { $, $$, fmtTime } from '../util.js';
@@ -35,8 +36,12 @@ export function render(app) {
     <p class="muted small">Mantén Forja abierta: con el móvil bloqueado el sistema no deja sonar el aviso. Mientras cuenta, la pantalla no se apaga.</p>
   </section>`;
 
+  let last = null;
   const paint = () => {
-    const s = restState(), sec = s.remaining;
+    const s = restState(), sec = s.remaining, at = Math.ceil(sec);
+    if (s.running && at !== last && at <= 3 && at > 0) pulse($('#rtime', app), 1.25, 420);
+    if (s.done && last !== 'done') an($('#rbox', app), [{ transform: 'scale(.96)' }, { transform: 'none' }], 420, { easing: POP });
+    last = s.done ? 'done' : at;
     const paused = !s.running && s.left != null, idle = !s.running && !paused;
     $('#rtime', app).textContent = fmtTime(sec);
     $('#rstate', app).textContent = s.done ? '¡A por la siguiente serie!' : s.running ? 'Descansando' : paused ? 'En pausa' : 'Listo';

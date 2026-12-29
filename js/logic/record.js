@@ -17,11 +17,21 @@ export function bestSet(id, log = [], hist = store.get().history) {
   return best;
 }
 
+const markText = (m, s) => s.secs != null && m.key === 'secs' ? `${s.secs} s` : m.key === 'rm' ? `${nf(s.kg)} kg × ${s.reps}` : reps(s.reps);
+
+// La serie recién guardada, si bate la mejor de antes. data-a y data-b: la cifra que sube al enseñarlo
+export function newRecordHTML(id, set, before) {
+  if (set.mini || set.warm || !recordHint(id, set, before)?.won) return '';
+  const m = metricOf(id), b = before.s, up = (a, z) => z > a ? `<b data-a="${a}" data-b="${z}">${nf(z)}</b>` : `<b>${nf(z)}</b>`;
+  const now = m.key === 'secs' ? `${up(b.secs, set.secs)} s` : m.key === 'rm' ? `${up(b.kg, set.kg)} kg × ${set.kg > b.kg ? set.reps : up(b.reps, set.reps)}` : `${up(b.reps || 0, set.reps)} ${set.reps === 1 ? 'repetición' : 'repeticiones'}`;
+  return `<div class="newrec" role="status"><span class="nrs" aria-hidden="true">★</span><span class="nrt"><strong>¡Nuevo récord!</strong><span class="nrv">${now}</span><small>${esc(EX[id].name)} · antes, ${markText(m, b)}</small></span><i class="shine" aria-hidden="true"></i></div>`;
+}
+
 // now: { reps, kg } o { secs }. Devuelve { won, text } o null
 export function recordHint(id, now, best) {
   if (!best || EX[id].type === 'movilidad') return null;
   const m = metricOf(id), v = m.of(now), b = best.s;
-  const mark = b.secs != null && m.key === 'secs' ? `${b.secs} s` : m.key === 'rm' ? `${nf(b.kg)} kg × ${b.reps}` : reps(b.reps);
+  const mark = markText(m, b);
   const tail = `Tu mejor serie${best.today ? ' (hoy)' : ''}: ${mark}.`;
   if (v != null && v > best.v) return { won: true, text: `<strong>¡Con esto bates tu récord!</strong> ${esc(tail)}` };
   if (m.key === 'secs') return now.secs ? { won: false, text: `A <b>${best.v - now.secs + 1} s</b> del récord. ${esc(tail)}` } : null;

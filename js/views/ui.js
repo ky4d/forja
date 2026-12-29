@@ -1,4 +1,5 @@
 // Piezas de interfaz compartidas: tarjetas, chips, lienzos animados y ficha de ejercicio.
+import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { MUSCLES, EQUIP, LEVELS, TYPES } from '../data/catalog.js';
 import { AnimationView, reducedMotion } from '../anim/view.js';
@@ -59,7 +60,7 @@ function altHTML(ex) {
 
 // plain: solo consultar (desde la lista del entreno en curso), sin el botón de practicarlo
 export function openExercise(ex, { plain = false } = {}) {
-  const dlg = $('#dlg');
+  const dlg = $('#dlg'); dlg.closingFx?.();
   const d = ex.def;
   const tile = (ic, t, v) => `<div><span class="dic">${ICON[ic]}</span><dt>${t}</dt><dd>${v}</dd></div>`;
   dlg.innerHTML = `
@@ -137,14 +138,14 @@ export function openExercise(ex, { plain = false } = {}) {
     $$('[data-speed]', dlg).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     if (!v.playing) { v.playing = true; sync(); }
   });
-  const close = () => { v.destroy(); dlg.close(); };
-  $('#dclose', dlg).onclick = close;
+  const close = () => { v.destroy(); dlg.close(); }, slide = () => closeSheet(dlg);
+  $('#dclose', dlg).onclick = slide;
   bindFavs(dlg);
   $('#dhist', dlg).onclick = () => { close(); navigate('ejercicio=' + ex.id); };
   noteWidget($('#dnote', dlg), ex.id);
-  dlg.onclick = e => { if (e.target === dlg) close(); };
+  dlg.onclick = e => { if (e.target === dlg) slide(); };
   dlg.onclose = () => v.destroy();
-  if (plain) $('#dback', dlg).onclick = close; else $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
+  if (plain) $('#dback', dlg).onclick = slide; else $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
   $$('[data-alt]', dlg).forEach(x => x.onclick = () => { v.destroy(); openExercise(EX[x.dataset.alt], { plain }); dlg.scrollTop = 0; });
   if (!dlg.open) dlg.showModal();
 }

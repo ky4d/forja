@@ -1,6 +1,7 @@
 // Logros: nivel y experiencia, reto del mes, próximos logros y todas las medallas
 // por categoría. También el bloque de celebración del final de cada entreno.
-import { CATS, ACH, evaluate, syncAchievements, markSeen, nextUp, tierName, medalOf, fmtValue, TIERS } from '../logic/achievements.js';
+import { an, pop, calm, seen, whenSeen } from '../anim/motion.js';
+import { CATS, ACH, evaluate, syncAchievements, markSeen, nextUp, tierName, medalOf, fmtValue, levelOf, TIERS } from '../logic/achievements.js';
 import { esc, $$, parseISO } from '../util.js';
 
 let cat = 'todos';
@@ -39,13 +40,30 @@ export function medal(a, tier, size = 64) {
 const dlong = d => parseISO(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 const pctBar = (p, label) => `<div class="abar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}" aria-label="${esc(label)}"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 
+// Aro de nivel, con la parte que llevas del siguiente
+const part = L => (L.xp - L.from) / (L.to - L.from) * 100;
+export const levelRing = L => `<div class="lvring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${part(L).toFixed(1)} 100"/></svg><b>${L.n}</b></div>`;
+
+// El aro se llena desde la experiencia de antes; si has subido de nivel, da la vuelta y cambia el número
+export function playLevel(ring, xp0, xp1, delay = 0) {
+  if (!ring || calm() || !(xp1 > xp0)) return;
+  const a = levelOf(xp0), b = levelOf(xp1), fg = ring.querySelector('.fg'), n = ring.querySelector('b'), dash = v => ({ strokeDasharray: `${v} 100` });
+  const up = b.n > a.n; if (up) n.textContent = a.n;
+  const one = an(fg, [dash(part(a)), dash(up ? 100 : part(b))], 700, { delay, easing: up ? 'ease-in' : undefined, fill: 'both' });
+  const end = () => { one?.cancel(); if (!up) return; n.textContent = b.n; pop(n); an(fg, [dash(0), dash(part(b))], 450); };
+  if (one) one.onfinish = end; else end();
+}
+
+// Lo que suma el entreno que acabas de terminar
+export const levelGainHTML = (xp0, xp1) => { const L = levelOf(xp1); return xp1 > xp0 ? `<a class="lvgain" href="#logros">${levelRing(L)}<span><strong>Nivel ${L.n} · ${esc(L.title)}</strong><span>+${(xp1 - xp0).toLocaleString('es-ES')} puntos de experiencia hoy</span></span></a>` : ''; };
+
 function card(r) {
   const { a, tier, value, next, max } = r;
   const hidden = a.secret && !tier;
   const fresh = tier && !r.seen;
   const target = next ?? a.tiers.at(-1);
   const steps = a.tiers.length > 1 ? `<div class="atiers" aria-label="Grados">${a.tiers.map((t, i) => `<span class="t${i + 1}${tier > i ? ' on' : ''}" title="${TIERS[i]}: ${esc(fmtValue(a, t))}">${TIERS[i]}</span>`).join('')}</div>` : '';
-  return `<article class="ach${tier ? ' got' : ''}${hidden ? ' secret' : ''}">
+  return `<article class="ach${tier ? ' got' : ''}${fresh ? ' fresh' : ''}${hidden ? ' secret' : ''}">
     ${medal(a, tier)}
     <div class="abody">
       <h3>${hidden ? 'Logro secreto' : esc(a.name)}${fresh ? ' <span class="anew">Nuevo</span>' : ''}</h3>
@@ -60,6 +78,10 @@ function card(r) {
 export function render(app) {
   syncAchievements();
   draw(app);
+  // La primera vez se llena entero; después, solo lo ganado desde la última visita
+  const xp = evaluate().xp, was = seen('xp', xp);
+  playLevel($$('.alevel .lvring', app)[0], was ?? levelOf(xp).from, xp, 250);
+  $$('.ach.fresh .medal', app).forEach((m, i) => whenSeen(m, [an(m, [{ transform: 'perspective(300px) rotateY(-360deg)' }, { transform: 'perspective(300px) rotateY(0)' }], 900, { delay: 150 + Math.min(i, 5) * 90 })]));
   markSeen();
   return () => { cat = 'todos'; };
 }
@@ -70,14 +92,14 @@ function draw(app) {
   const up = nextUp(ev);
   const shown = ev.list.filter(r => cat === 'todos' || r.a.cat === cat);
   const doneMonths = ev.past.filter(m => m.done).length;
-  const lp = (L.xp - L.from) / (L.to - L.from);
+  const lp = part(L) / 100;
 
   app.innerHTML = `<section class="wrap pad achpage">
     <h1>Logros</h1>
     <p class="lead">Cada entrenamiento suma experiencia y te acerca a nuevas medallas. Cuentan también los entrenamientos que ya tenías guardados.</p>
 
     <div class="alevel">
-      <div class="lvring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${(lp * 100).toFixed(1)} 100"/></svg><b>${L.n}</b></div>
+      ${levelRing(L)}
       <div class="lvtext">
         <span class="ctype">Nivel ${L.n}</span>
         <h2>${esc(L.title)}</h2>

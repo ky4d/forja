@@ -1,6 +1,7 @@
 // Entreno libre: apuntas cada serie (ejercicio, repeticiones, kilos o segundos)
 // mientras entrenas por tu cuenta. Al guardar una serie empieza el descanso.
 // El entreno en curso se guarda al momento, así que no se pierde si cierras la app.
+import { rise, flash, drawPath, playRecord, TICK } from '../anim/motion.js';
 import { EX, EXERCISES } from '../data/exercises.js';
 import { TYPES } from '../data/catalog.js';
 import { AnimationView } from '../anim/view.js';
@@ -25,7 +26,7 @@ import { SPECIAL, canSpecial, extraParts, dropKg, setTag, specialName } from '..
 import { checkTargets, goalText } from '../logic/targets.js';
 import { openCard, cardOfEntry } from './card.js';
 import { diaryHTML, bindDiary } from './diary.js';
-import { bestSet, recordHTML } from '../logic/record.js';
+import { bestSet, recordHTML, newRecordHTML } from '../logic/record.js';
 import { gl } from './gloss.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
@@ -52,7 +53,7 @@ function defaults(id) {
 }
 
 export function render(app) {
-  let tick = 0, view = null;
+  let tick = 0, view = null, recHTML = '';
   const draw = () => {
     clearInterval(tick); view?.destroy(); view = null;
     const f = F();
@@ -94,6 +95,7 @@ export function render(app) {
         <div class="actions"><button class="btn primary" id="fyes" type="button">Sí, descartar</button><button class="btn" id="fno" type="button">Seguir entrenando</button></div></div>` : ''}
       <div class="kpis fk"><div><b id="fclock">${fmtTime(elapsed(f))}</b><span>tiempo</span></div><div><b>${work.length}</b><span>series</span></div><div><b>${new Set(work.map(s => s.ex)).size}</b><span>ejercicios</span></div>${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')}</b><span>kg en total</span></div>` : ''}</div>
 
+      ${recHTML}
       ${cur && !picking ? current(cur) : picker()}
 
       ${f.log.length ? `<h2>Series de hoy</h2><div class="flog">${ids.map(id => `<div class="fgroup"><strong>${esc(EX[id].name)}</strong><ol>${f.log.map((s, i) => [s, i]).filter(([s]) => s.ex === id).map(([s, i]) => `<li><span>${s.secs ? `${s.secs} s` : `${s.reps} reps${s.kg ? ` × ${nf(s.kg)} kg` : ''}`}${s.warm ? ' <small>(aproximación)</small>' : setTag(s) ? ` <small>(${esc(setTag(s))})</small>` : ''}</span><button class="link" data-del="${i}" type="button" aria-label="Borrar esta serie">Borrar</button></li>`).join('')}</ol></div>`).join('')}</div>` : ''}
@@ -218,10 +220,14 @@ export function render(app) {
         if (parts.length) { f.sp = { ex: ex.id, tech, k: 0, kg: set.kg || 0, parts }; wait = tech === 'pause' ? 15 : 0; }
         tech = '';
       }
-      f.log.push(set); save(f);
+      const best = bestSet(set.ex, f.log);
+      f.log.push(set); save(f); recHTML = best ? newRecordHTML(set.ex, set, best) : '';
       if (wait) startRest(wait);
       msg = set.mini ? `${SPECIAL[set.tech].part} de ${ex.name} guardada.`.replace(/^(Tramo.*)guardada/, '$1guardado') : `Serie ${f.log.filter(s => s.ex === ex.id && !s.mini).length} de ${ex.name} guardada.`;
-      draw();
+      draw(); recHTML = '';
+      playRecord($('.free', app));
+      const li = $$('.flog li', app).find(x => $('[data-del]', x)?.dataset.del === String(f.log.length - 1)); rise(li);
+      const b = $('#fsave', app), fx = b && flash(b, 'okfx', TICK, 380); if (fx) drawPath($('.tick path', fx), 260);
     });
     $$('[data-del]', app).forEach(b => b.onclick = () => { const f = F(); f.log.splice(+b.dataset.del, 1); save(f); msg = 'Serie borrada.'; draw(); });
     bindWarm();

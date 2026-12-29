@@ -1,5 +1,6 @@
 // Glosario (#glosario) y palabras que se pueden tocar en cualquier pantalla: gl('rpe', 'RPE')
 // pinta la palabra subrayada y al tocarla se abre su explicación.
+import { closeSheet } from '../anim/motion.js';
 import { TERMS, TERM } from '../logic/glossary.js';
 import { matches } from '../logic/search.js';
 import { ICON } from './icons.js';
@@ -15,8 +16,8 @@ export function openTerm(id) {
   d.innerHTML = `<div class="glhead"><h2>${esc(t.name)}</h2><button class="pround" type="button" data-x aria-label="Cerrar">${ICON.x}</button></div>
     <p class="gls">${esc(t.short)}</p>${t.more ? `<p class="muted">${esc(t.more)}</p>` : ''}
     <div class="actions">${t.to ? `<a class="btn primary" href="#${t.to[0]}" data-x>${esc(t.to[1])}</a>` : ''}<a class="btn" href="#glosario" data-x>Todo el glosario</a></div>`;
-  $$('[data-x]', d).forEach(b => b.addEventListener('click', () => d.close()));
-  d.onclick = e => { if (e.target === d) d.close(); };
+  $$('[data-x]', d).forEach(b => b.addEventListener('click', () => closeSheet(d)));
+  d.onclick = e => { if (e.target === d) closeSheet(d); };
   if (!d.open) d.showModal();
 }
 // Un solo oyente para toda la app (se adelanta al de la pantalla, para no activar lo que haya debajo)

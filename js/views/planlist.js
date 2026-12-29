@@ -1,5 +1,6 @@
 // Lista de todos los ejercicios del entreno guiado: pantalla de antes de empezar y ventana que se
 // abre en cualquier momento del entreno. Tocar un ejercicio enseña su ficha.
+import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { EQUIP } from '../data/catalog.js';
 import { overview } from '../logic/overview.js';
@@ -52,6 +53,9 @@ export function planDialog({ name, get, kgOf, onGo, onKeep, onClose }) {
   const d = document.createElement('dialog'); d.id = 'pldlg'; d.className = 'icx'; d.setAttribute('aria-label', 'Ejercicios del entreno');
   document.body.append(d);
   let views = [], at = -1;
+  let told = false;
+  const tell = () => { if (!told) { told = true; onClose(); } };
+  const leave = () => { if (told) return; tell(); closeSheet(d); }; // el entreno sigue ya, mientras la lista baja
   const line = () => { const l = $('#plline', d), t = get().line; if (l && l.textContent !== t) l.textContent = t; };
   const draw = () => {
     const g = get(), items = overview(g.steps, g.idx, g.marks), n = items.reduce((t, x) => t + x.of, 0), ok = items.reduce((t, x) => t + x.done, 0), top = $('.plbody', d)?.scrollTop;
@@ -60,15 +64,15 @@ export function planDialog({ name, get, kgOf, onGo, onKeep, onClose }) {
       <div class="plbody">${listHTML(items, kgOf, g.can)}</div>
       <div class="plfoot"><p class="small" id="plline"></p><button class="btn primary wide" type="button" id="plkeep">Seguir entrenando</button></div>`;
     views = mountCanvases(d); bind(d); line();
-    $$('[data-x]', d).forEach(b => b.onclick = () => d.close());
-    $('#plkeep', d).onclick = () => { onKeep(); d.close(); };
-    $$('[data-plgo]', d).forEach(b => b.onclick = () => { onGo(b.dataset.plgo); d.close(); });
+    $$('[data-x]', d).forEach(b => b.onclick = () => leave());
+    $('#plkeep', d).onclick = () => { onKeep(); leave(); };
+    $$('[data-plgo]', d).forEach(b => b.onclick = () => { onGo(b.dataset.plgo); leave(); });
     if (top != null) $('.plbody', d).scrollTop = top; else requestAnimationFrame(() => { const c = $('.plrow.now', d); if (c) $('.plbody', d).scrollTop = Math.max(0, c.offsetTop - 90); });
   };
-  d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclick = e => { if (e.target === d) leave(); };
   let live = true;
   const kill = () => { if (!live) return false; live = false; views.forEach(v => v.destroy()); d.remove(); return true; };
-  d.addEventListener('close', () => { if (kill()) onClose(); });
+  d.addEventListener('close', () => { if (kill()) tell(); });
   draw(); d.showModal();
   return { tick() { if (!live) return; if (get().idx !== at) draw(); else line(); }, destroy: kill };
 }

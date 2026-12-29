@@ -37,6 +37,8 @@ import { render as comparar } from './views/compare.js';
 import { render as glosario, initGloss } from './views/gloss.js';
 import { render as mas, MORE } from './views/more.js';
 import { render as intervalos } from './views/intervals.js';
+import { slidePill, enterScreen } from './anim/motion.js';
+import { forgetCharts } from './views/charts.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
 
 const ROUTES = {
@@ -57,16 +59,25 @@ const GROUPS = {
   perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos', 'pausa', 'glosario'],
     sub: [['perfil', '‹ Yo']] }, // «Yo» es una lista: desde cada apartado se vuelve a ella
 };
+// Lugar de cada pantalla en la barra, para saber hacia qué lado se mueve la siguiente
+function place(name) {
+  if (name === 'buscar') return null;
+  const tab = tabOf(name), chip = chipOf(name), k = (GROUPS[tab].sub || []).findIndex(([r]) => r === chip);
+  return Object.keys(GROUPS).indexOf(tab) * 100 + (k >= 0 ? k * 10 + (chip === name ? 0 : 5) : GROUPS[tab].routes[0] === name ? 0 : 50);
+}
+const chipOf = name => MORE.includes(name) ? 'mas' : name === 'mensual' ? 'semanal' : name;
 const tabOf = r => Object.keys(GROUPS).find(k => GROUPS[k].routes.includes(r)) || 'inicio';
 
 function tabs(name) {
   // El buscador no es de ninguna pestaña: se marca la lupa
-  const tab = name === 'buscar' ? '' : tabOf(name), sub = name === 'perfil' ? null : GROUPS[tab]?.sub, chip = MORE.includes(name) ? 'mas' : name === 'mensual' ? 'semanal' : name, el = document.getElementById('subnav');
+  const tab = name === 'buscar' ? '' : tabOf(name), sub = name === 'perfil' ? null : GROUPS[tab]?.sub, chip = chipOf(name), el = document.getElementById('subnav'), nav = document.getElementById('nav');
+  const at = n => n.querySelector('[aria-current]')?.getBoundingClientRect(), wasTab = at(nav), wasSub = !el.hidden && el.dataset.tab === tab && at(el);
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
   document.getElementById('searchbtn').toggleAttribute('aria-current', !tab);
-  el.hidden = !sub;
+  el.hidden = !sub; el.dataset.tab = tab;
   el.innerHTML = sub ? sub.map(([r, t]) => `<a href="#${r}"${r === chip ? ' aria-current="page"' : ''}>${t}</a>`).join('') : '';
   el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  slidePill(nav, wasTab); if (sub) slidePill(el, wasSub);
 }
 
 const app = document.getElementById('app');
@@ -87,13 +98,16 @@ function go() {
   const name = ROUTES[rn] ? rn : 'inicio';
   cleanup?.(); cleanup = null;
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
-  route = name; tabs(name); restBar(); achBadge();
+  const was = route; route = name; tabs(name); restBar(); achBadge();
   document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;
+  forgetCharts();
   cleanup = ROUTES[name](app, arg) || null;
   scrollTo(0, 0);
   landing(app);
+  // Al abrir la app no se mueve nada; después, cada pantalla entra desde su lado
+  if (was && (was !== name || name === 'entrenar')) { const a = place(was), b = place(name); enterScreen(app, a == null || b == null ? 0 : Math.sign(b - a)); }
 }
 
 // Lupa de la cabecera: abre el buscador vacío y con el teclado listo

@@ -1,6 +1,12 @@
 // Gráficas SVG mínimas (barras, línea temporal, mapa de calor) con tooltip.
 // Se redibujan al cambiar el ancho del contenedor.
 import { esc } from '../util.js';
+import { an, whenSeen } from '../anim/motion.js';
+
+// Alturas de la última vez que se dibujó cada gráfica en esta pantalla: al cambiar de dato,
+// las barras pasan de una altura a otra en vez de volver a crecer
+const last = new Map();
+export const forgetCharts = () => last.clear();
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => {
@@ -35,8 +41,8 @@ function tooltip(box) {
 
 function mount(box, draw) {
   box.classList.add('chart');
-  let w = 0;
-  const run = () => { const nw = box.clientWidth; if (nw && nw !== w) { w = nw; box.querySelectorAll('svg,.tip').forEach(n => n.remove()); draw(w); } };
+  let w = 0, first = true; // solo se anima al aparecer, no al girar el móvil
+  const run = () => { const nw = box.clientWidth; if (nw && nw !== w) { w = nw; box.querySelectorAll('svg,.tip').forEach(n => n.remove()); draw(w, first); first = false; } };
   const ro = new ResizeObserver(run);
   ro.observe(box);
   run();
@@ -53,8 +59,10 @@ const yAxis = (svg, W, H, m, max, fmt) => {
 
 // items: [{ label, value, tip: [..] }]
 export function barChart(box, items, { fmt = v => v, height = 200, highlightLast = true } = {}) {
-  mount(box, W => {
-    const H = height, m = { t: 12, r: 4, b: 24, l: 40 };
+  const old = last.get(box.id), rel = items.map(i => i.value), top = niceMax(Math.max(...rel));
+  if (box.id) last.set(box.id, rel.map(v => v / top));
+  mount(box, (W, first) => {
+    const anims = [], H = height, m = { t: 12, r: 4, b: 24, l: 40 };
     const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img' }, box);
     const max = niceMax(Math.max(...items.map(i => i.value)));
     yAxis(svg, W, H, m, max, fmt);
@@ -65,7 +73,9 @@ export function barChart(box, items, { fmt = v => v, height = 200, highlightLast
       const cx = m.l + band * (i + .5), h = it.value / max * ph, x = cx - bw / 2, y = H - m.b - h;
       if (h > 0) {
         const r = Math.min(4, h, bw / 2);
-        el('path', { class: 'bar' + (highlightLast && i === items.length - 1 ? ' last' : ''), d: `M${x},${H - m.b}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${H - m.b}Z` }, svg);
+        const bar = el('path', { class: 'bar' + (highlightLast && i === items.length - 1 ? ' last' : ''), d: `M${x},${H - m.b}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${H - m.b}Z` }, svg);
+        const from = old?.length === items.length ? old[i] * ph / h : 0;
+        if (first) anims.push(an(bar, [{ transform: `scaleY(${from})` }, { transform: 'none' }], 420, { delay: old ? 0 : i * 35 }));
       }
       if ((items.length - 1 - i) % every === 0) el('text', { class: 'xl', x: cx, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = it.label;
       const hit = el('rect', { class: 'hit', x: m.l + band * i, y: m.t, width: band, height: ph, tabindex: 0 }, svg);
@@ -74,14 +84,15 @@ export function barChart(box, items, { fmt = v => v, height = 200, highlightLast
       hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on);
       hit.addEventListener('pointerleave', off); hit.addEventListener('blur', off);
     });
+    whenSeen(svg, anims);
     svg.setAttribute('aria-label', items.map(i => `${i.label}: ${fmt(i.value)}`).join('; '));
   });
 }
 
 // pts: [{ t: Date, y, tip: [..] }] en orden cronológico
 export function lineChart(box, pts, { fmt = v => v, height = 220, dateFmt } = {}) {
-  mount(box, W => {
-    const H = height, m = { t: 14, r: 12, b: 24, l: 44 };
+  mount(box, (W, first) => {
+    const anims = [], H = height, m = { t: 14, r: 12, b: 24, l: 44 };
     const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img' }, box);
     const ys = pts.map(p => p.y), lo0 = Math.min(...ys), hi0 = Math.max(...ys);
     const span = Math.max(hi0 - lo0, Math.abs(hi0) * .1, 1);
@@ -99,9 +110,13 @@ export function lineChart(box, pts, { fmt = v => v, height = 220, dateFmt } = {}
     const df = dateFmt || (d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
     const ticks = pts.length < 2 ? [pts[0]] : [pts[0], pts[Math.floor((pts.length - 1) / 2)], pts.at(-1)];
     [...new Set(ticks)].forEach((p, i, a) => el('text', { class: 'xl', x: X(+p.t), y: H - 6, 'text-anchor': a.length === 1 ? 'middle' : i === 0 ? 'start' : i === a.length - 1 ? 'end' : 'middle' }, svg).textContent = df(p.t));
-    if (pts.length > 1) el('path', { class: 'line', d: pts.map((p, i) => `${i ? 'L' : 'M'}${X(+p.t)},${Y(p.y)}`).join('') }, svg);
+    if (pts.length > 1) {
+      const line = el('path', { class: 'line', d: pts.map((p, i) => `${i ? 'L' : 'M'}${X(+p.t)},${Y(p.y)}`).join('') }, svg), len = first ? Math.ceil(line.getTotalLength()) : 0;
+      if (len) anims.push(an(line, [{ strokeDasharray: `${len} ${len}`, strokeDashoffset: len }, { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 }], 700));
+    }
     const cross = el('line', { class: 'cross', y1: m.t, y2: H - m.b, x1: 0, x2: 0, visibility: 'hidden' }, svg);
-    pts.forEach((p, i) => el('circle', { class: 'dot' + (i === pts.length - 1 ? ' last' : ''), cx: X(+p.t), cy: Y(p.y), r: 4 }, svg));
+    pts.forEach((p, i) => { const dot = el('circle', { class: 'dot' + (i === pts.length - 1 ? ' last' : ''), cx: X(+p.t), cy: Y(p.y), r: 4 }, svg); if (first) anims.push(an(dot, [{ opacity: 0 }, { opacity: 1 }], 160, { delay: pts.length > 1 ? 600 * (X(+p.t) - m.l) / (W - m.l - m.r) : 0 })); });
+    whenSeen(svg, anims);
     const focus = el('circle', { class: 'dot focus', r: 5.5, cx: 0, cy: 0, visibility: 'hidden' }, svg);
     const tip = tooltip(box);
     const hit = el('rect', { class: 'hitall', x: m.l, y: 0, width: W - m.l - m.r, height: H, tabindex: 0 }, svg);

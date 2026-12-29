@@ -1,4 +1,5 @@
 // Inicio: la sesión de hoy con su animación, la semana y el historial.
+import { an, pop, drawPath, whenSeen, seen, TICK } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { SESS } from '../data/routines.js';
 import { AnimationView, ON_RED } from '../anim/view.js';
@@ -43,6 +44,8 @@ export function render(app) {
   const hist = st.history;
   const thisWeek = hist.filter(h => weekKeys.includes(h.date));
   const doneKeys = new Set(hist.map(h => h.date + '|' + h.id));
+  const okDay = w => { const k = iso(w.d); return w.session ? doneKeys.has(k + '|' + w.session.id) : hist.some(h => h.date === k); };
+  const doneD = week.filter(okDay).length, justDone = week.some(w => iso(w.d) === iso(d0) && okDay(w)) && seen('hoy', iso(d0)) !== iso(d0);
   let streak = 0;
   for (let i = 0; i < 365; i++) { const k = iso(addDays(d0, -i)); if (hist.some(h => h.date === k)) streak++; else if (i > 0 && !pausedOn(addDays(d0, -i))) break; }
 
@@ -130,14 +133,14 @@ export function render(app) {
 
     <div class="hgrid2">
       <section class="card2" aria-labelledby="h-week">
-        <header><h2 id="h-week">Esta semana</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></header>
+        <header><h2 id="h-week">Esta semana${doneD ? ` <small class="wcount"><b>${doneD}</b> ${doneD === 1 ? 'día hecho' : 'días hechos'}</small>` : ''}</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></header>
         <div class="wstrip">${week.map((w, i) => {
-          const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id) || (!w.session && hist.some(h => h.date === k));
+          const k = iso(w.d), isT = k === iso(d0), ok = okDay(w);
           const cls = `wd${isT ? ' today' : ''}${ok ? ' done' : ''}${w.session ? ' plan' : ' rest'}${w.paused ? ' off' : ''}`;
           const t = w.session ? `${DAYS[i]} ${w.d.getDate()}: ${w.session.name}${ok ? ', hecha' : ''}` : `${DAYS[i]} ${w.d.getDate()}: ${w.paused ? 'en pausa' : 'descanso'}`;
           return w.session
-            ? `<button class="${cls}" data-i="${i}" type="button" aria-label="${esc(t)}" title="${esc(w.session.name)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></button>`
-            : `<div class="${cls}" aria-label="${esc(t)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></div>`;
+            ? `<button class="${cls}" data-i="${i}" type="button" aria-label="${esc(t)}" title="${esc(w.session.name)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s">${ok ? TICK : ''}</span></button>`
+            : `<div class="${cls}" aria-label="${esc(t)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s">${ok ? TICK : ''}</span></div>`;
         }).join('')}</div>
         <a class="btn small wmove" href="#semana">${ICON.swap}Mover sesiones</a>
         ${(() => { const v = weekVolume(), n = v.short.length; return `<a class="btn small wmove" href="#series">${ICON.layers}${n ? `${n} ${n === 1 ? 'músculo corto' : 'músculos cortos'}` : 'Series por músculo'}</a>`; })()}
@@ -166,6 +169,11 @@ export function render(app) {
   });
   label();
 
+  // Al volver de entrenar, el día de hoy se marca delante de ti
+  if (justDone) {
+    const c = $('.wd.today', app), n = $('.wcount b', app);
+    whenSeen(c, [pop($('.n', c), 460, 250), drawPath($('.tick path', c), 300, 550), an(n, [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280, { delay: 600 })]);
+  }
   $('#start', app).onclick = () => startWorkout(s, mod);
   bindBack(app, () => { v.destroy(); render(app); scrollTo(0, 0); });
   bindTimePick(app, () => { const y = scrollY; v.destroy(); render(app); scrollTo(0, y); });
