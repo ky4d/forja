@@ -36,7 +36,7 @@ export function buildSteps(session, mod = null, extra = null, techs = null, orde
       const rounds = sets(c.rounds, mod), w = scale(c.work, mod);
       for (let r = 1; r <= rounds; r++) {
         c.items.forEach((id, i) => {
-          work({ ex: id, mode: 'time', secs: w, set: r, of: rounds, block: `${b.name} · ${c.name}`, round: true });
+          work({ ex: id, mode: 'time', secs: w, set: r, of: rounds, block: `${b.name} · ${c.name}`, round: true, per: c.items.length });
           if (i < c.items.length - 1) rest(c.rest, b.name);
         });
         if (r < rounds) rest(c.roundRest, b.name);

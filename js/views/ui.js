@@ -57,7 +57,8 @@ function altHTML(ex) {
     <div class="ilist dalts">${alts.map(a => `<button class="irow2" type="button" data-alt="${a.ex.id}"><span class="tx"><strong>${esc(a.ex.name)}</strong><span>${esc(a.why)} · ${esc(equipText(a.ex))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div></section>` : '';
 }
 
-export function openExercise(ex) {
+// plain: solo consultar (desde la lista del entreno en curso), sin el botón de practicarlo
+export function openExercise(ex, { plain = false } = {}) {
   const dlg = $('#dlg');
   const d = ex.def;
   const tile = (ic, t, v) => `<div><span class="dic">${ICON[ic]}</span><dt>${t}</dt><dd>${v}</dd></div>`;
@@ -105,7 +106,7 @@ export function openExercise(ex) {
         ${altHTML(ex)}
       </div>
     </div>
-    <div class="dfoot"><button class="btn primary wide" id="dtrain">${ICON.play}Practicar ahora · ${prescription(d)}</button></div>`;
+    <div class="dfoot">${plain ? '<button class="btn primary wide" id="dback">Volver a la lista</button>' : `<button class="btn primary wide" id="dtrain">${ICON.play}Practicar ahora · ${prescription(d)}</button>`}</div>`;
   const seek = $('#dseek', dlg); let seeking = false;
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
   let tbar = null;
@@ -143,7 +144,7 @@ export function openExercise(ex) {
   noteWidget($('#dnote', dlg), ex.id);
   dlg.onclick = e => { if (e.target === dlg) close(); };
   dlg.onclose = () => v.destroy();
-  $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
-  $$('[data-alt]', dlg).forEach(x => x.onclick = () => { v.destroy(); openExercise(EX[x.dataset.alt]); dlg.scrollTop = 0; });
+  if (plain) $('#dback', dlg).onclick = close; else $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
+  $$('[data-alt]', dlg).forEach(x => x.onclick = () => { v.destroy(); openExercise(EX[x.dataset.alt], { plain }); dlg.scrollTop = 0; });
   if (!dlg.open) dlg.showModal();
 }

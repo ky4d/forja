@@ -37,6 +37,8 @@ import { SPECIAL, canSpecial, dropKg, needsSpotter, specialName } from '../logic
 import { checkTargets, goalText } from '../logic/targets.js';
 import { openCard, cardOfEntry } from './card.js';
 import { pending, doNow, doLast } from '../logic/order.js';
+import { markOf } from '../logic/overview.js';
+import { planIntro, planDialog } from './planlist.js';
 import { bestSet, recordHTML } from '../logic/record.js';
 import { diaryHTML, bindDiary } from './diary.js';
 import { candidates } from '../logic/compare.js';
@@ -61,7 +63,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 export function startWorkout(session, mod = null) {
   if (!session.fitted) session = tailorWarm(tailorCool(session)); // recortada: ya viene con todo a medida
   // kg0: pesos ya decididos (los de una meta); techs: series especiales elegidas hoy
-  W = { session, mod, swaps: {}, techs: {}, order: null, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
+  // marks: series apuntadas; intro: antes de empezar se enseñan todos los ejercicios; from: a dónde volver si no empiezas
+  W = { session, mod, swaps: {}, techs: {}, order: null, marks: [], intro: false, from: location.hash.slice(1), steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
+  W.intro = new Set(W.steps.filter(s => s.kind === 'work').map(s => s.ex)).size > 1;
   enter(0);
   unlockAudio();
   setVoice(false); W.announce = true;
@@ -69,7 +73,7 @@ export function startWorkout(session, mod = null) {
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, techs: W.techs, order: W.order, goals: W.goals, ach: W.ach } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, techs: W.techs, order: W.order, marks: W.marks, intro: W.intro, from: W.from, goals: W.goals, ach: W.ach } : null;
 export function restore(s) {
   if (!s?.session) return;
   W = { log: [], kg: {}, sugg: {}, swaps: {}, techs: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps, s.techs, s.order), reps: 0, running: false };
@@ -91,6 +95,7 @@ function enter(i) {
 function record() {
   const s = W.steps[W.idx];
   if (s.kind !== 'work') return;
+  if (W.marks && !s.mini) { const m = markOf(W.steps, W.idx); if (!W.marks.includes(m)) W.marks.push(m); }
   if (s.mode === 'time') W.log.push({ ex: s.ex, secs: Math.max(1, Math.round(s.secs - Math.max(0, W.remaining))) });
   else {
     // Los trozos de una serie especial van sin objetivo y no cambian el peso de la próxima vez
@@ -118,7 +123,18 @@ export function beep(freq = 880, dur = .12) {
 export function render(app) {
   if (!W) return renderPicker(app);
   if (W.done) return renderSummary(app);
-  return renderLive(app);
+  return W.intro ? renderIntro(app) : renderLive(app);
+}
+const kgOf = id => isWeighted(id) ? W.kg[id] ?? (W.sugg[id] ??= suggestKg(store.get().history, id)).kg : null;
+
+function renderIntro(app) {
+  gymLook(gymPref());
+  const off = planIntro(app, {
+    session: W.session, steps: W.steps, kgOf,
+    onStart: () => { unlockAudio(); W.intro = false; W.running = true; persist(); navigate('entrenar'); },
+    onCancel: () => { const to = W.from || 'inicio'; W = null; persist(); navigate(to); },
+  });
+  return () => { off(); gymLook(false); };
 }
 
 function renderPicker(app) {
@@ -214,7 +230,7 @@ function renderLive(app) {
       <div class="pbar" aria-hidden="true"><i id="pprog"></i></div>
       <div class="ptools" role="group" aria-label="Opciones del entreno">
         ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}<button class="ptog ptempo" id="ptempo" type="button" aria-pressed="false">${ICON.gauge}<span></span></button>
-        <span class="pstep" id="pstep"></span>
+        <button class="plbtn" id="plist" type="button" aria-haspopup="dialog">${ICON.list}<strong>Ver ejercicios</strong><span class="pstep" id="pstep"></span></button>
       </div>
       <div class="pgrid">
         <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span><div class="tempobar" id="ptbar" hidden aria-hidden="true"></div></div>
@@ -330,13 +346,36 @@ function renderLive(app) {
     box.scrollIntoView({ block: 'nearest' });
     $('#pswapno', box).onclick = () => { box.hidden = true; };
     $$('[data-ord]', box).forEach(b => b.onclick = () => {
-      W.order = b.dataset.ord === 'last' ? doLast(W.steps, W.idx) : doNow(W.steps, W.idx, b.dataset.ord);
-      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
-      const rem = W.remaining; enter(W.idx);
-      if (s.kind === 'rest') W.remaining = rem; // el descanso sigue por donde iba
-      persist(); show(); announce();
+      reorder(b.dataset.ord === 'last' ? doLast(W.steps, W.idx) : doNow(W.steps, W.idx, b.dataset.ord));
     });
   }
+  function reorder(order) {
+    W.order = order;
+    W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
+    const rem = W.remaining; enter(W.idx);
+    if (W.steps[W.idx].kind === 'rest') W.remaining = rem; // el descanso sigue por donde iba
+    persist(); show(); announce();
+  }
+  // Todos los ejercicios, en cualquier momento. El descanso sigue contando; la serie se pausa
+  let plan = null;
+  function openPlan() {
+    if (plan) return;
+    let was = W.running;
+    if (W.steps[W.idx].kind === 'work') { W.running = false; paint(); }
+    plan = planDialog({
+      name: W.session.name, kgOf,
+      get: () => {
+        const s = W.steps[W.idx], p = pending(W.steps, W.idx);
+        return { steps: W.steps, idx: W.idx, marks: W.marks, can: p ? p.list.map(g => g.key) : [],
+          left: totalSecs(W.steps.slice(W.idx + 1)) + (s.kind === 'rest' || s.mode === 'time' ? W.remaining : 0),
+          line: s.kind === 'rest' ? `Descanso: ${fmtTime(W.remaining)}` : was ? 'El ejercicio está en pausa mientras miras la lista.' : 'El entreno está en pausa.' };
+      },
+      onKeep: () => { was = true; },
+      onGo: key => { was = true; reorder(doNow(W.steps, W.idx, key)); },
+      onClose: () => { plan = null; if (W && !W.done) { W.running = was; paint(); } el('plist').focus({ preventScroll: true }); },
+    });
+  }
+  el('plist').onclick = openPlan;
   // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
   function origOf(id) {
     const back = Object.fromEntries(Object.entries(W.swaps || {}).map(([a, b]) => [b, a]));
@@ -496,13 +535,14 @@ function renderLive(app) {
       if (after !== before && after <= 3 && after > 0) { if (voiceOn()) say(String(after)); else beep(740, .1); }
       else if (after !== before && after === 10 && s.secs > 20) say('Diez segundos');
       else if (after !== before && s.kind === 'work' && s.secs >= 30 && after === Math.ceil(s.secs / 2)) say('Mitad');
-      if (W.remaining <= 0) { next(); return; }
+      // Si estabas mirando la lista cuando acaba el descanso, el ejercicio te espera en pausa
+      if (W.remaining <= 0) { next(); if (plan && !W.done) { W.running = false; paint(); } plan?.tick(); return; }
     }
-    paint();
+    paint(); plan?.tick();
   }, 200);
 
   gymLook(gymPref());
   show();
   if (W.announce) { W.announce = false; announce(); }
-  return () => { clearInterval(timer); gymLook(false); document.documentElement.classList.remove('inlive'); if (W && !W.done) W.running = false; };
+  return () => { clearInterval(timer); plan?.destroy(); plan = null; gymLook(false); document.documentElement.classList.remove('inlive'); if (W && !W.done) W.running = false; };
 }

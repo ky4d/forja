@@ -1857,3 +1857,43 @@ html.gym .prec{font-size:18px}
 .fmdiary{margin:14px 0}
 .cmpt .cdelta,.cmpt td:last-child{white-space:normal}
 .cmpt .cdelta{text-align:right}
+
+/* ---------- Lista de ejercicios del entreno ---------- */
+.plbtn{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer}
+.plbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.plkpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.plkpis > div{padding:12px 14px;border-radius:18px;background:var(--panel);border:1px solid var(--stroke)}
+.plkpis b{display:block;font-size:21px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.plkpis span{font-size:12.5px;color:var(--mute)}
+.plkit{margin:0 0 6px;font-size:15px}
+.plkit b{color:var(--ink)}
+.plsec{margin-top:14px}
+.pllist{list-style:none;margin:0;padding:0}
+.plrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.plrow:first-child{border-top:0}
+.plopen{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:0;-webkit-tap-highlight-color:transparent}
+.plopen:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:14px}
+.plopen canvas{flex:none;width:64px;height:56px;border-radius:14px;background:var(--panel2)}
+.plopen .tx{display:grid;gap:2px;min-width:0}
+.plopen .tx strong{font-size:15.5px;line-height:1.25}
+.plopen .tx span,.plopen .tx small{font-size:13.5px;color:var(--mute);line-height:1.35}
+.plst{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--panel2);color:var(--mute);white-space:nowrap}
+.plst svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.plrow.done .plst{background:light-dark(#dcfce7,#12351f);color:light-dark(#14532d,#bbf7d0)}
+.plrow.done .plopen canvas,.plrow.skip .plopen canvas{opacity:.45}
+.plrow.now .plst{background:var(--red);color:#fff}
+.plrow.now .plopen canvas{box-shadow:0 0 0 2.5px var(--red)}
+.plgo{flex:none;margin-left:76px}
+.plpage{padding-bottom:110px}
+.pldock{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));z-index:20;margin-top:18px}
+.pldock .btn{box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#pldlg{display:flex;flex-direction:column;overflow:hidden;width:min(620px,calc(100vw - 20px));height:min(860px,calc(100dvh - 28px - env(safe-area-inset-top)))}
+.plhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.plhead h2{margin:2px 0 2px;font-size:24px}
+.plhead p{margin:0}
+.plhead .pround svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.plbody{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 16px}
+.plbody .card2{padding:0;background:none;border:0;box-shadow:none}
+.plfoot{padding:10px 18px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.plfoot p{margin:0 0 8px;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums}
+html.gym .plbtn{min-height:52px;font-size:17px}

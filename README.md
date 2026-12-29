@@ -44,6 +44,7 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/logic/pause.js` y `js/views/pause.js` (#pausa): pausas por vacaciones o enfermedad (`store.pauses`). El programa se corre por semanas enteras, la racha no se rompe y la vuelta es más suave.
 - `js/logic/record.js`: lo que falta en cada serie para batir el récord. `js/logic/order.js`: cambiar el orden de los ejercicios durante el entreno.
 - `js/views/diary.js`: nota de cada entreno (`note` en el historial). `js/logic/compare.js` y `js/views/compare.js` (#comparar): dos entrenos serie a serie.
+- `js/logic/overview.js` y `js/views/planlist.js`: todos los ejercicios del entreno guiado, antes de empezar y en cualquier momento con «Ver ejercicios», con lo hecho, lo que toca y lo que falta (`W.marks` guarda las series apuntadas).
 - `js/logic/glossary.js` y `js/views/gloss.js` (#glosario): palabras explicadas; `gl('rpe', 'RPE')` pinta una palabra que se puede tocar.
 - `js/logic/moves.js` y `js/views/week.js` (#semana): cambiar sesiones de día dentro de la semana, intercambiándolas (`store.moves`, ligado al plan activo). Avisa si dos días seguidos cargan los mismos músculos.
 - `js/logic/favs.js` y `js/views/fav.js`: favoritos de ejercicios, sesiones y circuitos (`store.favs`), que salen los primeros.
