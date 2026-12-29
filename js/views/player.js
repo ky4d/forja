@@ -5,7 +5,7 @@ import { ICON } from './icons.js';
 import { fold } from './fold.js';
 import { EX } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS } from '../data/routines.js';
-import { AnimationView } from '../anim/view.js';
+import { AnimationView, roomFor } from '../anim/view.js';
 import { buildSteps, totalSecs, circuitSession, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
 import { isWeighted, newRecords } from '../logic/stats.js';
@@ -295,7 +295,7 @@ function renderLive(app) {
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
-    autoplay: true, onTick: () => tbar?.(),
+    autoplay: true, room: roomFor(el('pphase'), el('ptbar')), onTick: () => tbar?.(),
     onLabel: l => { el('pphase').textContent = l; },
     onRep: n => {
       const s = W.steps[W.idx];

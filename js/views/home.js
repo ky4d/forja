@@ -2,7 +2,7 @@
 import { an, pop, drawPath, whenSeen, seen, TICK } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { SESS } from '../data/routines.js';
-import { AnimationView, ON_RED } from '../anim/view.js';
+import { AnimationView, roomFor, ON_RED } from '../anim/view.js';
 import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
 import { goalInfo, planStart } from '../logic/planner.js';
@@ -164,7 +164,7 @@ export function render(app) {
   const cap = $('#hcap', app);
   const label = () => { cap.textContent = `${EX[ids[k]].name} · ${k + 1} de ${ids.length}`; };
   const v = new AnimationView($('#hcanvas', app), EX[ids[0]], {
-    palette: ON_RED,
+    palette: ON_RED, room: roomFor(null, cap),
     onRep: n => { if (n % 2 === 0) { k = (k + 1) % ids.length; v.set(EX[ids[k]]); label(); } },
   });
   label();

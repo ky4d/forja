@@ -46,6 +46,21 @@ function ensureLoop() { if (!raf) { last = performance.now(); raf = requestAnima
 const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target.__av; if (v) { v.visible = e.isIntersecting; if (v.visible) v.draw(); } }));
 const ro = new ResizeObserver(es => es.forEach(e => e.target.__av?.resize()));
 
+// Sitio que ocupan los textos que van encima del dibujo, en píxeles de pantalla.
+// phase: etiqueta de la fase (cuenta la más larga del ejercicio); under: lo que va pegado abajo
+export const roomFor = (phase, under) => ex => {
+  let top = 0, bottom = 0;
+  if (phase) {
+    const m = phase.cloneNode(); m.removeAttribute('id'); m.removeAttribute('aria-live'); m.setAttribute('aria-hidden', 'true');
+    m.style.cssText = 'display:inline-block;visibility:hidden';
+    phase.parentElement.append(m);
+    for (const l of new Set(ex.anim.frames.map(f => f.l).filter(Boolean))) { m.textContent = l; top = Math.max(top, m.offsetTop + m.offsetHeight + 4); }
+    m.remove();
+  }
+  if (under && under.offsetHeight) bottom = under.parentElement.clientHeight - under.offsetTop + 9;
+  return { top, bottom };
+};
+
 export class AnimationView {
   constructor(canvas, ex, opts = {}) {
     this.c = canvas; canvas.__av = this;
@@ -54,6 +69,7 @@ export class AnimationView {
     this.playing = opts.autoplay ?? !reducedMotion;
     this.palette = opts.palette || null;
     this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
+    this.room = opts.room; this.gap = null;
     this.visible = true;
     this.tempo = opts.tempo || '';
     this.set(ex, opts.at);
@@ -84,6 +100,7 @@ export class AnimationView {
     const r = this.c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    if (this.room) { const g = r.height ? this.room(this.ex) : null; this.gap = g && { top: g.top * dpr, bottom: g.bottom * dpr }; }
     this.draw();
   }
   step(dt) {
@@ -100,7 +117,7 @@ export class AnimationView {
   draw() {
     const s = sample(this.clip, this.t);
     if (s.label !== this.label) { this.label = s.label; this.onLabel?.(s.label); }
-    drawScene(this.ctx, this.c.width, this.c.height, this.clip, s.pose, this.palette || themePalette());
+    drawScene(this.ctx, this.c.width, this.c.height, this.clip, s.pose, this.palette || themePalette(), this.gap);
     this.onTick?.(this.t / this.clip.total);
   }
   destroy() { views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }

@@ -2,7 +2,7 @@
 import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { MUSCLES, EQUIP, LEVELS, TYPES } from '../data/catalog.js';
-import { AnimationView, reducedMotion } from '../anim/view.js';
+import { AnimationView, roomFor, reducedMotion } from '../anim/view.js';
 import { esc, $, $$ } from '../util.js';
 import { startWorkout } from './player.js';
 import { exerciseSession } from '../logic/workout.js';
@@ -112,7 +112,7 @@ export function openExercise(ex, { plain = false } = {}) {
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
   let tbar = null;
   const v = new AnimationView($('#dcanvas', dlg), ex, {
-    autoplay: true,
+    autoplay: true, room: roomFor(phase, $('#dtbar', dlg)),
     onLabel: l => { phase.textContent = l; },
     onRep: n => { reps.textContent = `${n} ${n === 1 ? 'rep' : 'reps'}`; },
     onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); tbar?.(); },

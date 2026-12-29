@@ -1436,7 +1436,7 @@ html.gym .ptog{min-height:46px;font-size:15px;padding:0 16px 0 12px}
 }
 .live2 .count b.t{font-size:26px}
 html.gym .live2 .count b.t{font-size:36px}
-.live2 .stage .phase{max-width:calc(100% - 130px)}
+.live2 .stage .phase{left:12px;top:10px;max-width:calc(100% - 24px)}
 .live2 .stage.resting .phase{display:none}
 @media(max-width:400px){.live2 .ptop{gap:7px}.live2 .clock{padding:7px 8px;font-size:15px}.live2 .pendbtn{padding-inline:11px}.live2 .ptop strong{font-size:15.5px}}
 @media(max-width:820px){html.gym .live2 .ptog{width:50px;height:50px;padding:0}html.gym .live2 .ptog svg{width:22px;height:22px}}
@@ -2046,3 +2046,10 @@ html.gym .plbtn{min-height:52px;font-size:17px}
 @keyframes dlgin{from{opacity:0;transform:translateY(24px)}}
 @keyframes sheetin{from{transform:translateY(100%)}}
 @keyframes dimin{from{opacity:0}}
+
+/* La figura deja sitio a la fase y a la barra del ritmo (roomFor en view.js): con barra, algo más de alto */
+@media(max-width:820px){
+  .live2 .stage.big:has(.tempobar:not([hidden])){height:min(37vh,340px)}
+  html.gym .live2 .stage.big:has(.tempobar:not([hidden])){max-height:none;height:34vh}
+}
+#dlg .stage .phase{max-width:calc(100% - 108px);border-radius:16px} /* sin meterse bajo el contador de repeticiones */

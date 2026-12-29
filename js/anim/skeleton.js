@@ -125,6 +125,7 @@ export function compile(anim) {
     grow(P.H, L.head + .03);
     const e = equipPoint(clip.equip, P);
     if (e) grow(e, (clip.equip.r ?? .08) + (clip.equip.type === 'kettlebell' ? .12 : 0));
+    for (const pr of clip.props) if (pr.type === 'line' && pr.at) { const o = JOINTS[pr.at](P); grow(add(o, pr.a), pr.w ?? .05); grow(add(o, pr.b), pr.w ?? .05); }
     if (clip.equip?.type === 'jumprope') { grow([P.aN.W[0] + .3, 0]); grow([P.aN.W[0], P.H[1] + .2]); }
   }
   if (clip.equip?.type === 'ropes') grow([ROPE_END[0] + .05, ROPE_END[1]]);
@@ -154,13 +155,18 @@ export function sample(clip, t) {
 // Dónde están atadas las cuerdas de batalla (delante del deportista)
 const ROPE_END = [1.75, .1], A_POST = [1.73, 1.83];
 
-// Dibujo
-export function drawScene(ctx, W, H, clip, pose, pal) {
+// Dibujo. room: alto que ocupan los textos de encima (top) y de abajo (bottom); la figura solo
+// se mueve o se encoge si chocaría con ellos
+export function drawScene(ctx, W, H, clip, pose, pal, room) {
   const b = clip.bbox, pad = .14;
   const bw = b.x1 - b.x0 + pad * 2, bh = b.y1 - b.y0 + pad * 2;
-  const sc = Math.min(W / bw, H / bh);
+  // Sin sitio de verdad (lienzo oculto o a medio abrir), se dibuja como si no hubiera textos
+  const fits = room && H - room.top - room.bottom > H * .3, top = fits ? room.top : 0, bottom = fits ? room.bottom : 0;
+  const sc = Math.min(W / bw, H / bh, top || bottom ? (H - top - bottom) / (b.y1 - b.y0) : Infinity);
   const ox = W / 2 - (b.x0 + b.x1) / 2 * sc;
-  const oy = H / 2 + (b.y0 + b.y1) / 2 * sc;
+  let oy = H / 2 + (b.y0 + b.y1) / 2 * sc;
+  if (top) oy = Math.max(oy, top + b.y1 * sc);
+  if (bottom) oy = Math.min(oy, H - bottom + b.y0 * sc);
   const X = p => [ox + p[0] * sc, oy - p[1] * sc];
   ctx.clearRect(0, 0, W, H);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';

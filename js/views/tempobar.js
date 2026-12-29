@@ -9,6 +9,7 @@ export function tempoBar(box, view, onPhase) {
     if (k !== key) {
       key = k; last = ''; box.hidden = !ph;
       box.innerHTML = ph ? ph.map(p => `<span class="tp${p.secs ? '' : ' zero'}" style="flex-grow:${p.secs}"><i></i><em>${esc(p.name)}</em><b>${p.secs}</b></span>`).join('') : '';
+      view.resize(); // la figura deja sitio a la barra
     }
     if (!ph) return;
     const now = view.phase, els = box.children;
