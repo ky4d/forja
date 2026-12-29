@@ -6,11 +6,12 @@ import { historyIcon } from './history.js';
 import { showWeek, showMonth } from './plans.js';
 import { showKind } from './formats.js';
 import { openExercise, mountCanvases } from './ui.js';
+import { openTerm } from './gloss.js';
 import { jump } from '../nav.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, fmtMin, parseISO } from '../util.js';
 
-const GROUPS = { sec: 'Apartados', ex: 'Ejercicios', ses: 'Sesiones y planes', past: 'Entrenos hechos' };
+const GROUPS = { sec: 'Apartados', ex: 'Ejercicios', ses: 'Sesiones y planes', past: 'Entrenos hechos', term: 'Glosario' };
 const FEW = 4, PAGE = 40;
 let q = '', only = '', shown = PAGE, y = 0;
 // Abrir desde la lupa empieza una búsqueda nueva; volver atrás desde un resultado conserva la anterior
@@ -35,6 +36,7 @@ export function render(app) {
     const at = `data-g="${g}" data-n="${n}"`, why = reason(it, res.toks);
     if (it.kind === 'ex') return row(at, `<canvas class="sthumb" data-ex="${it.id}" aria-hidden="true"></canvas>`, hl(it.name), why || it.sub);
     if (it.kind === 'ses') return row(at, ic(ICON[it.icon]), hl(it.name), `${it.what} · ${why || it.meta}`);
+    if (it.kind === 'term') return row(at, ic(ICON.bulb), hl(it.name), it.sub);
     if (it.kind === 'past') return row(at, ic(historyIcon(it.h)), hl(it.name), `${parseISO(it.h.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · ${why || fmtMin(it.h.secs || 0)}`);
     return row(at, ic(ICON[it.icon]), hl(it.name), it.sub);
   };
@@ -75,6 +77,7 @@ export function render(app) {
   function open(it) {
     remember(q); y = scrollY;
     if (it.kind === 'ex') return openExercise(EX[it.id]);
+    if (it.kind === 'term') return openTerm(it.id);
     if (it.kind === 'past') return jump(`historial=${it.i}`);
     if (it.week) showWeek(it.week);
     if (it.month) showMonth(it.month);

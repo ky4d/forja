@@ -2,6 +2,7 @@
 // evolución por ejercicio, récords y reparto muscular.
 import { EX } from '../data/exercises.js';
 import { addDays, mondayOf, iso, parseISO, today } from '../util.js';
+import { pausedWeek } from './pause.js';
 
 export const WEIGHTED = new Set(['barra', 'mancuernas', 'kettlebell', 'polea', 'maquina']);
 export const isWeighted = id => EX[id]?.equip.some(e => WEIGHTED.has(e));
@@ -34,16 +35,17 @@ export function dayMinutes(hist) {
   return m;
 }
 
-// Semanas consecutivas con al menos un entrenamiento (la actual cuenta si ya hay alguno)
+// Semanas consecutivas con al menos un entrenamiento (la actual cuenta si ya hay alguno).
+// Las semanas en pausa sin entrenar no suman, pero tampoco rompen la racha
 export function weekStreaks(hist) {
   const days = new Set(hist.map(h => h.date));
   const has = m => [...Array(7)].some((_, d) => days.has(iso(addDays(m, d))));
   let cur = 0, m = mondayOf(today());
   if (!has(m)) m = addDays(m, -7);
-  while (has(m)) { cur++; m = addDays(m, -7); }
+  for (; has(m) || pausedWeek(m); m = addDays(m, -7)) if (has(m)) cur++;
   let best = 0, run = 0;
   const first = hist.length ? mondayOf(parseISO(hist.reduce((a, h) => h.date < a ? h.date : a, hist[0].date))) : mondayOf(today());
-  for (let w = first; w <= today(); w = addDays(w, 7)) { run = has(w) ? run + 1 : 0; best = Math.max(best, run); }
+  for (let w = first; w <= today(); w = addDays(w, 7)) { run = has(w) ? run + 1 : pausedWeek(w) ? run : 0; best = Math.max(best, run); }
   return { cur, best };
 }
 

@@ -8,6 +8,7 @@ import { daysOf, planStart, planEnd, plannedBetween } from './planner.js';
 import { adherence } from './adapt.js';
 import { series } from './profile.js';
 import { e1rm, isWeighted } from './stats.js';
+import { pausedWeek } from './pause.js';
 import { iso, parseISO, today, addDays, mondayOf, dayIndex } from '../util.js';
 
 export const CATS = [
@@ -74,7 +75,7 @@ function bestStreak(perWeek) {
   const ws = Object.keys(perWeek).sort();
   if (!ws.length) return 0;
   let best = 0, run = 0;
-  for (let w = parseISO(ws[0]); w <= today(); w = addDays(w, 7)) { run = perWeek[iso(w)] ? run + 1 : 0; best = Math.max(best, run); }
+  for (let w = parseISO(ws[0]); w <= today(); w = addDays(w, 7)) { run = perWeek[iso(w)] ? run + 1 : pausedWeek(w) ? run : 0; best = Math.max(best, run); }
   return best;
 }
 
@@ -125,15 +126,14 @@ function planWeeks(c) {
 function planWeeksOf(c) {
   const p = c.st.goal;
   if (!p?.start) return { perfect: 0, finished: 0 };
-  const s = mondayOf(planStart(p));
+  const s = mondayOf(planStart(p)), end = planEnd(p);
   let perfect = 0;
-  for (let w = 0; w < p.weeks; w++) {
-    const from = addDays(s, w * 7), to = addDays(from, 6);
+  for (let from = s; from <= end; from = addDays(from, 7)) {
+    const to = addDays(from, 6);
     if (to >= c.now) break;
     const a = adherence(p, c.hist, from, to);
     if (a.planned && a.hit >= a.planned) perfect++;
   }
-  const end = planEnd(p);
   const finished = end < c.now && (adherence(p, c.hist, planStart(p), end).pct ?? 0) >= .75 ? 1 : 0;
   return { perfect, finished };
 }

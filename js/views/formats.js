@@ -10,6 +10,8 @@ import { keepAwake } from '../logic/gym.js';
 import { celebrateHTML } from './achievements.js';
 import { startWorkout, beep, unlockAudio } from './player.js';
 import { stretchCardHTML, stretchFromLog } from './stretchcard.js';
+import { gl } from './gloss.js';
+import { diaryHTML, bindDiary } from './diary.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, fmtTime, iso, today, parseISO } from '../util.js';
 
@@ -39,7 +41,7 @@ export function render(app) {
     app.innerHTML = `<section class="wrap pad formats">
       <header class="phead2"><span class="ctype">Contra el reloj</span><h1>Formatos</h1></header>
       <div class="seg fkinds" role="group" aria-label="Formato">${[['todos', 'Todos'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>
-      ${kind === 'todos' ? '<p class="lead">Entrenos cortos con marca: cada vez que repites uno, intentas superar la tuya.</p>' : `<p class="lead"><b>${esc(KINDS[kind].full)}.</b> ${esc(KINDS[kind].desc)}</p>`}
+      ${kind === 'todos' ? '<p class="lead">Entrenos cortos con marca: cada vez que repites uno, intentas superar la tuya. ¿Qué es ' + ['emom', 'amrap', 'tabata'].map(k => gl(k)).join(', ') + '?</p>' : `<p class="lead"><b>${esc(KINDS[kind].full)}.</b> ${esc(KINDS[kind].desc)}</p>`}
       <div class="fmgrid">${fs.map(f => { const b = best(f.id), n = attempts(f.id).length; return `<article class="card2 fmcard">
         <span class="fmk ${f.kind}">${KINDS[f.kind].name} · ${f.kind === 'tabata' ? 4 : f.mins} min</span><h2>${esc(f.name)}</h2>
         <p class="muted small">${esc(KINDS[f.kind].full)}</p>
@@ -165,7 +167,7 @@ export function render(app) {
     if (f.kind === 'amrap') { for (let i = 0; i < d.idx; i++) log.push({ ex: f.items[i % d.n].ex, reps: f.items[i % d.n].reps }); if (d.extra) log.push({ ex: f.items[d.idx % d.n].ex, reps: d.extra }); }
     if (f.kind === 'tabata') for (let k = 0; k < d.slots; k++) { const ex = f.items[k % d.n].ex; if (EX[ex].mode === 'time') log.push({ ex, secs: WORK }); else if (d.reps[k]) log.push({ ex, reps: d.reps[k] }); }
     store.addHistory({ date: iso(today()), id: 'formato:' + f.id, name: f.name, secs: d.secs, sets: log.length, log, fmt: { id: f.id, kind: f.kind, score: sc, per: perOf(f) } });
-    d.saved = true; d.prev = prev; d.score = sc; d.log = log; d.ach = syncAchievements();
+    d.saved = true; d.prev = prev; d.score = sc; d.log = log; d.entry = attempts(f.id)[0]; d.ach = syncAchievements();
   }
 
   function summary() {
@@ -175,7 +177,7 @@ export function render(app) {
     app.innerHTML = `<section class="wrap pad formats"><header class="phead2"><span class="ctype">${KINDS[f.kind].name} · ${fmtTime(d.secs)}</span><h1>${esc(f.name)}</h1></header>
       <div class="todaymini fmres"><div><span class="ctype">Tu resultado</span><strong>${esc(scoreText(f.kind, sc, per))}</strong>
         ${d.saved ? `<span class="tm-meta">${!d.prev ? 'Primera marca: ya tienes algo que batir.' : sc > d.prev.fmt.score ? `¡Récord! Antes: ${esc(scoreText(f.kind, d.prev.fmt.score, d.prev.fmt.per))}` : sc === d.prev.fmt.score ? 'Igualas tu récord.' : `Tu récord sigue en ${esc(scoreText(f.kind, d.prev.fmt.score, d.prev.fmt.per))}`}</span>` : ''}</div></div>
-      ${d.saved ? `${celebrateHTML(d.ach)}${stretchCardHTML(d.log, { dark: true })}
+      ${d.saved ? `${celebrateHTML(d.ach)}${stretchCardHTML(d.log, { dark: true })}<div class="card2 fmdiary">${diaryHTML(d.entry)}</div>
         ${past.length > 1 ? `<section class="card2"><header><h2>Tus intentos</h2></header><ul class="bestl">${past.map(h => `<li><span>${esc(parseISO(h.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</span><b>${esc(scoreText(f.kind, h.fmt.score, h.fmt.per))}</b></li>`).join('')}</ul></section>` : ''}
         <div class="actions"><button class="btn primary" type="button" id="fmagain">Repetir</button><button class="btn" type="button" id="fmimg">${ICON.image}Imagen</button><button class="btn" type="button" id="fmlistb">Volver a Formatos</button></div>`
       : `<section class="card2"><header><h2>¿Es correcto?</h2></header>
@@ -192,6 +194,7 @@ export function render(app) {
     $('#fmimg', app)?.addEventListener('click', () => { const h = attempts(f.id)[0]; if (h) openCard(cardOfEntry(h)); });
     $('#fmagain', app)?.addEventListener('click', () => begin(formatById(f.id) || f));
     $('#fmlistb', app)?.addEventListener('click', () => { done = null; draw(); scrollTo(0, 0); });
+    if (d.saved) bindDiary(app, d.entry);
     $('[data-stretch]', app)?.addEventListener('click', () => startWorkout(stretchFromLog(d.log)));
   }
 

@@ -6,7 +6,7 @@ import { TYPES } from '../data/catalog.js';
 import { AnimationView } from '../anim/view.js';
 import { store } from '../logic/store.js';
 import { isWeighted, lastKg, loggedExercises, newRecords } from '../logic/stats.js';
-import { stepOf } from '../logic/adapt.js';
+import { stepOf, backKg } from '../logic/adapt.js';
 import { startRest, restState, stopRest } from '../logic/rest.js';
 import { warmupHTML } from './warmup.js';
 import { noteWidget } from './note.js';
@@ -24,6 +24,9 @@ import { favs } from '../logic/favs.js';
 import { SPECIAL, canSpecial, extraParts, dropKg, setTag, specialName } from '../logic/special.js';
 import { checkTargets, goalText } from '../logic/targets.js';
 import { openCard, cardOfEntry } from './card.js';
+import { diaryHTML, bindDiary } from './diary.js';
+import { bestSet, recordHTML } from '../logic/record.js';
+import { gl } from './gloss.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, today, fmtTime } from '../util.js';
 
@@ -44,7 +47,7 @@ function defaults(id) {
   const last = [...(f?.log || [])].reverse().find(s => s.ex === id && !s.warm && !s.mini)
     || store.get().history.flatMap(h => [...(h.log || [])].reverse()).find(s => s.ex === id && !s.mini);
   if (ex.mode === 'time') return { secs: last?.secs || ex.def?.secs || 30 };
-  const ov = isWeighted(id) && !(f?.log || []).some(s => s.ex === id && !s.warm) ? overrideKg(store.get().history, id) : null;
+  const ov = isWeighted(id) && !(f?.log || []).some(s => s.ex === id && !s.warm) ? overrideKg(store.get().history, id) ?? backKg(store.get().history, id)?.kg : null;
   return { reps: last?.reps || ex.def?.reps || 10, kg: isWeighted(id) ? (ov ?? last?.kg ?? lastKg(store.get().history, id)) : (last?.kg || 0) };
 }
 
@@ -77,7 +80,7 @@ export function render(app) {
       ${vol ? `<p>${Math.round(vol).toLocaleString('es-ES')} kg levantados en total.</p>` : ''}
       ${e.prs.length ? `<p><b>${e.prs.length === 1 ? 'Nuevo récord' : e.prs.length + ' récords nuevos'}:</b> ${e.prs.map(p => `${esc(EX[p.id].name)} ${nf(p.value)} ${p.metric.unit}`).join(' · ')}</p>` : ''}</div>
       ${e.goals?.length ? `<p><b>¡Meta conseguida!</b> ${e.goals.map(t => `${esc(EX[t.ex].name)}: ${esc(goalText(t))}`).join(' · ')}</p>` : ''}
-      ${celebrateHTML(e.ach)}${stretchCardHTML(e.log, { dark: true })}</div>
+      ${celebrateHTML(e.ach)}${stretchCardHTML(e.log, { dark: true })}${diaryHTML(e.entry)}</div>
       <div class="actions fsumact"><button class="btn light" type="button" id="fimg">${ICON.image}Imagen para compartir</button><a class="btn primary" href="#progreso">Ver mi progreso</a></div></div>`;
   }
 
@@ -109,6 +112,7 @@ export function render(app) {
       <div class="notebox" id="fnote"></div>
       ${(() => { const z = hurts(ex.id), alt = z && safeAlt(ex.id); return z ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[z].de)} y este ejercicio la carga.${alt ? ` <button class="link" type="button" data-pick="${alt}">Cambiar por ${esc(EX[alt].name)}</button>` : ''}</p>` : ''; })()}
       ${ghostHTML(ex.id, (F()?.log || []).filter(s => s.ex === ex.id && !s.warm && !s.mini).length + 1)}
+      <div id="prec"></div>
       ${w && !sp ? warmupHTML(ex.id, d.kg, d.reps) : ''}
       ${sp ? `<div class="spnow" role="status"><strong>${esc(specialName(sp.tech))} · ${SPECIAL[sp.tech].part.toLowerCase()} ${sp.k + 1} de ${sp.parts.length}</strong><span>${sp.tech === 'drop' ? `Baja a ${nf(d.kg)} kg y sigue sin descansar.` : 'Descansa 15 segundos y sigue con el mismo peso.'} Haz las que puedas.</span><button class="btn small" type="button" id="fspend">Dejarlo aquí</button></div>` : ''}
       <div class="fin">
@@ -116,7 +120,7 @@ export function render(app) {
         ${!time ? stepper('fkg', w ? 'Peso (kg)' : 'Lastre (kg)', d.kg, stepOf(ex.id), 'kg', !w) : ''}
       </div>
       ${usesBar(ex.id) ? `<div id="fplates">${plateHTML(d.kg)}</div>` : ''}
-      ${!sp && techs.length ? `<div class="spick"><span>Tipo de serie</span><div class="chips" role="group" aria-label="Tipo de serie"><button type="button" data-sp="" class="${tech ? '' : 'on'}" aria-pressed="${!tech}">Normal</button>${techs.map(k => `<button type="button" data-sp="${k}" class="${tech === k ? 'on' : ''}" aria-pressed="${tech === k}">${SPECIAL[k].name}</button>`).join('')}</div>${tech ? `<p class="muted small">${SPECIAL[tech].desc}</p>` : ''}</div>` : ''}
+      ${!sp && techs.length ? `<div class="spick"><span>Tipo de serie${tech ? ` · ${gl({ drop: 'descendente', fail: 'fallo', pause: 'descansopausa' }[tech], '¿qué es?')}` : ''}</span><div class="chips" role="group" aria-label="Tipo de serie"><button type="button" data-sp="" class="${tech ? '' : 'on'}" aria-pressed="${!tech}">Normal</button>${techs.map(k => `<button type="button" data-sp="${k}" class="${tech === k ? 'on' : ''}" aria-pressed="${tech === k}">${SPECIAL[k].name}</button>`).join('')}</div>${tech ? `<p class="muted small">${SPECIAL[tech].desc}</p>` : ''}</div>` : ''}
       <button class="btn primary big fsave" id="fsave" type="button">${sp ? `Guardar ${SPECIAL[sp.tech].part.toLowerCase()}` : 'Guardar serie'}</button>
       <label class="fauto"><input type="checkbox" id="fauto" ${store.get().freeAutoRest ? 'checked' : ''}><span>Empezar descanso de ${fmtTime(rest)} al guardar${r.running ? ` <span class="muted">(ahora quedan ${fmtTime(r.remaining)})</span>` : ''}</span></label>
       ${voiceSupported() ? `<label class="fauto"><input type="checkbox" id="fvoice" ${voiceOn() ? 'checked' : ''}><span>Avisos por voz (manos libres)</span></label>` : ''}
@@ -162,7 +166,15 @@ export function render(app) {
     });
   }
 
+  // Récord a la vista con lo que hay puesto en los campos
+  function paintRec() {
+    const box = $('#prec', app), f = F(); if (!box || !f?.cur) return;
+    const v = id => parseFloat(String($('#' + id, app)?.value || '').replace(',', '.')) || 0;
+    box.innerHTML = f.sp?.ex === f.cur ? '' : recordHTML(f.cur, EX[f.cur].mode === 'time' ? { secs: v('fsecs') } : { reps: v('freps'), kg: v('fkg') }, bestSet(f.cur, f.log));
+  }
   function bind() {
+    paintRec(); bindDiary(app, done?.entry);
+    $$('#fsecs,#freps,#fkg', app).forEach(i => i.addEventListener('input', paintRec));
     $('[data-stretch]', app)?.addEventListener('click', () => { const l = done?.log; done = null; stopRest(); startWorkout(stretchFromLog(l)); });
     $('#fstart', app)?.addEventListener('click', () => { done = null; setVoice(false); save({ start: Date.now(), date: iso(today()), log: [], cur: null }); picking = true; draw(); });
     $('#fchange', app)?.addEventListener('click', () => { picking = true; query = ''; draw(); });
@@ -178,9 +190,9 @@ export function render(app) {
     };
     $$('[data-step]', app).forEach(b => b.onclick = () => {
       const i = $('#' + b.dataset.step, app), d = +b.dataset.d;
-      i.value = String(Math.max(0, Math.round(((parseFloat(String(i.value).replace(',', '.')) || 0) + d) * 10) / 10));
+      i.value = String(Math.max(0, Math.round(((parseFloat(String(i.value).replace(',', '.')) || 0) + d) * 10) / 10)); paintRec();
     });
-    $$('[data-sp]', app).forEach(b => b.onclick = () => { const v = ['freps', 'fkg'].map(i => $('#' + i, app)?.value); tech = b.dataset.sp; const y = scrollY; draw(); ['freps', 'fkg'].forEach((i, k) => { const n = $('#' + i, app); if (n && v[k] != null) n.value = v[k]; }); refreshWarm(); scrollTo(0, y); });
+    $$('[data-sp]', app).forEach(b => b.onclick = () => { const v = ['freps', 'fkg'].map(i => $('#' + i, app)?.value); tech = b.dataset.sp; const y = scrollY; draw(); ['freps', 'fkg'].forEach((i, k) => { const n = $('#' + i, app); if (n && v[k] != null) n.value = v[k]; }); refreshWarm(); paintRec(); scrollTo(0, y); });
     $('#fspend', app)?.addEventListener('click', () => { const f = F(), ex = EX[f.cur]; delete f.sp; save(f); if (store.get().freeAutoRest) startRest(restOf(ex)); draw(); });
     $('#fimg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(h => h.date === done.date && h.id === 'libre') || done, done.prs)));
     $('#fkg', app)?.addEventListener('input', () => refreshWarm());
@@ -222,7 +234,7 @@ export function render(app) {
       const prs = newRecords(entry, store.get().history);
       store.addHistory(entry);
       store.set({ free: null });
-      done = { ...entry, prs, goals: checkTargets(), ach: syncAchievements() }; tech = ''; msg = ''; picking = false;
+      done = { ...entry, entry, prs, goals: checkTargets(), ach: syncAchievements() }; tech = ''; msg = ''; picking = false;
       document.dispatchEvent(new CustomEvent('forja:workout', { detail: entry }));
       draw(); scrollTo(0, 0);
     });

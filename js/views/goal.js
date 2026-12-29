@@ -1,10 +1,13 @@
 // Mi objetivo: eliges objetivo y plazo, y la app genera el plan completo
 // (sesiones, días de descanso, fases y progresión). Si ya hay un plan, muestra su panel.
+import { gl } from './gloss.js';
 import { LEVELS } from '../data/catalog.js';
 import { buildSteps, totalSecs, plannedFor } from '../logic/workout.js';
-import { autoAdjust, recommendations, applyRec, dismissRec, matcher, adherence } from '../logic/adapt.js';
+import { adjustFor, recommendations, applyRec, dismissRec, matcher, adherence } from '../logic/adapt.js';
 import { store } from '../logic/store.js';
-import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekMoved, weekPhase, planStart, planEnd, planDay, plannedBetween, advice } from '../logic/planner.js';
+import { pausedOn, toReal } from '../logic/pause.js';
+import { pauseNote } from './pause.js';
+import { GOALS, MAX_GOALS, WEEK_OPTIONS, EQUIP_SETS, goalsOf, goalInfo, personal, nutrition, autoDays, daysOf, weekPlan, weekPhase, planStart, planEnd, planWeek, planDay, plannedBetween, advice } from '../logic/planner.js';
 import { startWorkout } from './player.js';
 import { blockHTML } from './routines.js';
 import { bindOpen } from './ui.js';
@@ -174,10 +177,10 @@ function dashboard(app, p) {
   const hist = store.get().history;
   const done = new Set(hist.map(h => h.date + '|' + h.id));
   const notYet = t < start, over = t > end;
-  const wNow = Math.min(p.weeks - 1, Math.max(0, Math.floor(Math.round((t - mon0) / 864e5) / 7)));
+  const wNow = Math.min(p.weeks - 1, Math.max(0, planWeek(p, t)));
   const ph = weekPhase(p, wNow);
   const totalDays = Math.round((end - start) / 864e5) + 1;
-  const elapsed = Math.min(totalDays, Math.max(0, Math.round((t - start) / 864e5) + 1));
+  const elapsed = Math.min(totalDays, Math.max(0, Math.round((t - start) / 864e5) + 1)), offNow = pausedOn(t);
   // Adherencia: sesiones planificadas hasta ayer más la de hoy si ya está hecha
   const past = notYet ? [] : plannedBetween(p, start, addDays(over ? end : t, -1));
   const todayP = notYet || over ? null : plannedFor(t);
@@ -186,47 +189,48 @@ function dashboard(app, p) {
   const match = matcher(hist), hit = past.filter(x => match(x.date, x.session.id)).length;
   const allPlanned = plannedBetween(p, start, end).length;
   const pct = past.length ? Math.round(hit / past.length * 100) : null;
-  const wk = weekMoved(p, wNow), wMon = addDays(mon0, wNow * 7);
+  const wMon = notYet ? mon0 : mondayOf(over ? end : t);
   const s = todayP?.session;
 
   app.innerHTML = `<section class="hero goalhero">
     <div class="wrap">
       <span class="ctype">Mi objetivo · ${esc(EQUIP_SETS[p.equip].name)} · ${esc(LEVELS[p.level])} · ${daysOf(p)} días por semana</span>
       <h1>${esc(g.name)}${p.targetKg ? ` · ${String(p.targetKg).replace('.', ',')} kg` : ''}</h1>
-      <p>${notYet ? `Tu plan empieza el ${esc(fmtD(start, { weekday: 'long', day: 'numeric', month: 'long' }))}.` : over ? `Terminaste el plan de ${p.weeks} semanas el ${esc(fmtD(end))}.` : `Semana ${wNow + 1} de ${p.weeks} · <b>${esc(ph.name)}</b>. ${esc(ph.note)}`}</p>
+      <p>${notYet ? `Tu plan empieza el ${esc(fmtD(start, { weekday: 'long', day: 'numeric', month: 'long' }))}.` : over ? `Terminaste el plan de ${p.weeks} semanas el ${esc(fmtD(end))}.` : `Semana ${wNow + 1} de ${p.weeks} · <b>${offNow ? 'En pausa' : esc(ph.name)}</b>. ${offNow ? 'El plan espera y se alarga: no pierdes ninguna fase.' : esc(ph.note)}`}</p>
       <div class="tbar" role="progressbar" aria-label="Tiempo del plan" aria-valuemin="0" aria-valuemax="${totalDays}" aria-valuenow="${elapsed}"><i style="width:${elapsed / totalDays * 100}%"></i></div>
-      <div class="kpis"><div><b>${elapsed}/${totalDays}</b><span>días del plan</span></div><div><b>${hit}</b><span>de ${allPlanned} sesiones hechas</span></div><div><b>${pct == null ? '—' : pct + ' %'}</b><span>cumplimiento hasta hoy</span></div><div><b>${esc(fmtD(end, { day: 'numeric', month: 'short' }))}</b><span>fecha objetivo</span></div></div>
+      <div class="kpis"><div><b>${elapsed}/${totalDays}</b><span>días del plan</span></div><div><b>${hit}</b><span>de ${allPlanned} sesiones hechas</span></div><div><b>${pct == null ? '—' : pct + ' %'}</b><span>${gl('adherencia', 'cumplimiento')} hasta hoy</span></div><div><b>${esc(fmtD(end, { day: 'numeric', month: 'short' }))}</b><span>fecha objetivo</span></div></div>
       <div class="todaybox">
         ${s ? `<div><span class="ctype">Hoy${todayP.optional ? ' · opcional' : todayP.makeup ? ' · sesión pendiente de la semana' : ''}</span><strong>${esc(s.name)}</strong><span>${esc(s.focus)} · ${fmtMin(totalSecs(buildSteps(s, todayP.mod)))}${todayDone ? ' · hecha' : ''}</span></div>
           <button class="btn light" id="today">${todayDone ? 'Repetir' : 'Empezar'}</button>`
-        : `<div><span class="ctype">Hoy</span><strong>${notYet ? 'Aún no ha empezado' : over ? 'Plan terminado' : 'Descanso'}</strong><span>${notYet ? 'Mientras tanto, prueba la técnica de los ejercicios.' : over ? 'Revisa tu progreso y elige un nuevo objetivo.' : 'Recuperar también es entrenar.'}</span></div>`}
+        : `<div><span class="ctype">Hoy</span><strong>${notYet ? 'Aún no ha empezado' : over ? 'Plan terminado' : todayP.paused ? 'Plan en pausa' : 'Descanso'}</strong><span>${notYet ? 'Mientras tanto, prueba la técnica de los ejercicios.' : over ? 'Revisa tu progreso y elige un nuevo objetivo.' : todayP.paused ? 'Seguirás donde lo dejaste cuando vuelvas.' : 'Recuperar también es entrenar.'}</span></div>`}
       </div>
     </div>
   </section>
   <section class="wrap pad">
     <div class="sechead"><h2>${notYet ? 'Primera semana' : over ? 'Última semana' : 'Esta semana'}</h2><span class="seclinks"><span class="muted">Semana ${wNow + 1} · ${esc(ph.name)}</span>${notYet || over ? '' : '<a href="#semana">Mover sesiones ›</a>'}</span></div>
-    <div class="week">${wk.map((x, i) => {
-      const d = addDays(wMon, i), k = iso(d), out = d < start;
-      if (!x || out) return `<div class="day rest${k === tk ? ' today' : ''}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${out ? '—' : 'Descanso'}</strong><span class="muted">${out ? 'Antes del inicio' : 'Recupera'}</span></div>`;
+    ${pauseNote()}
+    <div class="week">${DAYS.map((_, i) => {
+      const d = addDays(wMon, i), k = iso(d), out = d < start, off = pausedOn(d), x = planDay(p, d)?.session, ph = weekPhase(p, Math.min(p.weeks - 1, Math.max(0, planWeek(p, d))));
+      if (!x || out) return `<div class="day rest${k === tk ? ' today' : ''}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${out ? '—' : off ? 'En pausa' : 'Descanso'}</strong><span class="muted">${out ? 'Antes del inicio' : off ? 'No cuenta' : 'Recupera'}</span></div>`;
       const ok = done.has(k + '|' + x.id);
-      return `<button class="day${k === tk ? ' today' : ''}${ok ? ' done' : ''}${x.optional ? ' opt' : ''}" data-w="${wNow}" data-d="${i}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${esc(x.name)}</strong><span class="muted">${ok ? 'Hecha' : (x.optional ? 'Opcional · ' : '') + fmtMin(totalSecs(buildSteps(x, ph)))}</span></button>`;
+      return `<button class="day${k === tk ? ' today' : ''}${ok ? ' done' : ''}${x.optional ? ' opt' : ''}" data-k="${k}"><span class="dname">${DAYS[i]} ${d.getDate()}</span><strong>${esc(x.name)}</strong><span class="muted">${ok ? 'Hecha' : (x.optional ? 'Opcional · ' : '') + fmtMin(totalSecs(buildSteps(x, ph)))}</span></button>`;
     }).join('')}</div>
 
     ${adaptHTML(p, todayP, notYet || over)}
 
     <h2>Fases del plan</h2>
-    <p class="muted">Bloques de 4 semanas: tres de carga creciente y una de descarga para recuperar. La intensidad se ajusta sola cada semana.</p>
+    <p class="muted">Bloques de 4 semanas: tres de ${gl('sobrecarga', 'carga creciente')} y una de ${gl('descarga', 'descarga')} para recuperar. La intensidad se ajusta sola cada semana.</p>
     ${phaseBar(p, notYet ? -1 : wNow)}
 
     <h2>Calendario completo</h2>
     <div class="cal gcal">
       <div class="crow head"><span></span>${DAYS_SHORT.map(d => `<span>${d}</span>`).join('')}</div>
       ${[...Array(p.weeks)].map((_, w) => {
-        const wp = weekMoved(p, w), mod = weekPhase(p, w);
-        return `<div class="crow${w === wNow && !notYet && !over ? ' curw' : ''}"><span class="wk" title="${esc(mod.name)}">S${w + 1}<i class="ph-${mod.kind}"></i></span>${wp.map((x, i) => {
-          const d = addDays(mon0, w * 7 + i), k = iso(d), out = d < start;
+        const mod = weekPhase(p, w), ds = DAYS.map((_, i) => toReal(addDays(mon0, w * 7 + i), start));
+        return `<div class="crow${w === wNow && !notYet && !over ? ' curw' : ''}"><span class="wk" title="${esc(mod.name)}">S${w + 1}<i class="ph-${mod.kind}"></i></span>${ds.map((d, i) => {
+          const x = planDay(p, d)?.session, k = iso(d), out = d < start, jump = d > addDays(w || i ? toReal(addDays(mon0, w * 7 + i - 1), start) : d, 1);
           const cls = ['cd', !x || out ? 'off' : '', x?.optional ? 'opt' : '', k === tk ? 'today' : '', x && done.has(k + '|' + x.id) ? 'done' : ''].join(' ');
-          return x && !out ? `<button class="${cls}" data-w="${w}" data-d="${i}" title="${esc(x.name)} · ${esc(fmtD(d))}"><span class="num">${d.getDate()}${d.getDate() === 1 || (w === 0 && i === 0) || out ? ' ' + esc(fmtD(d, { month: 'short' })) : ''}</span><span class="ab">${esc(x.short)}</span><span class="full">${esc(x.name)}</span></button>`
+          return x && !out ? `<button class="${cls}" data-k="${k}" title="${esc(x.name)} · ${esc(fmtD(d))}"><span class="num">${d.getDate()}${d.getDate() === 1 || (w === 0 && i === 0) || out || jump ? ' ' + esc(fmtD(d, { month: 'short' })) : ''}</span><span class="ab">${esc(x.short)}</span><span class="full">${esc(x.name)}</span></button>`
             : `<span class="${cls}"><span class="num">${d.getDate()}</span></span>`;
         }).join('')}</div>`;
       }).join('')}
@@ -240,7 +244,7 @@ function dashboard(app, p) {
     <div class="two gtips">
       <div class="panel"><h3>Claves para «${esc(g.short.toLowerCase())}»</h3><ul class="tips">${g.keys.map(k => `<li>${esc(k)}</li>`).join('')}</ul></div>
       <div class="panel"><h3>Revisiones</h3><ul class="tips">${[...Array(Math.ceil(p.weeks / 4))].map((_, i) => {
-        const w = Math.min(p.weeks, (i + 1) * 4), d = addDays(mon0, w * 7 - 1);
+        const w = Math.min(p.weeks, (i + 1) * 4), d = toReal(addDays(mon0, w * 7 - 1), start);
         return `<li class="${d < t ? 'past' : ''}"><b>${esc(fmtD(d, { day: 'numeric', month: 'short' }))}</b> · semana ${w}: ${w === p.weeks ? 'revisión final: compara tus marcas y tu peso con los del inicio.' : 'mira tus gráficas y anota tu peso y medidas.'}</li>`;
       }).join('')}</ul><div class="actions"><a class="btn" href="#perfil">Anotar medidas</a><a class="btn" href="#progreso">Ver mi progreso</a></div></div>
     </div>
@@ -248,17 +252,18 @@ function dashboard(app, p) {
     ${forYou(p)}
 
     <div class="actions gacts">
+      ${notYet || over ? '' : '<a class="btn" href="#pausa">Pausar el plan</a>'}
       <button class="btn" id="change">Cambiar objetivo o plazo</button>
       <button class="btn" id="drop">Dejar el plan</button>
     </div>
   </section>`;
 
-  const at = (w, d) => { const x = weekMoved(p, +w)[+d]; return x && startWorkout(x, weekPhase(p, +w)); };
+  const at = k => { const r = planDay(p, parseISO(k)); return r?.session && startWorkout(r.session, r.mod); };
   app.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'today') startWorkout(s, todayP.mod);
-    else if (b.dataset.d != null) at(b.dataset.w, b.dataset.d);
+    else if (b.dataset.k) at(b.dataset.k);
     else if (b.dataset.sess) { selSess = selSess === b.dataset.sess ? null : b.dataset.sess; dashboard(app, p); }
     else if (b.dataset.go) { const x = uniq(p, Math.floor(wNow / 4)).find(y => y.id === b.dataset.go); if (x) startWorkout(x, ph); }
     else if (b.id === 'change') { editing = true; W = draft(); wizard(app); scrollTo(0, 0); }
@@ -277,7 +282,7 @@ function dashboard(app, p) {
 // Cómo se adapta el plan: ajustes activos, sesión a recuperar y recomendaciones
 function adaptHTML(p, todayP, inactive) {
   const t = today(), hist = store.get().history;
-  const adj = autoAdjust(hist, t), recs = inactive ? [] : recommendations(p, hist, t);
+  const adj = inactive ? null : adjustFor(hist, t), recs = inactive ? [] : recommendations(p, hist, t);
   const ad = adherence(p, hist, addDays(t, -14), addDays(t, -1));
   const live = [];
   if (todayP?.makeup) live.push(`Te saltaste «${esc(todayP.makeup.session.name)}» el ${esc(fmtD(parseISO(todayP.makeup.from), { weekday: 'long', day: 'numeric' }))}: hoy tienes el día libre, así que te la propongo para hoy.`);

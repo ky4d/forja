@@ -4,6 +4,8 @@ import { swapDays, resetWeek, weekHasMoves, isMoved, srcOf } from '../logic/move
 import { loadOfSession } from '../logic/stretch.js';
 import { MUSCLES } from '../data/catalog.js';
 import { store } from '../logic/store.js';
+import { currentPause } from '../logic/pause.js';
+import { pauseNote } from './pause.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, fmtMin, DAYS } from '../util.js';
 
@@ -23,7 +25,7 @@ function days(mon) {
 const free = x => !x.s || x.p.optional;
 const canPick = x => !x.ok && x.s && (!x.past || !x.p.optional);
 function canSwap(a, b) {
-  if (a.k === b.k || a.ok || b.ok || a.p.source !== b.p.source) return false;
+  if (a.p.paused || b.p.paused || a.k === b.k || a.ok || b.ok || a.p.source !== b.p.source) return false;
   if (b.past || a.past && !free(b)) return false;
   return true;
 }
@@ -43,7 +45,7 @@ function draw(app) {
   const picked = sel && weeks.flatMap(w => w.list).find(x => x.k === sel);
   const row = (x, i, list) => {
     const target = picked && list.includes(picked) && canSwap(picked, x), on = sel === x.k;
-    const sub = x.ok ? 'Hecha' : x.s ? `${x.p.optional ? 'Opcional · ' : ''}${x.past ? 'Sin hacer · ' : ''}${fmtMin(totalSecs(buildSteps(x.s, x.p.mod)))}` : 'Día libre';
+    const sub = x.ok ? 'Hecha' : x.s ? `${x.p.optional ? 'Opcional · ' : ''}${x.past ? 'Sin hacer · ' : ''}${fmtMin(totalSecs(buildSteps(x.s, x.p.mod)))}` : x.p.paused ? 'En pausa' : 'Día libre';
     const act = on ? 'Cancelar' : target ? 'Poner aquí' : !picked && canPick(x) ? 'Mover' : '';
     return `<li class="wrow${x.isT ? ' today' : ''}${x.s ? '' : ' rest'}${on ? ' on' : ''}${target ? ' target' : ''}${x.ok ? ' done' : ''}">
       <span class="wday"><b>${DAYS[i].slice(0, 3)}</b>${x.d.getDate()}</span>
@@ -54,6 +56,8 @@ function draw(app) {
     <header class="phead2"><span class="ctype">${esc(plannedFor(today()).source)}</span><h1>Organiza tu semana</h1></header>
     <p class="lead">${picked ? `Elige a qué día pasas «${esc(picked.s.name)}». Lo que hubiera ese día se cambia por esto.` : 'Toca «Mover» en una sesión y luego el día donde la quieres. Las dos se intercambian, así no pierdes ninguna.'}</p>
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
+    ${currentPause() ? '' : `<a class="btn small" href="#pausa">${ICON.pause}Voy a parar unos días</a>`}
+    ${pauseNote()}
     ${weeks.map((w, wi) => { const c = clash(w.list); return `<section class="card2" aria-label="${wi ? 'Semana que viene' : 'Esta semana'}">
       <header><h2>${wi ? 'Semana que viene' : 'Esta semana'}</h2>${weekHasMoves(w.mon) ? `<button class="link" type="button" data-reset="${iso(w.mon)}">Dejarla como estaba</button>` : ''}</header>
       <ul class="wlist">${w.list.map(row).join('')}</ul>

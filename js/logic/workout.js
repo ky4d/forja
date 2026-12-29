@@ -6,11 +6,13 @@ import { secPerRep } from '../anim/view.js';
 import { store } from './store.js';
 import { parseISO, dayIndex } from '../util.js';
 import { planDay, goalsOf, goalInfo } from './planner.js';
-import { autoAdjust, withAdjust, makeup } from './adapt.js';
+import { adjustFor, withAdjust, makeup } from './adapt.js';
+import { pausedOn, shiftAt, backAdjust } from './pause.js';
 import { applySwaps } from './swap.js';
 import { applyPain } from './pain.js';
 import { srcOf } from './moves.js';
 import { canSpecial, extraParts } from './special.js';
+import { applyOrder } from './order.js';
 import { today as todayOf, iso as isoOf } from '../util.js';
 
 const scale = (n, mod) => mod ? Math.max(1, Math.round(n * mod.reps)) : n;
@@ -19,12 +21,15 @@ const sets = (n, mod) => mod ? Math.max(1, n + mod.sets) : n;
 // Paso: { kind:'work'|'rest', ex, mode:'reps'|'time', reps?, secs?, set, of, block, round?, rounds?, next? }
 // extra: cambios solo para este entrenamiento ({ ejercicio: sustituto }), además de los guardados
 // techs: series especiales elegidas hoy ({ ejercicio: 'drop' | 'fail' | 'pause' | '' })
-export function buildSteps(session, mod = null, extra = null, techs = null) {
+// order: unidades en el orden elegido hoy (ver order.js)
+export function buildSteps(session, mod = null, extra = null, techs = null, order = null) {
   session = applyPain(applySwaps(session, extra));
-  const steps = [];
-  const work = s => steps.push({ kind: 'work', ...s });
-  const rest = (secs, block) => { if (secs > 0) steps.push({ kind: 'rest', secs, block }); };
-  session.blocks.forEach(b => {
+  let steps = [], u = '', fix = false; // u: unidad a la que pertenece el paso; fix: no se mueve de sitio
+  const add = s => steps.push({ ...s, u, ...(fix ? { fix } : {}) });
+  const work = s => add({ kind: 'work', ...s });
+  const rest = (secs, block) => { if (secs > 0) add({ kind: 'rest', secs, block }); };
+  session.blocks.forEach((b, bi) => {
+    u = String(bi); fix = !!(b.warm || b.cool || !b.circuit && b.items.every(it => EX[it.ex].type === 'movilidad'));
     if (b.circuit) {
       const c = b.def || CIRC[b.circuit];
       if (!c) return;
@@ -39,10 +44,11 @@ export function buildSteps(session, mod = null, extra = null, techs = null) {
       rest(60, b.name);
     } else {
       // Ejercicios unidos (pair) se hacen alternando, sin descanso entre ellos: biserie, triserie…
-      for (const g of groupItems(b.items)) {
+      for (const [gi, g] of groupItems(b.items).entries()) {
         const label = groupName(g.length), block = g.length > 1 ? `${b.name} · ${label}` : b.name;
         const ns = g.map(it => sets(it.sets, mod)), max = Math.max(...ns);
         for (let s = 1; s <= max; s++) {
+          u = `${bi}.${gi}.${s}`;
           const members = g.filter((_, k) => ns[k] >= s);
           members.forEach(it => {
             const k = g.indexOf(it), n = ns[k];
@@ -56,7 +62,7 @@ export function buildSteps(session, mod = null, extra = null, techs = null) {
             const main = steps.at(-1), parts = extraParts(tech, main.reps), of = parts.filter(p => p.reps).length;
             main.tech = tech; if (tech === 'fail') main.amap = true;
             let k = 0;
-            for (const p of parts) steps.push(p.rest ? { kind: 'rest', secs: p.rest, block, mini: true }
+            for (const p of parts) add(p.rest ? { kind: 'rest', secs: p.rest, block, mini: true }
               : { kind: 'work', ex: it.ex, mode: 'reps', reps: p.reps, set: ++k, of, block, tech, mini: true, amap: true, factor: p.factor });
           }
           rest(last.rest ?? EX[last.ex].def.rest, b.name);
@@ -64,6 +70,7 @@ export function buildSteps(session, mod = null, extra = null, techs = null) {
       }
     }
   });
+  steps = applyOrder(steps, order);
   while (steps.length && steps.at(-1).kind === 'rest') steps.pop();
   steps.forEach((s, i) => { if (s.kind === 'rest') s.next = steps.slice(i + 1).find(x => x.kind === 'work')?.ex; });
   return steps;
@@ -93,13 +100,14 @@ export const exerciseSession = ex => ({ id: 'ejercicio:' + ex.id, name: ex.name,
 
 // ¿Qué toca un día concreto? Programa mensual activo > plan semanal activo
 export function plannedFor(date) {
-  const st = store.get();
+  const st = store.get(), off = pausedOn(date);
+  if (off) return { session: null, mod: null, source: 'En pausa', paused: off };
   if (st.goal && goalsOf(st.goal).length) {
     const r = planDay(st.goal, date);
     if (r) {
       const t = todayOf(), src = `Objetivo: ${goalInfo(st.goal).short}`;
       if (date < t) return { ...r, source: src, goal: true };
-      const adj = autoAdjust(st.history, t);
+      const adj = adjustFor(st.history, t, date);
       // Día libre (o solo recuperación opcional) con una sesión perdida esta semana: se ofrece hoy
       if (isoOf(date) === isoOf(t) && (!r.session || r.optional)) {
         const m = makeup(st.goal, st.history, date);
@@ -108,16 +116,17 @@ export function plannedFor(date) {
       return { ...r, mod: withAdjust(r.mod, adj), source: src, goal: true };
     }
   }
+  const back = date >= todayOf() ? backAdjust(date) : null, real = date;
   date = srcOf(date); // plan semanal o mensual: el día puede tener la sesión de otro
   if (st.monthly && st.monthlyStart && MONTH[st.monthly]) {
-    const diff = Math.round((date - parseISO(st.monthlyStart)) / 864e5);
+    const s0 = parseISO(st.monthlyStart), diff = Math.round((date - s0) / 864e5) - shiftAt(real, s0);
     if (diff >= 0 && diff < 28) {
       const prog = MONTH[st.monthly], week = Math.floor(diff / 7);
       const sid = WEEK[prog.weekly].days[dayIndex(date)];
-      return { session: sid ? SESS[sid] : null, mod: prog.weeks[week], week, source: prog.name };
+      return { session: sid ? SESS[sid] : null, mod: withAdjust(prog.weeks[week], back), week, source: prog.name };
     }
   }
   const plan = WEEK[st.weekly] || WEEK['principiante-3'];
   const sid = plan.days[dayIndex(date)];
-  return { session: sid ? SESS[sid] : null, mod: null, source: plan.name };
+  return { session: sid ? SESS[sid] : null, mod: withAdjust(null, back), source: plan.name };
 }

@@ -12,7 +12,7 @@ import { evaluate } from '../logic/achievements.js';
 import { plateaus, plateauText } from '../logic/plateau.js';
 import { canRepeat, repeatSession } from '../logic/repeat.js';
 import { intakeCard } from './intake.js';
-import { kmText, paceText } from '../logic/cardio.js';
+import { cardioSub } from '../logic/intervals.js';
 import { painZones, ZONES } from '../logic/pain.js';
 import { todayChanges } from './pain.js';
 import { ICON } from './icons.js';
@@ -22,6 +22,8 @@ import { dueTests } from '../logic/tests.js';
 import { lagging, status, weekWork, all as targets } from '../logic/targets.js';
 import { weekVolume } from '../logic/volume.js';
 import { historyIcon } from './history.js';
+import { currentPause, pausedOn } from '../logic/pause.js';
+import { bindBack, pauseText } from './pause.js';
 import { esc, $, $$, fmtMin, fmtDate, today, addDays, mondayOf, iso, parseISO, DAYS } from '../util.js';
 
 export function render(app) {
@@ -40,7 +42,7 @@ export function render(app) {
   const thisWeek = hist.filter(h => weekKeys.includes(h.date));
   const doneKeys = new Set(hist.map(h => h.date + '|' + h.id));
   let streak = 0;
-  for (let i = 0; i < 365; i++) { const k = iso(addDays(d0, -i)); if (hist.some(h => h.date === k)) streak++; else if (i > 0) break; }
+  for (let i = 0; i < 365; i++) { const k = iso(addDays(d0, -i)); if (hist.some(h => h.date === k)) streak++; else if (i > 0 && !pausedOn(addDays(d0, -i))) break; }
 
   const ev = evaluate(), L = ev.level, ch = ev.challenge, lp = (L.xp - L.from) / (L.to - L.from);
 
@@ -57,17 +59,18 @@ export function render(app) {
   const h0 = new Date().getHours(), hi = h0 < 6 ? 'Buenas noches' : h0 < 14 ? 'Buenos días' : h0 < 21 ? 'Buenas tardes' : 'Buenas noches';
 
   // Avisos: cada uno con su icono, una línea y una acción
-  const notes = [];
+  const notes = [], off = p.paused, soon = !off && currentPause();
+  if (soon) notes.push(`<div class="note2 banner"><span class="ni">${ICON.pause}</span><span class="nt"><strong>Pausa prevista</strong><span>${esc(pauseText(soon))}. El plan te espera.</span></span><a class="btn small" href="#pausa">Ver</a></div>`);
   if (st.history.length >= 3 && (daysSinceBackup() ?? 99) > 30) notes.push(`<div class="note2 bkremind"><span class="ni">${ICON.shield}</span><span class="nt"><strong>Copia de seguridad</strong><span>${daysSinceBackup() == null ? 'Aún no has guardado una copia de tus datos.' : `Tu última copia es de hace ${daysSinceBackup()} días.`} La necesitarás si cambias de móvil.</span></span><a class="btn small" href="#perfil">Hacer copia</a></div>`);
   if (st.goal) { if (planStart(st.goal) > d0) notes.push(`<div class="note2 banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>${esc(goalInfo(st.goal).name)}</strong><span>Tu plan empieza el ${esc(fmtDate(planStart(st.goal)))}. Hasta entonces sigues con tu plan actual.</span></span><a class="btn small" href="#objetivo">Ver plan</a></div>`); }
   else notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>¿Tienes un objetivo?</strong><span>Dinos qué quieres conseguir y en cuánto tiempo, y te creamos el plan completo.</span></span><a class="btn small" href="#objetivo">Elegir</a></div>`);
   if (d0.getDate() <= 7 && hist.some(h => h.date.slice(0, 7) === iso(addDays(d0, -d0.getDate())).slice(0, 7))) notes.push(`<div class="note2 banner"><span class="ni">${ICON.cal}</span><span class="nt"><strong>Tu resumen de ${esc(addDays(d0, -d0.getDate()).toLocaleDateString('es-ES', { month: 'long' }))}</strong><span>Días entrenados, récords, logros y cómo ha cambiado tu cuerpo.</span></span><a class="btn small" href="#resumen">Ver</a></div>`);
   { const z = painZones(); if (z.length) { const c = todayChanges(); notes.push(`<div class="note2 banner"><span class="ni">${ICON.alert}</span><span class="nt"><strong>Molestias: ${esc(z.map(k => ZONES[k].name).join(' · '))}</strong><span>${c.length ? `Hoy cambiamos ${c.length} ${c.length === 1 ? 'ejercicio' : 'ejercicios'} para no cargar esa zona.` : 'Tu sesión de hoy no la carga.'} ¿Sigue molestando?</span></span><a class="btn small" href="#molestias">Revisar</a></div>`); } }
   if (store.saveFailed()) notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.alert}</span><span class="nt"><strong>No se está guardando</strong><span>El móvil no deja más espacio a la app. Haz una copia de tus datos ahora.</span></span><a class="btn small" href="#perfil">Hacer copia</a></div>`);
-  { const l = lagging()[0]; if (l) notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>${l.s.k === 'late' ? 'Se pasó la fecha de tu meta' : 'Vas por detrás en tu meta'}: ${esc(EX[l.t.ex].name)}</strong><span>${l.s.k === 'late' ? 'Dale una fecha nueva o cámbiala.' : `Esta semana toca ${esc(weekWork(l.t, undefined, l.s.cur).text)}.`}</span></span><a class="btn small" href="#metas">Ver</a></div>`); }
+  { const l = off ? null : lagging()[0]; if (l) notes.push(`<div class="note2 hot banner"><span class="ni">${ICON.target}</span><span class="nt"><strong>${l.s.k === 'late' ? 'Se pasó la fecha de tu meta' : 'Vas por detrás en tu meta'}: ${esc(EX[l.t.ex].name)}</strong><span>${l.s.k === 'late' ? 'Dale una fecha nueva o cámbiala.' : `Esta semana toca ${esc(weekWork(l.t, undefined, l.s.cur).text)}.`}</span></span><a class="btn small" href="#metas">Ver</a></div>`); }
   { const m = d0.getMonth(), y = m === 0 ? d0.getFullYear() - 1 : d0.getFullYear(); if ((m === 0 || (m === 11 && d0.getDate() >= 15)) && new Set(hist.filter(h => h.date.startsWith(y + '-')).map(h => h.date)).size >= 5) notes.push(`<div class="note2 banner"><span class="ni">${ICON.star}</span><span class="nt"><strong>Tu ${y} en Forja</strong><span>Días, toneladas, récords y tu ejercicio favorito del año.</span></span><a class="btn small" href="#ano=${y}">Ver</a></div>`); }
-  { const dt = dueTests(); if (dt.length) notes.push(`<div class="note2 banner"><span class="ni">${ICON.gauge}</span><span class="nt"><strong>Toca repetir ${dt.length === 1 ? 'un test' : 'tus tests'} de forma</strong><span>${esc(dt.map(t => t.name).join(' · '))}. Mira cuánto has mejorado en 4 semanas.</span></span><a class="btn small" href="#tests">Hacer</a></div>`); }
-  { const pl = plateaus(hist)[0]; if (pl) notes.push(`<div class="note2 banner"><span class="ni">${ICON.trend}</span><span class="nt"><strong>Estancamiento: ${esc(EX[pl.id].name)}</strong><span>${esc(plateauText(pl))}.</span></span><a class="btn small" href="#progreso">Ver qué hacer</a></div>`); }
+  { const dt = off ? [] : dueTests(); if (dt.length) notes.push(`<div class="note2 banner"><span class="ni">${ICON.gauge}</span><span class="nt"><strong>Toca repetir ${dt.length === 1 ? 'un test' : 'tus tests'} de forma</strong><span>${esc(dt.map(t => t.name).join(' · '))}. Mira cuánto has mejorado en 4 semanas.</span></span><a class="btn small" href="#tests">Hacer</a></div>`); }
+  { const pl = off ? null : plateaus(hist)[0]; if (pl) notes.push(`<div class="note2 banner"><span class="ni">${ICON.trend}</span><span class="nt"><strong>Estancamiento: ${esc(EX[pl.id].name)}</strong><span>${esc(plateauText(pl))}.</span></span><a class="btn small" href="#progreso">Ver qué hacer</a></div>`); }
 
   app.innerHTML = `<section class="wrap home">
     <header class="hello">
@@ -79,15 +82,16 @@ export function render(app) {
       <span class="tc-tag"><i></i>Hoy · ${esc(p.source)}${p.week != null ? ` · semana ${p.week + 1}` : ''}</span>
       <figure class="tc-stage"><canvas id="hcanvas" aria-label="Animación del ejercicio"></canvas><figcaption id="hcap"></figcaption></figure>
       <div class="tc-text">
-        <h2>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : 'Hoy toca descanso'}</h2>
-        <p>${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : s.desc) : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
+        <h2>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : off ? 'Plan en pausa' : 'Hoy toca descanso'}</h2>
+        <p>${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : p.mod?.adjusted ? p.mod.adjusted.note : s.desc) : off ? `${esc(pauseText(off))}. Descansa: tu racha está a salvo y el plan seguirá donde lo dejaste.` : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
         <div class="tc-meta"><span>${ICON.clock}${fmtMin(ts ? ts.secs : totalSecs(steps))}</span><span>${ICON.list}${exercisesOf(s).length} ejercicios</span><span>${ICON.layers}${steps.filter(x => x.kind === 'work').length} series</span></div>
         ${ts ? timePick(ts) : ''}
       </div>
       <div class="tc-actions">
         ${live ? `<button class="btn light" id="resume">${ICON.play}Continuar «${esc(live.session.name)}»</button>` : ''}
-        <button class="btn ${live ? 'ghost' : 'light'}" id="start">${live ? '' : ICON.play}${p.session ? 'Empezar sesión' : 'Hacer movilidad'}</button>
-        <a class="btn ghost" href="#sesiones" aria-label="Ver todas las sesiones">Sesiones</a>
+        ${off ? `<button class="btn light" type="button" data-back>${ICON.check}Ya estoy de vuelta</button>` : ''}
+        <button class="btn ${live || off ? 'ghost' : 'light'}" id="start">${live ? '' : ICON.play}${p.session ? 'Empezar sesión' : 'Hacer movilidad'}</button>
+        ${off ? '<a class="btn ghost" href="#pausa">Cambiar la pausa</a>' : '<a class="btn ghost" href="#sesiones" aria-label="Ver todas las sesiones">Sesiones</a>'}
       </div>
     </article>
 
@@ -98,8 +102,8 @@ export function render(app) {
         <header><h2 id="h-week">Esta semana</h2><a href="#${st.goal && week.some(w => w.goal) ? 'objetivo' : st.monthly ? 'mensual' : 'semanal'}">${esc(p.source)} ›</a></header>
         <div class="wstrip">${week.map((w, i) => {
           const k = iso(w.d), isT = k === iso(d0), ok = w.session && doneKeys.has(k + '|' + w.session.id) || (!w.session && hist.some(h => h.date === k));
-          const cls = `wd${isT ? ' today' : ''}${ok ? ' done' : ''}${w.session ? ' plan' : ' rest'}`;
-          const t = w.session ? `${DAYS[i]} ${w.d.getDate()}: ${w.session.name}${ok ? ', hecha' : ''}` : `${DAYS[i]} ${w.d.getDate()}: descanso`;
+          const cls = `wd${isT ? ' today' : ''}${ok ? ' done' : ''}${w.session ? ' plan' : ' rest'}${w.paused ? ' off' : ''}`;
+          const t = w.session ? `${DAYS[i]} ${w.d.getDate()}: ${w.session.name}${ok ? ', hecha' : ''}` : `${DAYS[i]} ${w.d.getDate()}: ${w.paused ? 'en pausa' : 'descanso'}`;
           return w.session
             ? `<button class="${cls}" data-i="${i}" type="button" aria-label="${esc(t)}" title="${esc(w.session.name)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></button>`
             : `<div class="${cls}" aria-label="${esc(t)}"><span class="l">${DAYS[i].slice(0, 1)}</span><span class="n">${w.d.getDate()}</span><span class="s"></span></div>`;
@@ -108,7 +112,7 @@ export function render(app) {
         ${(() => { const v = weekVolume(), n = v.short.length; return `<a class="btn small wmove" href="#series">${ICON.layers}${n ? `${n} ${n === 1 ? 'músculo corto' : 'músculos cortos'}` : 'Series por músculo'}</a>`; })()}
         ${(() => { const t = targets().find(x => !x.done); return t ? `<a class="wgoal" href="#metas"><span class="ic">${ICON.target}</span><span class="tx"><strong>Meta: ${esc(EX[t.ex].name)}</strong><span>Esta semana: ${esc(weekWork(t, undefined, status(t).cur).text)}</span></span><span class="chev" aria-hidden="true">›</span></a>` : ''; })()}
         ${next.length ? `<ul class="wnext">${next.map(w => `<li><button type="button" data-i="${w.i}"><span class="ic">${esc(DAYS[w.i].slice(0, 2))}</span><span class="tx"><strong>${esc(w.session.name)}</strong><span>${iso(w.d) === iso(d0) ? 'Hoy' : esc(w.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))} · ${w.optional ? 'opcional · ' : ''}${fmtMin(totalSecs(buildSteps(w.session, w.mod)))}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
-          : `<p class="muted small" style="margin:12px 0 0">No te quedan sesiones esta semana. ¡Buen trabajo!</p>`}
+          : `<p class="muted small" style="margin:12px 0 0">${off ? 'El plan está en pausa: esta semana no toca nada.' : 'No te quedan sesiones esta semana. ¡Buen trabajo!'}</p>`}
       </section>
 
       <section class="card2" aria-labelledby="h-rings">
@@ -135,7 +139,7 @@ export function render(app) {
 
     <section class="card2" style="margin-top:14px" aria-labelledby="h-last">
       <header><h2 id="h-last">Últimos entrenamientos</h2><a href="#historial">Ver todo ›</a></header>
-      ${hist.length ? `<ul class="hist2">${hist.slice(0, 4).map((h, i) => `<li class="hrow"><span class="ic">${historyIcon(h)}</span><span class="tx"><strong><a href="#historial=${i}">${esc(h.name)}</a></strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio') : `${h.sets} series`}</span></span>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</li>`).join('')}</ul>`
+      ${hist.length ? `<ul class="hist2">${hist.slice(0, 4).map((h, i) => `<li class="hrow"><span class="ic">${historyIcon(h)}</span><span class="tx"><strong><a href="#historial=${i}">${esc(h.name)}</a></strong><span>${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${h.cardio ? cardioSub(h) : `${h.sets} series`}</span></span>${!live && canRepeat(h) ? `<button class="btn small" type="button" data-rep="${i}" aria-label="Repetir ${esc(h.name)} del ${esc(new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}">Repetir</button>` : ''}</li>`).join('')}</ul>`
         : '<p class="muted small" style="margin:0">Aún no hay entrenamientos. Cuando termines tu primera sesión aparecerá aquí.</p>'}
     </section>
   </section>`;
@@ -151,6 +155,7 @@ export function render(app) {
   label();
 
   $('#start', app).onclick = () => startWorkout(s, mod);
+  bindBack(app, () => { v.destroy(); render(app); scrollTo(0, 0); });
   bindTimePick(app, () => { const y = scrollY; v.destroy(); render(app); scrollTo(0, y); });
   $('#resume', app)?.addEventListener('click', () => navigate('entrenar'));
   $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; startWorkout(w.session, w.mod); });

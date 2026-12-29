@@ -5,6 +5,7 @@ import { EX } from '../data/exercises.js';
 import { isWeighted } from './stats.js';
 import { store } from './store.js';
 import { srcOf } from './moves.js';
+import { pausedOn, shiftAt, shiftTotal, toPlan } from './pause.js';
 import { addDays, dayIndex, iso, mondayOf, parseISO } from '../util.js';
 
 export const GOALS = [
@@ -286,26 +287,27 @@ export function weekPlan(p, w) {
 }
 
 export const planStart = p => parseISO(p.start);
-export const planEnd = p => addDays(mondayOf(planStart(p)), p.weeks * 7 - 1);
+// Las pausas (vacaciones, enfermedad) alargan el plan activo
+export const planEnd = p => {
+  const end = addDays(mondayOf(planStart(p)), p.weeks * 7 - 1);
+  return active(p) ? addDays(end, shiftTotal(planStart(p), end)) : end;
+};
+// Semana del plan en la que cae un día (en pausa, la semana en que paró)
+export const planWeek = (p, date) => Math.floor(Math.round(((active(p) ? toPlan(date, planStart(p)) : date) - mondayOf(planStart(p))) / 864e5) / 7);
 
 // ¿Qué toca un día? null si el día está fuera del plan
 // En el plan activo cuentan los cambios de día de «Organiza tu semana»
 const active = p => p === store.get().goal;
 export function planDay(p, date) {
-  if (active(p)) date = srcOf(date);
   const s = planStart(p), m = mondayOf(s);
+  if (active(p)) {
+    if (pausedOn(date)) return null;
+    date = addDays(srcOf(date), -shiftAt(date, s));
+  }
   const w = Math.floor(Math.round((date - m) / 864e5) / 7);
   if (date < s || w < 0 || w >= p.weeks) return null;
   const session = weekPlan(p, w)[dayIndex(date)];
   return { session, mod: weekPhase(p, w), week: w, optional: !!session?.optional };
-}
-
-// Semana del plan con los días que hayas movido
-export function weekMoved(p, w) {
-  const l = weekPlan(p, w);
-  if (!active(p)) return l;
-  const mon = addDays(mondayOf(planStart(p)), w * 7);
-  return l.map((_, i) => l[dayIndex(srcOf(addDays(mon, i)))]);
 }
 
 // Todas las sesiones planificadas (no opcionales) entre dos fechas, incluidas

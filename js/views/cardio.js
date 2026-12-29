@@ -1,6 +1,10 @@
 // Cardio (#cardio): apuntar carrera, bici, remo… con tiempo y distancia, ver el
 // ritmo, los récords y la evolución. Incluye un cronómetro para la cinta o la bici.
 import { KINDS, paceOf, paceText, fmtPace, kmText, durText, saveCardio, deleteCardio, cardioList, cardioRecords, weeklyKm, favouriteKind } from '../logic/cardio.js';
+import { cardioSub } from '../logic/intervals.js';
+import { intervalActive } from './intervals.js';
+import { cleanNote } from './diary.js';
+import { ICON } from './icons.js';
 import { barChart, lineChart } from './charts.js';
 import { esc, $, $$, iso, today, parseISO, fmtTime } from '../util.js';
 
@@ -24,7 +28,7 @@ export function render(app) {
 function draw(app) {
   const k = KINDS[kind], swim = kind === 'nadar', rec = cardioRecords(kind);
   const list = cardioList().filter(e => e.cardio.kind === kind);
-  const wk = weeklyKm(kind, 12), withKm = [...list].reverse().filter(e => e.cardio.km >= (swim ? .1 : .5));
+  const wk = weeklyKm(kind, 12), withKm = [...list].reverse().filter(e => !e.cardio.int && e.cardio.km >= (swim ? .1 : .5));
   const c = clock();
   app.innerHTML = `<section class="wrap pad cardio">
     <h1>Cardio</h1>
@@ -32,6 +36,7 @@ function draw(app) {
     ${msg ? `<div class="toast" role="status"><span>${msg}</span></div>` : ''}
     <div class="chips scroll" role="group" aria-label="Tipo de cardio">${Object.entries(KINDS).map(([id, x]) => `<button type="button" data-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${esc(x.name)}</button>`).join('')}</div>
 
+    ${kind === 'senderismo' ? '' : `<a class="restcard ivlink" href="#intervalos" data-iv><span class="ic">${ICON.timer}</span><span><strong>Hacer intervalos</strong><span>${intervalActive() ? 'Tienes unos en pausa: sigue' : '6 × 400 m, 8 × 1 min… con pitidos'}</span></span></a>`}
     <form class="panel cform" id="cform" novalidate>
       <div class="cclockrow">${c?.start
         ? `<div><span class="lbl">Cronómetro</span><b id="cclock" role="timer">${fmtTime((Date.now() - c.start) / 1000)}</b></div><button class="btn primary" type="button" id="cstop">Parar y apuntar</button><button class="link small" type="button" id="cdrop">Descartar</button>`
@@ -44,6 +49,7 @@ function draw(app) {
         <label class="nf"><span>Distancia (${swim ? 'metros' : 'km'})</span><input id="cdist" type="number" inputmode="decimal" min="0" step="${swim ? 25 : k.step}" placeholder="${swim ? 'Opcional, p. ej. 1000' : 'Opcional, p. ej. 5'}" value="${form.dist}"></label>
       </div>
       <div class="chips" aria-label="Distancias rápidas">${k.quick.map(q => `<button type="button" data-dq="${swim ? q * 1000 : q}">${swim ? q * 1000 + ' m' : nf(q) + ' km'}</button>`).join('')}</div>
+      <label class="nf wide"><span>Nota (opcional)</span><input id="cnote" maxlength="500" autocomplete="off" placeholder="Ej.: con viento, buenas sensaciones" value="${esc(form.note || '')}"></label>
       <p class="cpace" id="cpace" aria-live="polite"></p>
       <button class="btn primary big" type="submit">Guardar ${esc(k.verb)}</button>
     </form>
@@ -65,7 +71,7 @@ function draw(app) {
         <div id="cpacechart"></div>
         ${table(['Fecha', 'Distancia', 'Tiempo', k.pace === 'speed' ? 'Velocidad' : 'Ritmo'], withKm.map(e => [dshort(parseISO(e.date)), kmText(e.cardio.km), durText(e.secs), paceText(kind, e.secs, e.cardio.km)]))}` : ''}
       <h2>Últimas sesiones</h2>
-      <div class="list">${list.slice(0, 12).map((e, i) => `<div class="row static hrow"><div><strong>${e.cardio.km ? kmText(e.cardio.km) + ' · ' : ''}${durText(e.secs)}</strong><span>${esc(parseISO(e.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}${e.cardio.km ? ' · ' + esc(paceText(kind, e.secs, e.cardio.km)) : ''}</span></div>
+      <div class="list">${list.slice(0, 12).map((e, i) => `<div class="row static hrow"><div><strong>${e.cardio.int ? esc(e.cardio.int.label) : (e.cardio.km ? kmText(e.cardio.km) + ' · ' : '') + durText(e.secs)}</strong><span>${esc(parseISO(e.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}${e.cardio.int ? ` · ${durText(e.secs)} · ${esc(cardioSub(e))}` : e.cardio.km ? ' · ' + esc(paceText(kind, e.secs, e.cardio.km)) : ''}</span>${e.note ? `<span class="hnote">«${esc(e.note)}»</span>` : ''}</div>
         ${confirmDel === i ? `<span class="cdel"><button class="btn small" type="button" data-delyes="${i}">Borrar</button><button class="btn small" type="button" data-delno>No</button></span>` : `<button class="link small" type="button" data-del="${i}" aria-label="Borrar la sesión del ${esc(dshort(parseISO(e.date)))}">Borrar</button>`}</div>`).join('')}</div>` : ''}
   </section>`;
 
@@ -73,14 +79,14 @@ function draw(app) {
     const secs = (+$('#cmin', app).value || 0) * 60 + (+$('#csec', app).value || 0);
     let km = parseFloat(String($('#cdist', app).value).replace(',', '.')) || 0;
     if (swim) km /= 1000;
-    return { secs, km, date: $('#cdate', app).value || iso(today()) };
+    return { secs, km, date: $('#cdate', app).value || iso(today()), note: cleanNote($('#cnote', app).value) };
   };
-  const keep = () => { form = { date: $('#cdate', app).value, min: $('#cmin', app).value, sec: $('#csec', app).value, dist: $('#cdist', app).value }; };
+  const keep = () => { form = { date: $('#cdate', app).value, min: $('#cmin', app).value, sec: $('#csec', app).value, dist: $('#cdist', app).value, note: $('#cnote', app).value }; };
   const preview = () => {
     const { secs, km } = readForm(), p = $('#cpace', app);
     p.textContent = secs && km ? `${k.pace === 'speed' ? 'Velocidad media' : 'Ritmo'}: ${paceText(kind, secs, km)}` : secs ? 'Añade la distancia para ver el ritmo.' : '';
   };
-  ['#cmin', '#csec', '#cdist', '#cdate'].forEach(s => $(s, app).addEventListener('input', () => { keep(); preview(); }));
+  ['#cmin', '#csec', '#cdist', '#cdate', '#cnote'].forEach(s => $(s, app).addEventListener('input', () => { keep(); preview(); }));
   preview();
 
   $$('[data-kind]', app).forEach(b => b.onclick = () => { keep(); kind = b.dataset.kind; msg = ''; confirmDel = null; form.dist = ''; draw(app); $(`[data-kind="${kind}"]`, app)?.focus(); });

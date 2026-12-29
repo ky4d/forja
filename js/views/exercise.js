@@ -12,6 +12,7 @@ import { lineChart } from './charts.js';
 import { noteWidget } from './note.js';
 import { targetFor, goalText, status, STATUS } from '../logic/targets.js';
 import { setTag } from '../logic/special.js';
+import { gl } from './gloss.js';
 import { ICON } from './icons.js';
 import { navigate } from '../nav.js';
 import { esc, $, parseISO } from '../util.js';
@@ -54,7 +55,7 @@ export function render(app, id) {
         <div class="actions"><button class="btn primary" type="button" id="extrain">${ICON.play}Practicar</button><button class="btn" type="button" id="extech">Ver técnica</button></div></div>${favButton('ex', id, ex.name)}</header>
     ${days.length ? `
     <div class="stats stats2">
-      <div><i class="si s1">${ICON.target}</i><b>${bestDay ? `${nf(bestDay.y)} ${m.unit}` : '—'}</b><span>${w ? 'mejor 1RM estimado' : 'mejor marca'}</span></div>
+      <div><i class="si s1">${ICON.target}</i><b>${bestDay ? `${nf(bestDay.y)} ${m.unit}` : '—'}</b><span>${w ? `mejor ${gl('1rm', '1RM')} estimado` : 'mejor marca'}</span></div>
       <div><i class="si s2">${ICON.cal}</i><b>${days.length}</b><span>${days.length === 1 ? 'sesión' : 'sesiones'}</span></div>
       <div><i class="si s3">${ICON.layers}</i><b>${sets.filter(s => !s.mini).length}</b><span>series</span></div>
       <div><i class="si s4">${ICON.dumbbell}</i><b>${vol ? (vol >= 1000 ? `${nf(vol / 1000)} t` : `${Math.round(vol)} kg`) : reps ? reps.toLocaleString('es-ES') : `${Math.max(1, Math.round(secs / 60))} min`}</b><span>${vol ? 'levantados' : reps ? 'repeticiones' : 'en total'}</span></div>

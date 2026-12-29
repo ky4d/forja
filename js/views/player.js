@@ -31,9 +31,15 @@ import { favs, favFirst } from '../logic/favs.js';
 import { tempoPref, setTempoPref, nextTempo, canTempo } from '../logic/tempo.js';
 import { tempoBar } from './tempobar.js';
 import { formatActive } from './formats.js';
+import { intervalActive } from './intervals.js';
+import { gl } from './gloss.js';
 import { SPECIAL, canSpecial, dropKg, needsSpotter, specialName } from '../logic/special.js';
 import { checkTargets, goalText } from '../logic/targets.js';
 import { openCard, cardOfEntry } from './card.js';
+import { pending, doNow, doLast } from '../logic/order.js';
+import { bestSet, recordHTML } from '../logic/record.js';
+import { diaryHTML, bindDiary } from './diary.js';
+import { candidates } from '../logic/compare.js';
 
 let W = null;      // entrenamiento activo
 let audio = null;
@@ -55,7 +61,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 export function startWorkout(session, mod = null) {
   if (!session.fitted) session = tailorWarm(tailorCool(session)); // recortada: ya viene con todo a medida
   // kg0: pesos ya decididos (los de una meta); techs: series especiales elegidas hoy
-  W = { session, mod, swaps: {}, techs: {}, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
+  W = { session, mod, swaps: {}, techs: {}, order: null, steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
   enter(0);
   unlockAudio();
   setVoice(false); W.announce = true;
@@ -63,10 +69,10 @@ export function startWorkout(session, mod = null) {
 }
 
 // Estado para conservar el entrenamiento si la página se recarga con una versión nueva
-export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, techs: W.techs, goals: W.goals, ach: W.ach } : null;
+export const snapshot = () => W ? { session: W.session, mod: W.mod, idx: W.idx, elapsed: W.elapsed, remaining: W.remaining, done: W.done, auto: W.auto, log: W.log, kg: W.kg, cur: W.cur, prs: W.prs, doneSets: W.doneSets, sugg: W.sugg, rpe: W.rpe, entryDate: W.entryDate, swaps: W.swaps, techs: W.techs, order: W.order, goals: W.goals, ach: W.ach } : null;
 export function restore(s) {
   if (!s?.session) return;
-  W = { log: [], kg: {}, sugg: {}, swaps: {}, techs: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps, s.techs), reps: 0, running: false };
+  W = { log: [], kg: {}, sugg: {}, swaps: {}, techs: {}, ...s, steps: buildSteps(s.session, s.mod, s.swaps, s.techs, s.order), reps: 0, running: false };
 }
 
 function enter(i) {
@@ -131,6 +137,7 @@ function renderPicker(app) {
     <h2>Herramientas</h2>
     <div class="restcards hub">
       <a class="restcard" href="#libre"><span class="ic">${ICON.dumbbell}</span><span><strong>Entreno libre</strong><span>Series, reps y kilos a tu aire</span></span></a>
+      <a class="restcard" href="#intervalos"><span class="ic">${ICON.trend}</span><span><strong>Intervalos</strong><span>${intervalActive() ? 'Tienes unos en pausa: sigue' : 'Cardio fuerte y suave, con pitidos'}</span></span></a>
       <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
       <button class="restcard" type="button" data-stretchall><span class="ic">${ICON.stretch}</span><span><strong>Estirar</strong><span>${esc(stretchLabel)}</span></span></button>
       <a class="restcard" href="#descanso"><span class="ic">${ICON.timer}</span><span><strong>Descanso</strong><span>Cuenta atrás con aviso</span></span></a>
@@ -161,7 +168,8 @@ function renderSummary(app) {
   const work = W.steps.filter(s => s.kind === 'work');
   const done = W.doneSets ?? work.filter(s => !s.mini).length;
   const vol = W.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
-  const prs = W.prs || [];
+  const prs = W.prs || [], hist = store.get().history, entry = hist.find(x => x.date === W.entryDate && x.id === W.session.id);
+  const canCmp = entry && (c => c.eq.length + c.some.length)(candidates(hist, entry));
   app.innerHTML = `<section class="hero"><div class="wrap hgrid one">
     <div><span class="ctype">Sesión completada</span><h1>${esc(W.session.name)}</h1>
     <div class="kpis"><div><b>${fmtTime(W.elapsed)}</b><span>tiempo total</span></div>
@@ -175,9 +183,12 @@ function renderSummary(app) {
     ${W.log.length && W.session.id !== 'estiramientos' ? `<div class="rpe"><strong>¿Cómo te ha resultado?</strong><span>Tu plan ajusta el volumen de las próximas sesiones según tu respuesta.</span>
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
       ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
-    <div class="actions">${W.log.length ? `<button class="btn light" type="button" id="simg">${ICON.image}Imagen para compartir</button>` : ''}<button class="btn ghost" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
+    ${entry ? diaryHTML(entry) : ''}
+    <div class="actions">${W.log.length ? `<button class="btn light" type="button" id="simg">${ICON.image}Imagen para compartir</button>` : ''}${canCmp ? '<button class="btn ghost" type="button" id="scmp">Comparar con otro día</button>' : ''}<button class="btn ghost" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
   </div></section>`;
   $('#simg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(x => x.date === W.entryDate && x.id === W.session.id) || { date: W.entryDate || iso(today()), name: W.session.name, secs: W.elapsed, sets: done, log: W.log }, prs)));
+  bindDiary(app, entry);
+  $('#scmp', app)?.addEventListener('click', () => { const i = store.get().history.indexOf(entry); W = null; persist(); navigate('comparar=' + i); });
   $('#again', app).onclick = () => startWorkout(W.session, W.mod);
   $('[data-stretch]', app)?.addEventListener('click', () => startWorkout(stretchFromLog(W.log)));
   $$('[data-rpe]', app).forEach(b => b.onclick = () => {
@@ -218,6 +229,7 @@ function renderLive(app) {
           </div>
           <div class="pswap panel" id="pswap" hidden></div>
           <div class="logrow" id="plog"></div>
+          <div id="prec"></div>
           <div id="pghost"></div>
           <p class="hint" id="phint"></p>
           <div class="notebox" id="pnote"></div>
@@ -237,6 +249,7 @@ function renderLive(app) {
   document.documentElement.classList.add('inlive');
 
   const el = id => $('#' + id, app);
+  const recs = {}; // mejor serie de cada ejercicio (se recalcula al apuntar otra)
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
@@ -267,6 +280,8 @@ function renderLive(app) {
     const orig = s.kind === 'work' ? origOf(s.ex) : null;
     el('pswapline').innerHTML = s.kind === 'work' && !s.round && !s.mini
       ? `<button class="btn small swapbtn" id="pswapbtn" type="button">${ICON.swap}Cambiar ejercicio</button>${techable(s) ? ` <button class="btn small swapbtn techbtn${techOf(s.ex) ? ' on' : ''}" id="ptechbtn" type="button">${ICON.bolt}${techOf(s.ex) ? esc(specialName(techOf(s.ex))) : 'Serie especial'}</button>` : ''}${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
+    if (pending(W.steps, W.idx)) el('pswapline').insertAdjacentHTML('beforeend', ` <button class="btn small swapbtn" id="pordbtn" type="button">${ICON.list}Cambiar el orden</button>`);
+    $('#pordbtn', app)?.addEventListener('click', openOrder);
     el('pswap').hidden = true;
     if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
     $('#pswapbtn', app)?.addEventListener('click', openSwap);
@@ -290,7 +305,7 @@ function renderLive(app) {
     const s = W.steps[W.idx], box = el('pswap'), now = techOf(s.ex);
     W.running = false; paint();
     box.innerHTML = `<div class="fpickhead"><strong>Última serie de ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
-      <p class="small muted">Para exprimir la última serie. Con una por ejercicio basta, y mejor no a diario.${needsSpotter(s.ex) ? ' Con barra, usa los topes de seguridad o pide que te ayuden.' : ''}</p>
+      <p class="small muted">Para exprimir la última serie. Con una por ejercicio basta, y mejor no a diario. ¿Qué es cada una? ${['drop', 'fail', 'pause'].filter(k => canSpecial(s.ex, k)).map(k => gl({ drop: 'descendente', fail: 'fallo', pause: 'descansopausa' }[k])).join(' · ')}.${needsSpotter(s.ex) ? ' Con barra, usa los topes de seguridad o pide que te ayuden.' : ''}</p>
       <div class="list">${[['', { name: 'Normal', desc: 'Las repeticiones previstas y listo.' }], ...Object.entries(SPECIAL).filter(([k]) => canSpecial(s.ex, k))].map(([k, t]) => `<button class="row${k === now ? ' on' : ''}" type="button" data-tech="${k}" aria-pressed="${k === now}"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></button>`).join('')}</div>`;
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest' });
@@ -298,8 +313,28 @@ function renderLive(app) {
     $$('[data-tech]', box).forEach(b => b.onclick = () => {
       const cur = W.cur;
       W.techs = { ...W.techs, [s.ex]: b.dataset.tech };
-      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs);
+      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
       enter(W.idx); if (cur) W.cur = cur; show();
+    });
+  }
+  // Cambiar el orden: adelantar otro ejercicio o dejar este para el final
+  function openOrder() {
+    const s = W.steps[W.idx], p = pending(W.steps, W.idx), box = el('pswap'); if (!p) return;
+    const nm = g => g.rounds ? 'Circuito' : g.exs.map(id => EX[id].name).join(' + '), left = g => g.rounds ? `${g.left} ${g.left === 1 ? 'vuelta' : 'vueltas'}` : `${g.left} ${g.left === 1 ? 'serie' : 'series'}`;
+    if (s.kind === 'work') { W.running = false; paint(); }
+    box.innerHTML = `<div class="fpickhead"><strong>¿Qué haces ${s.kind === 'rest' ? 'después del descanso' : 'ahora'}?</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+      <p class="small muted">Si la máquina está ocupada, haz otro ejercicio antes. ${esc(nm(p.now))} se queda para después: no pierdes ninguna serie.</p>
+      <div class="list">${p.list.map(g => `<button class="row" type="button" data-ord="${g.key}"><strong>${esc(nm(g))}</strong><span>${left(g)}</span></button>`).join('')}
+      <button class="row" type="button" data-ord="last"><strong>Dejar ${esc(nm(p.now))} para el final</strong><span>${left(p.now)}${p.now.left < 2 ? '' : ' pendientes'}</span></button></div>`;
+    box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    $$('[data-ord]', box).forEach(b => b.onclick = () => {
+      W.order = b.dataset.ord === 'last' ? doLast(W.steps, W.idx) : doNow(W.steps, W.idx, b.dataset.ord);
+      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
+      const rem = W.remaining; enter(W.idx);
+      if (s.kind === 'rest') W.remaining = rem; // el descanso sigue por donde iba
+      persist(); show(); announce();
     });
   }
   // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
@@ -331,7 +366,7 @@ function renderLive(app) {
         const stp = bar(to) ? 2.5 : 1;
         W.kg[to] = Math.max(stp, Math.round(kg0 * f / stp) * stp);
       }
-      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs);
+      W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
       enter(W.idx); show();
     });
   }
@@ -375,8 +410,11 @@ function renderLive(app) {
       el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
       el('pextra').innerHTML = `${ICON.plus}15 s de descanso`;
       el('pextra').className = 'btn light wide';
-      el('pghost').innerHTML = '';
+      el('pghost').innerHTML = el('prec').innerHTML = '';
     } else {
+      const rk = s.ex + W.log.length, now = W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : { secs: s.secs };
+      const rh = s.round || s.mini ? '' : recordHTML(s.ex, now, rk in recs ? recs[rk] : recs[rk] = bestSet(s.ex, W.log));
+      if (el('prec').innerHTML !== rh) el('prec').innerHTML = rh;
       const gh = s.mini ? '' : ghostHTML(s.ex, s.set, W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : null, ghosts[s.ex] ??= monthAgo(s.ex));
       if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
       el('pset').textContent = s.mini ? `${SPECIAL[s.tech].part} ${s.set} de ${s.of} · ${specialName(s.tech)}` : `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}${s.tech ? ` · ${specialName(s.tech)}` : ''}`;

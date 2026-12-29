@@ -18,6 +18,7 @@ function greeting() {
 function todayLine() {
   try {
     const p = plannedFor(today());
+    if (p.paused) return 'Plan en pausa. ¡A descansar!';
     if (!p.session) return 'Hoy toca descanso';
     return `Hoy: ${p.session.name}${p.optional ? ' (opcional)' : ''}`;
   } catch { return 'Entrena con buena técnica'; }

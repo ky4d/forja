@@ -6,6 +6,7 @@ import { SESSIONS, CIRCUITS, WEEKLY, MONTHLY } from '../data/routines.js';
 import { buildSteps, totalSecs, circuitSession, exercisesOf } from './workout.js';
 import { allFormats, KINDS as FMT } from './formats.js';
 import { store } from './store.js';
+import { TERMS } from './glossary.js';
 import { fmtMin, iso, parseISO, today, addDays } from '../util.js';
 
 // Quita tildes y mayúsculas letra a letra: el texto conserva su longitud (hace falta para resaltar)
@@ -76,6 +77,7 @@ export const SECTIONS = [
     ['entrenar', 'Entrenar', 'La sesión de hoy y todas las formas de entrenar', 'play', 'empezar entreno rutina hoy'],
     ['libre', 'Entreno libre', 'Apunta series, reps y kilos a tu aire', 'dumbbell', 'registro anotar series por mi cuenta'],
     ['cardio', 'Cardio', 'Tiempo, distancia y ritmo', 'heart', 'correr carrera bici remo nadar caminar eliptica patinar senderismo kilometros cronometro cinta'],
+    ['intervalos', 'Cardio por intervalos', '6 × 400 m, 8 × 1 min… con pitidos', 'timer', 'series carrera correr hiit cambios de ritmo cinta bici remo fartlek'],
     ['formatos', 'Formatos', 'EMOM, AMRAP y Tabata con récord', 'bolt', 'emom amrap tabata contra el reloj crossfit'],
     ['descanso', 'Temporizador de descanso', 'Cuenta atrás con aviso', 'timer', 'cronometro pausa sonido pitido segundos'],
     ['discos', 'Calculadora de discos', 'Qué poner en cada lado de la barra', 'disc', 'pesas placas barra kilos cargar mi gimnasio'],
@@ -85,6 +87,7 @@ export const SECTIONS = [
   ['Planificar', [
     ['objetivo', 'Mi objetivo', 'Tu plan personal, con días de descanso y fases', 'target', 'plan perder grasa adelgazar ganar musculo fuerza meta calorias dieta alimentacion'],
     ['semana', 'Organiza tu semana', 'Cambia sesiones de día', 'cal', 'mover sesion calendario dias'],
+    ['pausa', 'Pausa', 'Parar unos días sin perder la racha ni el plan', 'pause', 'vacaciones viaje enfermo enfermedad lesion descanso parar gripe'],
     ['sesiones', 'Sesiones diarias', 'Entrenamientos completos de un día', 'list', 'rutinas rutina entrenamientos'],
     ['circuitos', 'Circuitos', 'Ejercicios encadenados por tiempo', 'circuit', 'rutinas hiit vueltas'],
     ['semanal', 'Plan semanal', 'Qué sesión toca cada día', 'cal', 'rutina semana plan'],
@@ -95,6 +98,7 @@ export const SECTIONS = [
   ['Progreso', [
     ['progreso', 'Progreso', 'Gráficas, constancia y récords', 'trend', 'evolucion estadisticas graficas resumen racha'],
     ['historial', 'Historial', 'Todos tus entrenos: corregir, borrar o añadir', 'list', 'entrenos pasados editar corregir borrar anteriores'],
+    ['comparar', 'Comparar dos entrenos', 'Serie a serie: qué ha subido y qué ha bajado', 'swap', 'diferencia mejor peor mes pasado'],
     ['historial=nuevo', 'Añadir un entreno que ya hice', 'Apunta uno que hiciste sin el móvil', 'plus', 'olvidado registrar a mano pasado'],
     ['metas', 'Metas', 'Un peso o unas repeticiones para una fecha', 'target', 'objetivo ejercicio 100 kg marca'],
     ['series', 'Series de la semana', 'Cuántas te faltan por músculo', 'layers', 'volumen musculos completar'],
@@ -113,6 +117,7 @@ export const SECTIONS = [
     ['inicio', 'Proteína y agua', 'Lo que llevas hoy', 'heart', 'comida beber nutricion hidratacion dieta', '#intake'],
     ['perfil', 'Apariencia', 'Modo claro, oscuro o automático', 'moon', 'modo oscuro claro tema color noche ajustes', '.appearance'],
     ['perfil', 'Copia de seguridad', 'Guarda o restaura todos tus datos', 'shield', 'exportar importar backup guardar restaurar datos cambiar movil ajustes', '#copia'],
+    ['glosario', 'Glosario', 'Qué significan RPE, 1RM, descarga…', 'list', 'diccionario palabras significado que es ayuda dudas terminos'],
     ['perfil', 'Ejercicios cambiados', 'Los que sustituiste para siempre', 'swap', 'sustituir alternativa deshacer', '.swaps'],
   ]],
 ];
@@ -129,11 +134,11 @@ function pastItem(h, i, t0, y0) {
   const d = parseISO(h.date);
   const ids = [...new Set((h.log || []).map(s => s.ex))].filter(id => EX[id]);
   const when = `${LONG.format(d)} ${d.getDate()}/${d.getMonth() + 1} ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}${h.date === t0 ? ' hoy' : h.date === y0 ? ' ayer' : ''}`;
-  return make({ kind: 'past', i, h, ids }, h.name, when + (h.cardio ? ' cardio' : ''), names(ids));
+  return make({ kind: 'past', i, h, ids }, h.name, when + (h.cardio ? ' cardio' : '') + (h.note ? ' nota' : ''), `${names(ids)} ${h.note || ''}`);
 }
 
 export function buildIndex() {
-  const st = store.get(), t0 = iso(today()), y0 = iso(addDays(today(), -1)), out = { sec: [], ex: [], ses: [], past: [] };
+  const st = store.get(), t0 = iso(today()), y0 = iso(addDays(today(), -1)), out = { sec: [], ex: [], ses: [], past: [], term: TERMS.map(t => make({ kind: 'term', id: t.id, sub: t.short }, t.name, t.alias, t.short)) };
   for (const [group, list] of SECTIONS) for (const [route, name, sub, icon, kw, at] of list) out.sec.push(make({ kind: 'sec', group, route, sub, icon, at }, name, kw, sub));
   for (const e of EXERCISES) {
     const note = st.notes?.[e.id]?.text || '';
@@ -167,6 +172,7 @@ export function search(index, q) {
 // Por qué ha salido: el ejercicio de una sesión o de un entreno que coincide con lo buscado
 export function reason(it, toks) {
   if (it.kind === 'ex') return it.note && toks.every(t => !where(it.pname, t) && !where(it.pkw, t) && where(plain(it.note), t)) ? `Tu nota: ${it.note}` : '';
+  if (it.kind === 'past' && it.h.note && toks.every(t => !where(it.pname, t)) && toks.some(t => where(plain(it.h.note), t) && !it.ids.some(x => where(plain(EX[x].name), t)))) return `«${it.h.note}»`;
   if (!it.ids?.length || toks.every(t => where(it.pname, t))) return '';
   const id = it.ids.find(x => toks.some(t => !isNum(t) && !where(it.pname, t) && !where(it.pkw, t) && where(plain(EX[x].name), t)));
   if (!id) return '';

@@ -9,51 +9,57 @@ import { plannedFor, buildSteps, totalSecs } from '../logic/workout.js';
 import { isWeighted, lastKg } from '../logic/stats.js';
 import { syncAchievements } from '../logic/achievements.js';
 import { checkTargets } from '../logic/targets.js';
-import { kmText, paceText, KINDS as CARDIO } from '../logic/cardio.js';
+import { KINDS as CARDIO } from '../logic/cardio.js';
+import { cardioSub } from '../logic/intervals.js';
 import { scoreText } from '../logic/formats.js';
 import { RPE } from '../logic/adapt.js';
 import { setTag } from '../logic/special.js';
 import { matches } from '../logic/search.js';
 import { openCard, cardOfEntry } from './card.js';
+import { candidates } from '../logic/compare.js';
+import { MAX_NOTE, cleanNote } from './diary.js';
+import { navigate } from '../nav.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, parseISO, today, addDays, fmtMin } from '../util.js';
 
-let q = '', shown = 40, msg = '', undo = null, E = null, ask = false;
+let q = '', noted = false, shown = 40, msg = '', undo = null, E = null, ask = false;
 const num = v => parseFloat(String(v).replace(',', '.')) || 0;
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const subOf = h => h.cardio ? (h.cardio.km ? `${kmText(h.cardio.km)} · ${paceText(h.cardio.kind, h.secs, h.cardio.km)}` : 'cardio')
+const subOf = h => h.cardio ? cardioSub(h)
   : h.fmt ? scoreText(h.fmt.kind, h.fmt.score, h.fmt.per) : `${h.sets || 0} ${h.sets === 1 ? 'serie' : 'series'}`;
 export const historyIcon = h => h.cardio ? ICON.heart : h.fmt ? ICON.bolt : ICON.dumbbell;
 
 export function render(app, arg) {
-  E = null; ask = false; msg = ''; undo = null; q = ''; shown = 40;
+  E = null; ask = false; msg = ''; undo = null; q = ''; noted = false; shown = 40;
   if (arg === 'nuevo') E = blank();
   else if (/^\d+$/.test(arg || '')) { const h = store.get().history[+arg]; if (h) E = edit(h); }
   draw(app);
   return () => { E = null; };
 }
-const blank = () => ({ orig: null, date: iso(addDays(today(), -1)), name: 'Entreno', id: 'manual', mins: 45, rpe: null, log: [] });
-const edit = h => ({ orig: h, date: h.date, name: h.name, id: h.id, mins: Math.max(1, Math.round((h.secs || 0) / 60)), rpe: h.rpe || null, log: (h.log || []).map(s => ({ ...s })), km: h.cardio?.km ?? null });
+const blank = () => ({ orig: null, date: iso(addDays(today(), -1)), name: 'Entreno', id: 'manual', mins: 45, rpe: null, note: '', log: [] });
+const edit = h => ({ orig: h, date: h.date, name: h.name, id: h.id, mins: Math.max(1, Math.round((h.secs || 0) / 60)), rpe: h.rpe || null, note: h.note || '', log: (h.log || []).map(s => ({ ...s })), km: h.cardio?.km ?? null });
 const draw = app => E ? editor(app) : list(app);
 
 function list(app) {
   const all = store.get().history, t = q.trim().toLowerCase();
-  const hit = h => !t || matches(t, h.name + ' ' + [...new Set((h.log || []).map(s => EX[s.ex]?.name || ''))].join(' '));
+  const hit = h => (!noted || h.note) && (!t || matches(t, (h.note || '') + ' ' + h.name + ' ' + [...new Set((h.log || []).map(s => EX[s.ex]?.name || ''))].join(' ')));
   const found = all.map((h, i) => ({ h, i })).filter(x => hit(x.h)), page = found.slice(0, shown), by = new Map();
   page.forEach(x => { const k = x.h.date.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
   app.innerHTML = `<section class="wrap pad histpage">
     <header class="phead2"><span class="ctype">${all.length} ${all.length === 1 ? 'entreno guardado' : 'entrenos guardados'}</span><h1>Historial</h1></header>
     <p class="lead">Toca un entreno para corregirlo, borrarlo o compartirlo como imagen.</p>
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? '<button class="btn small" type="button" id="hundo">Deshacer</button>' : ''}</div>` : ''}
-    <div class="actions"><button class="btn primary" type="button" id="hnew">${ICON.plus}Añadir un entreno</button></div>
+    <div class="actions"><button class="btn primary" type="button" id="hnew">${ICON.plus}Añadir un entreno</button>${all.length > 1 ? `<a class="btn" href="#comparar">${ICON.swap}Comparar dos</a>` : ''}</div>
     ${all.length > 5 ? `<label class="searchbar">${ICON.search}<input id="hq" type="search" value="${esc(q)}" placeholder="Buscar por nombre o ejercicio" autocomplete="off" aria-label="Buscar en el historial"></label>` : ''}
+    ${all.some(h => h.note) ? `<div class="chips"><button type="button" id="hnoted" class="${noted ? 'on' : ''}" aria-pressed="${noted}">Con nota <small>${all.filter(h => h.note).length}</small></button></div>` : ''}
     ${[...by].map(([k, xs]) => `<h2 class="hmonth">${esc(cap(parseISO(k + '-01').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })))}</h2>
-      <div class="card2 ilist">${xs.map(({ h, i }) => `<button class="irow2" type="button" data-h="${i}"><span class="ic">${historyIcon(h)}</span><span class="tx"><strong>${esc(h.name)}</strong><span>${esc(parseISO(h.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${esc(subOf(h))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`).join('')
+      <div class="card2 ilist">${xs.map(({ h, i }) => `<button class="irow2" type="button" data-h="${i}"><span class="ic">${historyIcon(h)}</span><span class="tx"><strong>${esc(h.name)}</strong><span>${esc(parseISO(h.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${fmtMin(h.secs)} · ${esc(subOf(h))}</span>${h.note ? `<span class="hnote">«${esc(h.note)}»</span>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`).join('')
       || `<p class="empty">${t ? 'Ningún entreno coincide con la búsqueda.' : 'Aún no hay entrenos. Cuando termines uno aparecerá aquí, o añade a mano los que ya hiciste.'}</p>`}
     ${found.length > shown ? `<button class="btn wide" type="button" id="hmore">Ver más antiguos</button>` : ''}</section>`;
   msg = '';
   $('#hnew', app).onclick = () => { E = blank(); draw(app); scrollTo(0, 0); };
   $$('[data-h]', app).forEach(b => b.onclick = () => { E = edit(store.get().history[+b.dataset.h]); draw(app); scrollTo(0, 0); });
+  $('#hnoted', app)?.addEventListener('click', () => { noted = !noted; shown = 40; list(app); $('#hnoted', app)?.focus({ preventScroll: true }); });
   $('#hmore', app)?.addEventListener('click', () => { shown += 60; const y = scrollY; list(app); scrollTo(0, y); });
   $('#hundo', app)?.addEventListener('click', () => { store.addHistory(undo); undo = null; msg = 'Entreno recuperado.'; list(app); });
   const i = $('#hq', app); if (i) i.oninput = () => { q = i.value; shown = 40; const p = i.selectionStart; list(app); const n = $('#hq', app); n?.focus(); n?.setSelectionRange(p, p); };
@@ -61,6 +67,7 @@ function list(app) {
 
 function editor(app) {
   const o = E.orig, cardio = o?.cardio, fmt = o?.fmt, fixed = cardio || fmt, ids = [...new Set(E.log.map(s => s.ex))].filter(id => EX[id]);
+  const canCmp = o && (c => c.eq.length + c.some.length)(candidates(store.get().history, o));
   const plan = !o && E.date <= iso(today()) ? plannedFor(parseISO(E.date)).session : null;
   const row = (s, i, n) => `<li class="hset"><span class="hn">${s.warm ? 'Aprox.' : s.mini ? '+' : n}</span>
     ${s.secs != null ? `<label><input data-i="${i}" data-f="secs" type="number" inputmode="numeric" min="0" value="${s.secs}" aria-label="Segundos"><span>s</span></label>`
@@ -78,6 +85,7 @@ function editor(app) {
         <label class="nf"><span>Duración (min)</span><input id="hmins" type="number" inputmode="numeric" min="1" max="600" value="${E.mins}"></label>
         ${cardio ? `<label class="nf"><span>Distancia (km) · ${esc(CARDIO[cardio.kind].name)}</span><input id="hkm" type="number" inputmode="decimal" min="0" step="0.01" value="${E.km || ''}"></label>` : ''}
         ${fixed ? '' : `<div class="nf"><span>¿Cómo te resultó?</span><div class="seg" role="group" aria-label="Esfuerzo">${RPE.map(r => `<button type="button" data-rpe="${r.v}" class="${E.rpe === r.v ? 'on' : ''}" aria-pressed="${E.rpe === r.v}">${r.name}</button>`).join('')}</div></div>`}
+        <label class="nf wide hnotef"><span>Nota</span><textarea id="hnote" rows="2" maxlength="${MAX_NOTE}" placeholder="Ej.: dormí mal, cambié el agarre…">${esc(E.note)}</textarea></label>
       </section>
       ${!o && !E.log.length ? `<section class="card2"><header><h2>¿Qué hiciste?</h2></header><p class="muted small">Parte de una sesión y ajusta las series, o añade los ejercicios uno a uno.</p>
         ${plan ? `<button class="btn" type="button" id="hplan">Lo que tocaba ese día: ${esc(plan.name)}</button>` : ''}
@@ -88,14 +96,14 @@ function editor(app) {
         <button class="btn small" type="button" data-add="${id}">${ICON.plus}Serie</button></section>`; }).join('')}
       ${fixed ? '' : `<label class="nf wide hadd"><span>Añadir un ejercicio</span><select id="haddex"><option value="">Elegir…</option>${TYPES.map(t => `<optgroup label="${esc(t.name)}">${EXERCISES.filter(e => e.type === t.id && !ids.includes(e.id)).map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
       <div class="actions"><button class="btn primary" type="submit">${ICON.check}${o ? 'Guardar cambios' : 'Guardar entreno'}</button>
-        ${o ? `<button class="btn" type="button" id="himg">${ICON.image}Imagen</button><button class="btn danger" type="button" id="hdel">Borrar entreno</button>` : ''}</div>
+        ${o ? `${canCmp ? `<button class="btn" type="button" id="hcmp">${ICON.swap}Comparar</button>` : ''}<button class="btn" type="button" id="himg">${ICON.image}Imagen</button><button class="btn danger" type="button" id="hdel">Borrar entreno</button>` : ''}</div>
       ${ask ? `<div class="bkconfirm" role="alert"><p>¿Borrar «${esc(o.name)}» del ${esc(parseISO(o.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}? Dejará de contar para tu progreso y tus récords.</p>
         <div class="actions"><button class="btn primary" type="button" id="hyes">Sí, borrar</button><button class="btn" type="button" id="hno">No</button></div></div>` : ''}
     </form></section>`;
   msg = '';
 
   const read = () => {
-    E.name = $('#hname', app).value.trim() || E.name; E.date = $('#hdate', app).value || E.date;
+    E.note = $('#hnote', app).value; E.name = $('#hname', app).value.trim() || E.name; E.date = $('#hdate', app).value || E.date;
     E.mins = Math.min(600, Math.max(1, Math.round(num($('#hmins', app).value)) || 1));
     if ($('#hkm', app)) E.km = num($('#hkm', app).value);
     $$('[data-f]', app).forEach(i => { const s = E.log[+i.dataset.i], f = i.dataset.f; const v = Math.max(0, f === 'kg' ? Math.round(num(i.value) * 100) / 100 : Math.round(num(i.value)));
@@ -115,6 +123,7 @@ function editor(app) {
     editor(app); };
   on('#hplan', () => fill(plan));
   $('#hsess', app)?.addEventListener('change', e => SESS[e.target.value] && fill(SESS[e.target.value]));
+  on('#hcmp', () => navigate('comparar=' + store.get().history.indexOf(o)));
   on('#himg', () => openCard(cardOfEntry(o)));
   on('#hdel', () => { read(); ask = true; editor(app); $('#hyes', app).focus(); });
   on('#hno', () => { ask = false; again(); });
@@ -127,6 +136,7 @@ function editor(app) {
     const secs = o && E.mins === Math.max(1, Math.round((o.secs || 0) / 60)) ? o.secs : E.mins * 60;
     const next = { ...(o || { id: E.id }), date: E.date, name: E.name, secs };
     if (!fixed) { next.log = log; if (log.length) next.sets = log.filter(s => !s.warm && !s.mini).length; if (E.rpe) next.rpe = E.rpe; else delete next.rpe; }
+    if (cleanNote(E.note)) next.note = cleanNote(E.note); else delete next.note;
     if (cardio) next.cardio = { ...cardio, secs, km: Math.round((E.km || 0) * 1000) / 1000 };
     if (o) store.editHistory(o, next); else store.addHistory(next);
     syncAchievements(); checkTargets();

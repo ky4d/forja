@@ -9,6 +9,7 @@ import { barChart, lineChart, heatmap } from './charts.js';
 import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
 import { plateaus, plateauText, ACTIONS as PL_ACTIONS, choosePlateau } from '../logic/plateau.js';
 import { navigate } from '../nav.js';
+import { gl } from './gloss.js';
 import { ICON } from './icons.js';
 import { esc, $, $$, iso, parseISO, today, addDays, mondayOf, DAYS } from '../util.js';
 
@@ -104,7 +105,7 @@ function draw(app) {
         <div><b class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : ''}${nf(gain)} ${em.unit}</b><span>desde la primera sesión</span></div>
         <div><b>${ser.length}</b><span>sesiones</span></div>
       </div></div>
-      ${isWeighted(exSel) ? '<p class="muted small">1RM estimado: el peso máximo que podrías levantar una vez, calculado con la fórmula de Epley a partir de tu mejor serie de cada día.</p>' : ''}
+      ${isWeighted(exSel) ? `<p class="muted small">${gl('1rm', '1RM')} estimado: el peso máximo que podrías levantar una vez, calculado con la fórmula de Epley a partir de tu mejor serie de cada día.</p>` : ''}
       <div id="cex"></div>
       <p><a class="btn small" href="#ejercicio=${exSel}">Ver el historial completo ›</a></p>
       ${table(['Fecha', em.name, ...(isWeighted(exSel) ? ['Peso máx.', 'Volumen'] : []), 'Series'], ser.map(s => [dshort(parseISO(s.date)), `${nf(s.y)} ${em.unit}`, ...(isWeighted(exSel) ? [`${s.kg} kg`, `${Math.round(s.vol)} kg`] : []), s.sets]))}`

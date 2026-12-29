@@ -1,4 +1,5 @@
 // Mi perfil: datos personales y medidas corporales con fecha para ver su evolución.
+import { gl } from './gloss.js';
 import { ICON } from './icons.js';
 import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
@@ -37,7 +38,7 @@ function draw(app) {
         <div><dt>${ICON.cake}Edad</dt><dd>${yrs != null ? `${yrs}<small> años</small>` : '—'}</dd></div>
         <div><dt>${ICON.ruler}Altura</dt><dd>${p.height ? `${nf(p.height, 0)}<small> cm</small>` : '—'}</dd></div>
         <div><dt>${ICON.scale}Peso</dt><dd>${kg ? `${nf(kg)}<small> kg</small>` : '—'}</dd></div>
-        <div><dt>${ICON.target}IMC</dt><dd>${imc ? `${nf(imc)} <small>${bmiLabel(imc)}</small>` : '—'}</dd></div>
+        <div><dt>${ICON.target}${gl('imc', 'IMC')}</dt><dd>${imc ? `${nf(imc)} <small>${bmiLabel(imc)}</small>` : '—'}</dd></div>
       </dl>
     </article>
     <p class="muted small pfnote">${imc ? 'El IMC es orientativo: no distingue músculo de grasa. Con mucha masa muscular puede salir alto sin que sobre grasa.' : 'Añade tu altura y tu peso para calcular el índice de masa corporal (IMC).'} Cada medida se guarda con su fecha para que veas cómo evoluciona.</p>

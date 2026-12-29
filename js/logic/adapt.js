@@ -5,6 +5,7 @@ import { lastKg } from './stats.js';
 import { overrideKg } from './plateau.js';
 import { series } from './profile.js';
 import { planStart, planEnd, planDay, plannedBetween, weekPhase, goalsOf, daysOf, GOAL } from './planner.js';
+import { comeback, backAdjust, shiftAt, toPlan } from './pause.js';
 import { iso, parseISO, addDays, mondayOf } from '../util.js';
 
 export const RPE = [
@@ -24,7 +25,7 @@ function lastSessions(hist, id, n = 2) {
   const out = [];
   for (const h of hist) {
     const sets = (h.log || []).filter(s => s.ex === id && s.kg && s.target);
-    if (sets.length) out.push(sets);
+    if (sets.length) out.push(Object.assign(sets, { date: h.date }));
     if (out.length >= n) break;
   }
   return out;
@@ -32,13 +33,27 @@ function lastSessions(hist, id, n = 2) {
 const completed = sets => sets.every(s => s.reps >= s.target);
 const missed = sets => sets.filter(s => s.reps < s.target).length * 2 >= sets.length;
 
+// Primera vez con un ejercicio tras una pausa: { kg, why } con el peso rebajado, o null
+export function backKg(hist, id) {
+  const c = comeback(); if (!c) return null;
+  const last = hist.find(h => (h.log || []).some(s => s.ex === id && s.kg && !s.mini));
+  if (!last || last.date >= c.p.from) return null;
+  const kg = lastKg(hist, id), low = roundTo(kg * (1 - c.pct / 100), stepOf(id));
+  return low < kg ? { kg: low, dir: -1, why: `Un ${c.pct} % menos: es la primera vez que lo haces desde la pausa de ${c.days} días` } : null;
+}
+
 // Peso propuesto para la próxima vez: { kg, dir: 1 | 0 | -1 | null, why }
 export function suggestKg(hist, id) {
   const ov = overrideKg(hist, id);
   if (ov) return { kg: ov, dir: -1, why: 'Un 10 % menos para volver a subir, como elegiste para salir del estancamiento' };
+  const back = backKg(hist, id);
+  if (back) return back;
   const ss = lastSessions(hist, id), base = lastKg(hist, id);
   if (!ss.length) return { kg: base, dir: null, why: '' };
   const top = Math.max(...ss[0].map(s => s.kg)), stp = stepOf(id);
+  // Ya de vuelta: se recupera el peso de antes de la pausa en una o dos veces, no de 2,5 en 2,5
+  const c = comeback(), old = c && ss[1] && ss[0].date > c.p.to && ss[1].date < c.p.from ? Math.max(...ss[1].map(s => s.kg)) : 0;
+  if (old > top + stp && completed(ss[0])) return { kg: old <= top * 1.13 ? old : roundTo((old + top) / 2, stp), dir: 1, why: `Vas recuperando: antes de la pausa hacías ${nf(old)} kg` };
   if (completed(ss[0])) return { kg: Math.round((top + stp) * 10) / 10, dir: 1, why: `+${nf(stp)} kg: la última vez completaste todas las repeticiones` };
   if (ss.length > 1 && missed(ss[0]) && missed(ss[1])) return { kg: roundTo(top * .9, stp), dir: -1, why: 'Un 10 % menos: dos sesiones seguidas sin llegar a las repeticiones' };
   return { kg: top, dir: 0, why: 'Mismo peso: cuando completes todas las repeticiones, subirá' };
@@ -73,9 +88,12 @@ export function autoAdjust(hist, today) {
     return { sets: 1, kind: 'up', note: 'Tus últimas sesiones te han resultado fáciles: una serie más por ejercicio.' };
   return null;
 }
+// Ajuste que toca un día: la vuelta de una pausa manda sobre lo demás
+export const adjustFor = (hist, today, date = today) => backAdjust(date) || autoAdjust(hist, today);
 export function withAdjust(mod, adj) {
-  if (!adj || !mod) return mod;
-  return { ...mod, sets: mod.sets + adj.sets, note: `${mod.note} ${adj.note}`, adjusted: adj };
+  if (!adj) return mod;
+  mod ||= { sets: 0, reps: 1, note: '' };
+  return { ...mod, sets: mod.sets + adj.sets, note: `${mod.note} ${adj.note}`.trim(), adjusted: adj };
 }
 
 // --- Sesión perdida: se ofrece en el siguiente día libre de la misma semana ---
@@ -105,7 +123,7 @@ function trend(points) { // kg por semana con regresión lineal
 
 export function recommendations(p, hist, today) {
   const out = [], ids = goalsOf(p), lose = ids.includes('grasa'), gain = ids.includes('musculo');
-  const start = planStart(p), weeksIn = days(start, today) / 7, dismissed = p.dismissed || {};
+  const start = planStart(p), weeksIn = (days(start, today) - shiftAt(today, start)) / 7, dismissed = p.dismissed || {};
   const fresh = id => !dismissed[id] || days(parseISO(dismissed[id]), today) >= 14;
   if (weeksIn < 2) return out;
 
@@ -143,7 +161,7 @@ export function recommendations(p, hist, today) {
 export function applyRec(p, rec, today) {
   const next = { ...p, applied: [...(p.applied || []), { date: iso(today), text: rec.label }] };
   if (rec.structural) {
-    const until = iso(addDays(mondayOf(today), 7));
+    const until = iso(toPlan(addDays(mondayOf(today), 7), planStart(p))); // en fechas del plan, sin contar pausas
     const keep = Object.fromEntries(Object.keys(rec.patch).map(k => [k, p[k] ?? null]));
     next.segments = [...(p.segments || []), { until, params: keep }];
   }

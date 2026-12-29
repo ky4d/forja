@@ -2,6 +2,7 @@
 // plan y con qué completar las que faltan.
 import { EX } from '../data/exercises.js';
 import { MUSCLES } from '../data/catalog.js';
+import { gl } from './gloss.js';
 import { weekVolume, suggestFor, completeSession, AIMS, aim } from '../logic/volume.js';
 import { exerciseSession } from '../logic/workout.js';
 import { store } from '../logic/store.js';
@@ -21,7 +22,7 @@ export function render(app) {
       <header class="phead2"><span class="ctype">Del ${mon.getDate()} al ${esc(sun.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}</span><h1>Series de la semana</h1></header>
       <p class="lead">${!vol.short.length ? (vol.next.length ? 'Si haces las sesiones que te quedan, llegas en todos los músculos.' : 'Has llegado en todos los músculos. ¡Semana redonda!') : `Tras lo que te queda del plan, se quedan cortos: ${esc(vol.short.length > 5 ? `${vol.short.slice(0, 4).map(r => MUSCLES[r.m].toLowerCase()).join(', ')} y ${vol.short.length - 4} más` : list(vol.short.map(r => MUSCLES[r.m].toLowerCase())))}.`}</p>
       <div class="seg" role="group" aria-label="Objetivo de series">${AIMS.map(x => `<button type="button" data-aim="${x.v}" class="${x.v === a.v ? 'on' : ''}" aria-pressed="${x.v === a.v}">${x.name}</button>`).join('')}</div>
-      <p class="muted small volaim">${a.desc} Unas ${a.v} series a la semana por músculo grande; los pequeños necesitan menos porque ya trabajan de apoyo.</p>
+      <p class="muted small volaim">${a.desc} Es tu ${gl('volumen', 'volumen')}. Unas ${a.v} series a la semana por músculo grande; los pequeños necesitan menos porque ya trabajan de apoyo.</p>
       ${quick ? `<article class="todaymini"><div><span class="ctype">Para completar</span><strong>${quick.blocks[0].items.length} ${quick.blocks[0].items.length === 1 ? 'ejercicio' : 'ejercicios'} · ${quick.blocks[0].items.reduce((t, i) => t + i.sets, 0)} series</strong><span class="tm-meta">${esc(quick.blocks[0].items.map(i => `${EX[i.ex].name} × ${i.sets}`).join(' · '))}</span></div><button class="btn light" type="button" id="volgo">${ICON.play}Empezar</button></article>` : ''}
       ${tired.length ? `<p class="sugg">Hoy deja descansar ${esc(list(tired.map(r => MUSCLES[r.m].toLowerCase())))}: ya trabajaron entre ayer y hoy.</p>` : ''}
       <section class="card2"><header><h2>Por músculo</h2><span class="muted small">${ok} de ${vol.rows.length} completos</span></header>

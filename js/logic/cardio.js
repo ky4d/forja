@@ -39,9 +39,10 @@ export function durText(secs) {
 
 export const cardioList = (hist = store.get().history) => hist.filter(h => h.cardio && KINDS[h.cardio.kind]);
 
-export function saveCardio({ kind, secs, km, date = iso(today()) }) {
+// int: datos de los intervalos (ver intervals.js); note: nota del diario
+export function saveCardio({ kind, secs, km, date = iso(today()), int = null, name = '', note = '' }) {
   const k = KINDS[kind];
-  const entry = { date, id: 'cardio:' + kind, name: k.name, secs: Math.round(secs), sets: 0, log: [], cardio: { kind, secs: Math.round(secs), km: km > 0 ? Math.round(km * 1000) / 1000 : 0 } };
+  const entry = { date, id: 'cardio:' + kind, name: name || k.name, secs: Math.round(secs), sets: 0, log: [], cardio: { kind, secs: Math.round(secs), km: km > 0 ? Math.round(km * 1000) / 1000 : 0, ...(int ? { int } : {}) }, ...(note ? { note } : {}) };
   const before = cardioRecords(kind);
   store.addHistory(entry);
   const after = cardioRecords(kind), news = [];
@@ -54,13 +55,14 @@ export function deleteCardio(entry) {
   store.set({ history: store.get().history.filter(h => h !== entry && !(h.cardio && h.date === entry.date && h.secs === entry.secs && h.cardio.kind === entry.cardio.kind && h.cardio.km === entry.cardio.km)) });
 }
 
-// Récords: ritmo más rápido (solo con 1 km o más; en natación, 400 m), distancia y duración
+// Récords: ritmo más rápido (solo con 1 km o más; en natación, 400 m), distancia y duración.
+// Los intervalos no cuentan para el ritmo: su media mezcla lo fuerte y lo suave
 export function cardioRecords(kind, hist = store.get().history) {
   const list = cardioList(hist).filter(h => h.cardio.kind === kind);
   const minKm = kind === 'nadar' ? .4 : kind === 'remo' ? 1 : 1;
   let pace = null, far = null, long = null;
   for (const e of list) {
-    const v = e.cardio.km >= minKm ? paceOf(kind, e.secs, e.cardio.km) : null;
+    const v = e.cardio.km >= minKm && !e.cardio.int ? paceOf(kind, e.secs, e.cardio.km) : null;
     if (v != null && (!pace || better(kind, v, pace.v))) pace = { v, e };
     if (e.cardio.km && (!far || e.cardio.km > far.e.cardio.km)) far = { e };
     if (!long || e.secs > long.e.secs) long = { e };

@@ -11,6 +11,9 @@ import { store } from '../logic/store.js';
 import { ICON } from './icons.js';
 import { esc, $, parseISO, fmtMin } from '../util.js';
 
+// Animación que representa cada tipo de cardio (los demás no tienen)
+export const CARDIO_EX = { correr: 'cinta-correr', caminar: 'cinta-correr', bici: 'bici-estatica', remo: 'remo-ergometro' };
+
 const W = 1080, H = 1350, M = 72;
 const PAL = { fig: '#ffffff', far: 'rgba(255,255,255,.38)', hl: '#ff6a3d', hlFar: 'rgba(255,106,61,.45)', plate: '#ffffff', hub: '#16181d', floor: 'rgba(255,255,255,.22)', prop: 'rgba(255,255,255,.28)', mat: 'rgba(255,255,255,.12)', shadow: 'rgba(0,0,0,.25)' };
 const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
@@ -32,9 +35,8 @@ export function cardOfEntry(h, prs = null) {
     rows.splice(0, 1, ...log.filter(s => s.ex === ids[0]).map(s => ({ name: s.mini ? `+ ${setTag(s)}` : `Serie ${++n}`, val: s.secs != null ? `${s.secs} s` : `${s.reps}${s.kg ? ` × ${nf(s.kg)} kg` : ' reps'}`, pr: false })));
   }
   const date = parseISO(h.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const kpis = h.cardio ? [[fmtMin(h.secs), 'tiempo'], ...(h.cardio.km ? [[kmText(h.cardio.km), 'distancia'], [paceText(h.cardio.kind, h.secs, h.cardio.km), 'ritmo']] : [])]
+  const kpis = h.cardio ? [[fmtMin(h.secs), 'tiempo'], ...(h.cardio.km ? [[kmText(h.cardio.km), 'distancia']] : []), ...(h.cardio.int ? [[`${h.cardio.int.laps.length}`, 'intervalos']] : h.cardio.km ? [[paceText(h.cardio.kind, h.secs, h.cardio.km), 'ritmo']] : [])]
     : [[fmtMin(h.secs), 'tiempo'], [String(h.sets || log.length), 'series'], vol ? [vol >= 1000 ? `${nf(vol / 1000)} t` : `${Math.round(vol)} kg`, 'levantados'] : [String(ids.length), ids.length === 1 ? 'ejercicio' : 'ejercicios']];
-  const CARDIO_EX = { correr: 'cinta-correr', caminar: 'cinta-correr', bici: 'bici-estatica', remo: 'remo-ergometro' };
   return { title: h.name, sub: date, kpis, rows, ex: h.cardio ? CARDIO_EX[h.cardio.kind] : ids.find(id => EX[id].name === rows[0]?.name) || ids[0],
     hero: h.fmt ? { label: `${KINDS[h.fmt.kind].name} · resultado`, val: scoreText(h.fmt.kind, h.fmt.score, h.fmt.per) }
       : prs.length ? { label: prs.length === 1 ? 'Nuevo récord' : `${prs.length} récords nuevos`, val: `${EX[prs[0].id].name}: ${nf(prs[0].value)} ${prs[0].metric.unit}${prs[0].metric.key === 'rm' ? ' (1RM est.)' : ''}` } : null };

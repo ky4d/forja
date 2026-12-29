@@ -4,6 +4,7 @@
 import { EX } from '../data/exercises.js';
 import { store } from './store.js';
 import { exerciseSeries, loggedExercises, metricOf, isWeighted, lastKg } from './stats.js';
+import { comeback } from './pause.js';
 import { iso, parseISO, today } from '../util.js';
 
 const days = (a, b) => Math.round((b - a) / 864e5);
@@ -13,6 +14,7 @@ const stepOf = id => EX[id].equip.some(e => e === 'barra' || e === 'polea' || e 
 
 export function plateaus(hist, acts = store.get().plateau || {}, now = today()) {
   const out = [];
+  if (comeback(now)) return out; // recién vuelto de una pausa es normal estar por debajo de tu marca
   for (const id of loggedExercises(hist)) {
     const ser = exerciseSeries(hist, id);
     if (ser.length < 4) continue;
