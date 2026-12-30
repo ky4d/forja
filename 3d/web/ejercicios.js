@@ -213,7 +213,7 @@ export const EJ = {
         p.mano.L = { en: A => A.clone().add(V(mix(0, .045, t), mix(-.535, -.225, t), mix(.02, -.25, t))), dedos: V(0, -1, mix(.02, .06, t)), palma: V(-1, 0, 0), polo: V(.15, mix(0, 1, t), -1) }; };
       return p;
     }, coloca(m, C) { ponBanco(m, -.135, .23); enManos(m, C); } },
-  facePull: { grupo: 'Tirón', nombre: 'Face pull', cuadro: [2.6, 1.85], centroZ: .42, musculos: { delt_post: 1, trap_med: 1, manguito: .7, delt_lat: .35, biceps: .3, trap_sup: .3 }, material: 'cuerdaCara', camara: [138, 12, 3, 1.02], fuerza: [.25, 1, 1, .55],
+  facePull: { grupo: 'Tirón', nombre: 'Face pull', cuadro: [2.6, 1.85], centroZ: .42, musculos: { delt_post: 1, trap_med: 1, manguito: .7, delt_lat: .35, biceps: .3, trap_sup: .3 }, material: 'cuerdaCara', camara: [138, 12, 3, 1.12], fuerza: [.25, 1, 1, .55],
     fases: [[.35, 0, 'Brazos estirados, un paso atrás'], [1.1, 1, 'Tira hacia la frente, codos altos'], [.45, 1, 'Manos a los lados de la cabeza'], [1.6, 0, 'Vuelve despacio']],
     pose(t, C) {
       const p = { giro: eul(-2), pelvis: V(0, alta(C, .13, eul(-2), -.05) - .006, -.05), tronco: recto(1, 0, 0, 0, 0), clav: lados(k => eul(0, k * mix(-12, 17, t), k * mix(3, 5, t))), pie: lados(k => ({ ...llano(.13, -.035 + k * .06)[k > 0 ? 'L' : 'R'] })), mano: {} };
