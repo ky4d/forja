@@ -47,6 +47,9 @@ async function arranca() {
   orb.addEventListener('change', () => { sucio = Math.max(sucio, 2); });
   const mide = () => { const w = ver.clientWidth, h = ver.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, -10, w, h); cam.updateProjectionMatrix(); if (clave && !toca) ir(...ej.camara.slice(0, 2), true); sucio = 4; }; const ro = new ResizeObserver(mide);
   orb.addEventListener('start', () => { toca = true; }); mide(); elige('sentadilla', true); ro.observe(ver); $('carga').hidden = true;
+  // el iPhone puede cortar el 3D al cambiar de aplicación: al volver se redibuja y, si no vuelve, se avisa
+  let corte = 0; const vigila = () => { clearTimeout(corte); if (r.getContext().isContextLost() && !document.hidden) corte = setTimeout(() => { if (r.getContext().isContextLost()) { $('carga').hidden = false; falla('El móvil ha cerrado la vista 3D para ahorrar memoria. Recarga la página para seguir.'); } }, 4000); };
+  el.addEventListener('webglcontextlost', vigila); el.addEventListener('webglcontextrestored', () => { clearTimeout(corte); $('carga').hidden = true; sucio = 4; }); document.addEventListener('visibilitychange', () => { vigila(); sucio = 4; });
   let t0 = performance.now(), n = 0, tn = t0, cpu = 0;
   r.setAnimationLoop(t => { const dt = Math.min(.1, Math.max(0, (t - t0) / 1000)); t0 = t; if (viaje) { viaje.t = Math.min(1, viaje.t + dt / .7); const u = viaje.t, s = u * u * (3 - 2 * u); cam.position.copy(punto(viaje.a0 + viaje.da * s, viaje.e0 + (viaje.e1 - viaje.e0) * s, viaje.d0 + (viaje.d1 - viaje.d0) * s)); if (u >= 1) viaje = null; sucio = 2; }
     orb.update(); if (corre) { seg = (seg + dt * vel) % fase(ej, 0).tot; sucio = Math.max(sucio, 1); } if (sucio <= 0) { tn = t; n = 0; cpu = 0; return; } sucio--;
