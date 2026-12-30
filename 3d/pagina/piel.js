@@ -3,15 +3,17 @@ import * as T from './three.js'; import { GRUPOS } from './grupos.js';
 export function material(imgA, imgB) {
   const a = new T.Texture(imgA), b = new T.Texture(imgB); a.needsUpdate = b.needsUpdate = true; a.minFilter = T.LinearMipmapLinearFilter;
   a.flipY = b.flipY = false; a.anisotropy = 4; b.magFilter = b.minFilter = T.NearestFilter; b.generateMipmaps = false;
-  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uFuerza: { value: 1 }, uCor: { value: [0, 0, 0] }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
+  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uFuerza: { value: 1 }, uCor: { value: [0, 0, 0] }, uAlto: { value: [0, 0] }, uMedio: { value: [0, 0] }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 aCor; attribute vec3 aCorN; uniform float uCor[3]; varying float vCara; varying float vAx;
+attribute vec4 aCor; attribute vec3 aCorN; attribute vec4 aAlto; attribute vec3 aAltoN; uniform float uAlto[2]; attribute vec4 aMedio; attribute vec3 aMedioN; uniform float uMedio[2]; uniform float uCor[3]; varying float vCara; varying float vAx;
+float pesoM(){ return aMedio.w < .5 ? 0. : aMedio.w < 1.5 ? uMedio[0] : uMedio[1]; }
+float pesoA(){ return aAlto.w < .5 ? 0. : aAlto.w < 1.5 ? uAlto[0] : uAlto[1]; }
 float peso(){ return aCor.w < .5 ? 0. : aCor.w < 1.5 ? uCor[0] : aCor.w < 2.5 ? uCor[1] : uCor[2]; }`)
     .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-objectNormal = normalize(objectNormal + aCorN * peso());`).replace('#include <begin_vertex>', `#include <begin_vertex>
-transformed += aCor.xyz * peso(); vAx = aCor.w > .5 && aCor.w < 2.5 ? smoothstep(.002, .016, length(aCor.xyz)) * peso() : 0.; vCara = uCor[2] * smoothstep(1.5, 1.53, position.y);`);
+objectNormal = normalize(objectNormal + aCorN * peso() + aAltoN * pesoA() + aMedioN * pesoM());`).replace('#include <begin_vertex>', `#include <begin_vertex>
+transformed += aCor.xyz * peso() + aAlto.xyz * pesoA() + aMedio.xyz * pesoM(); vAx = aCor.w > .5 && aCor.w < 2.5 ? smoothstep(.002, .016, length(aCor.xyz)) * peso() : 0.; vAx = max(vAx, smoothstep(.002, .03, length(aAlto.xyz)) * pesoA() + smoothstep(.002, .03, length(aMedio.xyz)) * pesoM()); vCara = uCor[2] * smoothstep(1.5, 1.53, position.y);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vCara; varying float vAx; uniform sampler2D uId; uniform float uAct[32]; uniform float uTam; uniform float uFuerza; uniform float uNuevo; uniform float uClaro; float gActivo = 0.; float gSombra = 1.;
 vec3 tono(vec2 st){ int i = int(texture2D(uId, st).r * 255. + .5); int g = i & 31; float ten = (i & 32) != 0 ? 1. : 0.; float otro = (i & 64) != 0 || g == 0 ? 1. : 0.; return vec3(uAct[g] * (1. - ten * .82), ten, otro); }`)

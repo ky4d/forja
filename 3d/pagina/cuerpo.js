@@ -2,7 +2,7 @@
 // postura de partida y dónde está su articulación; los brazos y las piernas se resuelven por IK.
 import * as T from './three.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
-const rad = Math.PI / 180;
+const rad = Math.PI / 180, ANG = 112; // ángulo del brazo en el que se esculpió la corrección intermedia
 export const eul = (x = 0, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x * rad, y * rad, z * rad, 'YXZ'));
 // Base ortonormal a partir de la dirección del hueso y su eje de bisagra
 const base = (d, h) => { const y = d.clone().normalize(), z = h.clone().addScaledVector(y, -h.dot(y)).normalize(), x = V().crossVectors(y, z); return new T.Matrix4().makeBasis(x, y, z); };
@@ -23,6 +23,12 @@ export function cargar(buf) {
   const ci = lee(Uint16Array, H.nc), cd = lee(Int16Array, H.nc * 3), cn = lee(Int8Array, H.nc * 3), cq = lee(Uint8Array, H.nc), aC = new Float32Array(H.nv * 4), aN = new Float32Array(H.nv * 3);
   for (let i = 0; i < H.nc; i++) { const j = ci[i]; for (let k = 0; k < 3; k++) { aC[j * 4 + k] = cd[i * 3 + k] / 32767 * H.esc; aN[j * 3 + k] = cn[i * 3 + k] / 63; } aC[j * 4 + 3] = cq[i]; }
   g.setAttribute('aCor', new T.BufferAttribute(aC, 4)); g.setAttribute('aCorN', new T.BufferAttribute(aN, 3));
+  // hombro a media altura y con el brazo por encima de la cabeza (1 izquierda, 2 derecha)
+  for (const [nom, nn, es] of [['aMedio', H.nm, H.esc3], ['aAlto', H.nh, H.esc2]]) {
+  const di = lee(Uint16Array, nn), dd = lee(Int16Array, nn * 3), dn = lee(Int8Array, nn * 3), dq = lee(Uint8Array, nn), bC = new Float32Array(H.nv * 4), bN = new Float32Array(H.nv * 3);
+  for (let i = 0; i < nn; i++) { const j = di[i]; for (let k = 0; k < 3; k++) { bC[j * 4 + k] = dd[i * 3 + k] / 32767 * es; bN[j * 3 + k] = dn[i * 3 + k] / 63; } bC[j * 4 + 3] = dq[i]; }
+  g.setAttribute(nom, new T.BufferAttribute(bC, 4)); g.setAttribute(nom + 'N', new T.BufferAttribute(bN, 3));
+  }
   const J = Object.fromEntries(Object.entries(H.J).map(([k, p]) => [k, V(...p)]));
   return { g, J, huesos: H.huesos };
 }
@@ -34,7 +40,7 @@ export class Cuerpo {
     this.piv = huesos.map(n => { const s = /[LR]$/.test(n) ? n.at(-1) : '', k = s ? n.slice(0, -1) : n; return this.bind(PIVOTE[k], s); });
     this.mesh = new T.SkinnedMesh(g, material); this.mesh.frustumCulled = false;
     this.mesh.bind(new T.Skeleton(this.bones, this.piv.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z))), new T.Matrix4()); this.mesh.bindMode = 'detached';
-    this.R = {}; this.P = {}; this.cor = [0, 0, 0]; const D = (a, b) => a.distanceTo(b);
+    this.R = {}; this.P = {}; this.cor = [0, 0, 0]; this.alto = [0, 0]; this.medio = [0, 0]; const D = (a, b) => a.distanceTo(b);
     this.L = { brazo: D(J.hombro, J.codo), ante: D(J.codo, J.muneca), muslo: D(J.cadera, J.rodilla), pierna: D(J.rodilla, J.tobillo) };
   }
   bind(j, s) { const p = this.J[j].clone(); if (s === 'R') p.x *= -1; return p; }
@@ -67,7 +73,7 @@ export class Cuerpo {
         for (let i = 1; i < 5; i++) { cierra(`d${i}1`, 'mano', fl(58 + i * 3)); cierra(`d${i}2`, `d${i}1`, fl(88)); cierra(`d${i}3`, `d${i}2`, fl(48)); }
         const op = (x, y) => Q().setFromAxisAngle(fd, k * y * c * rad).multiply(fl(x)); cierra('pul0', 'mano', op(8, 42)); cierra('pul1', 'pul0', op(14, 34)); cierra('pul2', 'pul1', op(10, 48));
         // cuánto se ha separado el brazo del costado: activa la corrección de la axila
-        const ca = dU.clone().normalize().applyQuaternion(this.R.pecho.clone().invert()), an = ca.angleTo(dU0) / rad, fr = Math.min(1, Math.max(0, (ca.z - .35) / .4)), x = Math.min(1, Math.max(0, (an - 8) / 72)) * (1 - fr * .85); this.cor[s === 'L' ? 0 : 1] = x;
+        const ca = dU.clone().normalize().applyQuaternion(this.R.pecho.clone().invert()), an = ca.angleTo(dU0) / rad, fr = Math.min(1, Math.max(0, (ca.z - .35) / .4)), x = Math.min(1, Math.max(0, (an - 8) / 72)) * (1 - fr * .85); const o = s === 'L' ? 0 : 1, su = y => { y = Math.min(1, Math.max(0, y)); return y * y * (3 - 2 * y); }, al = su((an - ANG) / (154 - ANG)), me = su((an - 80) / (ANG - 80)) * (1 - al); this.an = an; this.cor[o] = x * (1 - me - al); this.medio[o] = me; this.alto[o] = al;
       }
       { // pierna
         const m = p.pie[s], A = this.arrastra('pelvis', 'cadera', s), tob = m.en.clone(), r = ik(A, tob, this.L.muslo, this.L.pierna, m.polo), dU = V().subVectors(r.M, A), dF = V().subVectors(r.F, r.M), h = V().crossVectors(r.u, r.p), h0 = V(-1, 0, 0);

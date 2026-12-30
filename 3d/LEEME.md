@@ -7,3 +7,5 @@ Orden: `1_piezas.py` (atlas → piezas), `2_union.py` (superficie única), `3_ma
 ## Licencia de la figura
 Adaptada de Z-Anatomy (CC BY-SA 4.0), basado en BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japón).
 Cambios: piezas unidas, más volumen muscular, esqueleto de animación y texturas nuevas. `cuerpo.bin`, `cuerpo.jpg` y `musculos.png` se comparten con licencia CC BY-SA 4.0.
+
+Trece ejercicios en `web/ejercicios.js` (pierna, empuje y tirón). Si cambia la postura de `laterales` o `militar`, hay que volver a pasar `py/hombro.sh`, que esculpe la axila y el hombro en esas posturas. Comprobaciones: `web/menu.js` (página), `web/mide.js` (manos, pies, suelo y ángulos), `web/fotos.sh` y `web/cerca.sh` (imágenes).
