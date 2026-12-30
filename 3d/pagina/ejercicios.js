@@ -31,6 +31,11 @@ const conCuerda = function (m) { const u = m[this.material].userData, A = this.a
 const ponBanco = (m, x, z, ry = 0) => { m.banco.position.set(x, 0, z); m.banco.rotation.y = ry; };
 const SUELO = .012; // grosor de la esterilla
 const boca = (h = 0) => ({ giro: eul(-90), pelvis: V(0, .118 + SUELO + h, 0) }); // tumbado boca arriba, con la cabeza hacia atrás
+// Barra sobre la parte alta de la espalda; con z se desplaza el cuerpo para llevarla a ese punto
+const enEspalda = (ej, p, c, z) => { const b = c.R.pecho, w = V(0, 1.408, -.118).sub(c.J.pecho).applyQuaternion(b).add(c.P.pecho); if (z != null) { mueve(c, 0, z - w.z); w.z = z; } ej.barra = w; const up = V(0, 1, .3).applyQuaternion(b), fr = V(0, -.3, 1).applyQuaternion(b); Object.assign(p.mano, lados(k => agarre(w.clone().add(V(k * .4, 0, 0)), up, fr, { polo: V(k * .7, -1, -.4).applyQuaternion(b) }))); };
+// Remo invertido: cuerpo recto que gira sobre los talones; g es el ángulo con el suelo
+const BAJA = { y: .86, z: 0, ty: .092, tz: 0 }, enTabla = (g, s, d) => V(0, BAJA.ty + s * Math.sin(g) + d * Math.cos(g), BAJA.tz - s * Math.cos(g) + d * Math.sin(g));
+{ let a = .2, b = 1.2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; enTabla(m, 1.215, .19).y < BAJA.y - .015 ? a = m : b = m; } BAJA.g1 = a; BAJA.tz = -enTabla(a, 1.215, .19).z; a = .05; b = BAJA.g1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, h = enTabla(m, 1.305, .009); Math.hypot(h.y - BAJA.y, h.z, .11) > .617 ? a = m : b = m; } BAJA.g0 = a; }
 // A cuatro patas sobre la esterilla: rodillas bajo la cadera y manos bajo los hombros
 const cuatro = () => ({ giro: eul(77), pelvis: V(0, .485 + SUELO, -.25), tronco: recto(1, 1, 0, -12, -8), clav: lados(k => eul(0, k * -4, 0)), mano: {}, pie: {} });
 const manoSuelo = (c, p, s) => { const k = s === 'L' ? 1 : -1, h = hombro(c, p, s); return { en: V(k * .185, .058 + SUELO, h.z - .02), dedos: V(k * .06, 0, 1), palma: V(0, -1, 0), polo: V(k * .5, .1, -1), puno: .06 }; };
@@ -42,8 +47,7 @@ export const EJ = {
     pose(t, C) {
       const inc = mix(3, 38, t), p = { giro: eul(inc), pelvis: V(0, mix(.866, .415, t), 0), tronco: { lumbar: eul(mix(-1, -4, t)), torax: eul(mix(-1, -2, t)), pecho: eul(mix(0, -2, t)), cuello: eul(mix(-2, -10, t)), cabeza: eul(mix(0, -12, t)) },
         clav: lados(k => eul(0, k * 16, k * 6)), pie: lados(k => ({ en: V(k * .175, .078, -.035), polo: V(k * .52, 0, 1), giro: eul(0, k * 12) })) };
-      const barra = V(0, 1.408, -.118), z = .035; // la barra baja en vertical sobre el medio pie
-      p.alPecho = c => { let b = c.R.pecho, w = barra.clone().sub(c.J.pecho).applyQuaternion(b).add(c.P.pecho), dz = z - w.z; for (const n of ['pelvis', 'lumbar', 'torax', 'pecho', 'cuello', 'cabeza']) { const q = c.P[n].clone(); q.z += dz; c.pon(n, c.R[n], q); } w.z += dz; this.barra = w; const up = V(0, 1, .3).applyQuaternion(b), fr = V(0, -.3, 1).applyQuaternion(b); for (const s of ['L', 'R']) p.mano[s] = agarre(w.clone().add(V((s === 'L' ? 1 : -1) * .4, 0, 0)), up, fr, { polo: V((s === 'L' ? 1 : -1) * .7, -1, -.4).applyQuaternion(b) }); };
+      p.alPecho = c => enEspalda(this, p, c, .035); // la barra baja en vertical sobre el medio pie
       p.mano = {}; return p;
     }, coloca: enBarra },
   press: { grupo: 'Empuje', cuadro: [1.85, 1.5], centroZ: .22, nombre: 'Press de banca', musculos: { pecho: 1, pecho_sup: .7, triceps: .55, delt_ant: .55, serrato: .25 }, material: 'banco', camara: [52, 24, 2.5, .62], fuerza: [.35, .55, .75, 1],
@@ -300,6 +304,63 @@ export const EJ = {
       const p = cuatro(); p.alPecho = c => { p.pie.R = atras(c, 'R', 0, 90, 170); p.pie.L = atras(c, 'L', mix(0, 82, t), mix(90, 84, t), mix(170, 108, t)); p.mano.L = manoSuelo(c, p, 'L');
         const m = manoSuelo(c, p, 'R'), h = hombro(c, p, 'R'), v = m.en.clone().sub(h), x = v.x, l0 = Math.hypot(v.y, v.z), a = mix(Math.atan2(v.z, -v.y), 98 * D, t), l = mix(l0, largo(c) * .985, t); p.mano.R = { en: h.clone().add(V(mix(x, .02, t), -Math.cos(a) * l, Math.sin(a) * l)), dedos: V(mix(-.06, .02, t), mix(0, .12, t), 1), palma: V(sua(t), -1 + .95 * sua(t), 0), polo: V(-.5, mix(.1, -.6, t), -1), puno: .06 }; };
       return p;
+    }, coloca() {} },
+  sumo: { grupo: 'Pierna', nombre: 'Sentadilla sumo', cuadro: [1.95, 1.4], musculos: { cuadriceps: 1, gluteo: 1, aductores: .8, gluteo_med: .4, isquios: .35, lumbares: .25, antebrazo: .25 }, material: 'kettleAsa', camara: [32, 8, 2.75, .82], fuerza: [.25, .55, .8, 1],
+    fases: [[.45, 0, 'Pies muy separados, puntas hacia fuera'], [1.6, 1, 'Baja con el tronco recto'], [.3, 1, 'Rodillas hacia donde apuntan los pies'], [1.2, 0, 'Empuja el suelo y aprieta el glúteo']],
+    pose(t, C) {
+      const p = { giro: eul(mix(2, 15, t)), pelvis: V(0, mix(alta(C, .35, eul(2), -.02), .5, t), mix(-.02, -.12, t)), tronco: recto(-1, -1, -1, mix(-2, -5, t), mix(0, -4, t)), clav: lados(k => eul(0, k * -6, k * -4)), mano: {}, pie: lados(k => ({ en: V(k * .35, .078, -.035), polo: V(k * 1.05, 0, 1), giro: eul(0, k * 38) })) };
+      p.alPecho = c => { const h = hombro(c, p), z = mix(.12, .09, t), w = V(.047, h.y - Math.sqrt(.532 ** 2 - (h.x - .047) ** 2 - (z - h.z) ** 2), z), d = V(0, -1, .02), n = V(0, -.02, -1); this.pesa = w.clone().setX(0).addScaledVector(d, AG.c[0]).addScaledVector(n, AG.c[1]); this.agarres = lados(() => [this.pesa, V(1, 0, 0)]); Object.assign(p.mano, lados(k => ({ en: V(k * w.x, w.y, w.z), dedos: d, palma: n, polo: V(k * .8, 0, -1) }))); };
+      return p;
+    }, coloca(m) { m.kettleAsa.position.copy(this.pesa); } },
+  cajon: { grupo: 'Pierna', nombre: 'Subida al cajón', cuadro: [2.3, 1.4], centroZ: .15, musculos: { cuadriceps: 1, gluteo: 1, gluteo_med: .5, isquios: .4, aductores: .3, soleo: .3 }, material: 'cajon', camara: [64, 9, 2.9, 1.02], fuerza: [.35, 1, .3, .7],
+    fases: [[.4, 0, 'Un pie entero sobre el cajón'], [1.3, 1, 'Empuja con el talón de arriba'], [.35, 1, 'Arriba del todo, tronco recto'], [1.6, 0, 'Baja despacio con la otra pierna']],
+    pose(t) {
+      const u = sua((t - .08) / .62), v = sua((t - .32) / .68), al = Math.sin(Math.PI * Math.min(1, Math.max(0, t))), H = .4;
+      return { giro: eul(mix(14, 3, t) + 9 * al), pelvis: V(0, mix(.835, H + .875, sua(t)), mix(.0, .29, sua(t * 1.15))), tronco: recto(-2, 0, -1, mix(-5, -3, t), mix(-4, -1, t)), clav: lados(k => eul(0, 0, k * -1)),
+        pie: { L: { en: V(.1, H + .078, .29), polo: V(.13, .1, 1), giro: eul(0, 4) }, R: { en: V(-.1, mix(.078, H + .078, u) + .05 * Math.sin(Math.PI * u), mix(-.15, .29, v)), polo: V(-.13, 0, 1), giro: eul(26 * Math.sin(Math.PI * Math.min(1, t * 1.1)), -4) } },
+        mano: lados(k => { const a = (mix(k * -16, 0, t) + 6) * D; return { en: A => A.clone().add(V(k * .07, -Math.cos(a) * .52, Math.sin(a) * .52)), dedos: V(0, -1, .15), palma: V(-k, 0, 0), polo: V(k * .25, 0, -1), puno: .4 }; }) };
+    }, coloca() {} },
+  buenos: { grupo: 'Pierna', nombre: 'Buenos días', cuadro: [1.95, 1.35], discos: .75, musculos: { isquios: 1, lumbares: 1, gluteo: .7, aductores: .35, trap_med: .25 }, material: 'barra', camara: [58, 8, 2.8, .84], fuerza: [.25, .65, .85, 1],
+    fases: [[.45, 0, 'Barra en la espalda, rodillas algo flexionadas'], [1.9, 1, 'Cadera atrás, espalda recta'], [.25, 1, 'Tronco casi horizontal'], [1.4, 0, 'Empuja la cadera adelante']],
+    pose(t, C) {
+      const p = { giro: eul(mix(4, 73, t)), pelvis: V(0, mix(alta(C, .13, eul(4), -.02, .997), .81, t), mix(-.02, -.225, t)), tronco: recto(-2, -1, -1, mix(-3, -9, t), mix(-1, -8, t)), clav: lados(k => eul(0, k * 16, k * 6)), pie: llano(.13, -.035, 8, .2), mano: {} };
+      p.alPecho = c => enEspalda(this, p, c); return p;
+    }, coloca: enBarra },
+  tricepsAlto: { grupo: 'Empuje', nombre: 'Extensión de tríceps sobre la cabeza', cuadro: [2.35, 1.2], musculos: { triceps: 1, antebrazo: .25, recto: .25 }, material: 'pesaV', camara: [118, 8, 2.9, 1.1], fuerza: [.4, .75, 1, 1],
+    fases: [[.35, 0, 'Codos al techo, cerca de la cabeza'], [1.5, 1, 'Baja por detrás flexionando los codos'], [.3, 1, 'Abdomen firme, espalda sin arquear'], [1.1, 0, 'Estira los brazos hasta arriba']],
+    pose(t, C) {
+      const p = { giro: eul(2), pelvis: V(0, alta(C, .12, eul(2)), -.02), tronco: recto(-1, 0, 0, 1, 1), clav: lados(k => eul(0, k * -4, k * 28)), pie: llano(.12), mano: {} };
+      p.alPecho = c => { const h = hombro(c, p), b = mix(3, 10, t) * D, a = mix(4, 128, t) * D, X = .155, x = .066, L = Math.sqrt(c.L.brazo ** 2 - (X - h.x) ** 2), l = Math.sqrt(c.L.ante ** 2 - (X - x) ** 2), w = V(x, h.y + Math.cos(b) * L + Math.cos(a) * l, h.z + Math.sin(b) * L - Math.sin(a) * l); this.pesa = V(0, w.y + .034 - .0545, w.z - .068); Object.assign(p.mano, lados(k => ({ en: V(k * w.x, w.y, w.z), dedos: V(k * -.3, 0, -1), palma: V(0, 1, 0), polo: V(k * .25, 1, .7), puno: .12 }))); };
+      return p;
+    }, coloca(m) { m.pesaV.position.copy(this.pesa); } },
+  fondosBanco: { grupo: 'Empuje', nombre: 'Fondos en banco', cuadro: [1.5, 1.6], centroZ: .15, musculos: { triceps: 1, pecho: .45, delt_ant: .5, trap_med: .25 }, material: 'bancoSolo', camara: [58, 12, 2.6, .58], fuerza: [.35, .65, .9, 1],
+    fases: [[.4, 0, 'Manos al borde, cadera fuera del banco'], [1.5, 1, 'Baja llevando los codos atrás'], [.25, 1, 'Codos a unos 90°'], [1.1, 0, 'Empuja con las palmas']],
+    pose(t) {
+      const p = { giro: eul(mix(-3, 2, t)), pelvis: V(0, .5, .035), tronco: recto(0, 1, 1, 2, 0), clav: lados(k => eul(0, k * mix(4, 16, t), k * mix(-4, 7, t))), mano: {}, pie: lados(k => ({ en: V(k * .11, .078, .6), polo: V(k * .13, 1, .5), giro: eul(0, k * 5) })) };
+      p.alPecho = c => { const h = hombro(c, p), W = V(.2, .4325 + .057, -.175), l = mix(largo(c) * .995, .385, t), z = mix(.03, .045, t); mueve(c, W.y + Math.sqrt(l * l - (z - W.z) ** 2 - (h.x - W.x) ** 2) - h.y, z - h.z); Object.assign(p.mano, lados(k => ({ en: V(k * W.x, W.y, W.z), dedos: V(k * .05, -.12, 1), palma: V(0, -1, -.12), polo: V(k * .22, 0, -1), puno: .16 }))); };
+      return p;
+    }, coloca(m) { ponBanco(m, 0, -.25, Math.PI / 2); } },
+  invertido: { grupo: 'Tirón', nombre: 'Remo invertido', cuadro: [1.35, 1.9], centroZ: .1, musculos: { dorsal: 1, trap_med: 1, biceps: .8, delt_post: .5, recto: .3, gluteo: .25, antebrazo: .35 }, material: 'barraBaja', camara: [52, 10, 2.7, .52], fuerza: [.35, 1, .95, .55],
+    fases: [[.35, 0, 'Cuerpo recto, talones en el suelo'], [1.1, 1, 'Lleva el pecho a la barra'], [.35, 1, 'Junta las escápulas'], [1.6, 0, 'Baja hasta estirar los brazos']],
+    pose(t, C) {
+      const g = mix(BAJA.g0, BAJA.g1, t), G = g / D - 90, p = { giro: eul(G), pelvis: enTabla(g, Math.sqrt(((C.L.muslo + C.L.pierna) * .9985) ** 2 - .001) + .0197, .03), tronco: recto(0, 0, mix(0, -2, t), mix(6, 2, t), mix(6, 0, t)), clav: lados(k => eul(0, k * mix(-8, 17, t), 0)), mano: {}, pie: lados(k => ({ en: V(k * .075, BAJA.ty, BAJA.tz), polo: V(k * .1, 1, .4), giro: eul(G + 8, k * 4) })) };
+      this.barra = V(0, BAJA.y, BAJA.z); p.alPecho = c => { const h = hombro(c, p), d = this.barra.clone().sub(h).setX(0).normalize().lerp(V(0, 1, .02), t * .8).normalize(); Object.assign(p.mano, lados(k => agarre(V(k * .28, BAJA.y, BAJA.z), d, V(0, -d.z, d.y), { polo: V(k * .75, -1, -.35) }))); };
+      return p;
+    }, coloca() {} },
+  superman: { grupo: 'Abdomen', nombre: 'Superman', cuadro: [.9, 2.3], musculos: { lumbares: 1, gluteo: .7, trap_med: .45, isquios: .35, delt_post: .3 }, material: 'esterilla', camara: [62, 16, 2.7, .2], fuerza: [.2, 1, 1, .6],
+    fases: [[.4, 0, 'Boca abajo, brazos al frente'], [.9, 1, 'Eleva brazos, pecho y piernas a la vez'], [2, 1, 'Aguanta dos segundos'], [1.1, 0, 'Baja despacio']],
+    pose(t) {
+      const p = { giro: eul(90), pelvis: V(0, mix(.148, .121, t) + SUELO, -.12), tronco: recto(mix(1, -7, t), mix(2, -8, t), mix(2, -5, t), mix(-6, -4, t), mix(-6, 2, t)), clav: lados(k => eul(0, 0, k * 22)), mano: {}, pie: {} };
+      p.alPecho = c => { const a = mix(-2.5, 11, t) * D, L = (c.L.muslo + c.L.pierna) * .999, h = hombro(c, p); Object.assign(p.pie, lados(k => ({ en: c.arrastra('pelvis', 'cadera', k > 0 ? 'L' : 'R').add(V(k * .02, Math.sin(a) * L, -Math.cos(a) * L)), polo: V(0, -1, 0), giro: eul(mix(152, 160, t)) }))); const y = mix(.05 + SUELO, h.y + .09, t), x = .2; Object.assign(p.mano, lados(k => ({ en: V(k * x, y, h.z + Math.sqrt(.53 ** 2 - (y - h.y) ** 2 - (x - h.x) ** 2)), dedos: V(0, mix(0, .12, t), 1), palma: V(0, -1, .1 * t), polo: V(k, .25, 0), puno: .06 }))); };
+      return p;
+    }, coloca() {} },
+  escaladores: { grupo: 'Abdomen', nombre: 'Escaladores', cuadro: [1.15, 1.95], musculos: { recto: 1, flexor_cadera: 1, oblicuos: .6, delt_ant: .4, serrato: .4, cuadriceps: .35 }, material: 'nada', camara: [62, 14, 2.6, .36], fuerza: [.8, 1, .8, 1],
+    fases: [[.3, 0, 'Una rodilla hacia el pecho'], [.45, 1, 'Cambia con un pequeño salto'], [.3, 1, 'Cadera baja y estable'], [.45, 0, 'Cambia de pierna']],
+    pose(t, C) {
+      const f = 19.4, a = 74 - f * .55, e = talon(C, 1, .07, -.92, a).en, g = eul(90 - f + 1), h = C.J.cadera.clone().sub(C.J.pelvis).applyQuaternion(g), L = (C.L.muslo + C.L.pierna) * .9992, s = Math.sin(Math.PI * t), gs = eul(90 - f + 1 + 5 * s);
+      const pata = (k, u) => { const q = talon(C, k, .07, mix(-.92, -.3, u), mix(a, 42, u)); q.en.y = mix(q.en.y, .16, u) + .05 * s; q.en.z = mix(-.92, -.24, u); return { ...q, polo: V(k * (.1 * u + .75 * s), mix(-1, -.12, sua(u * 2.2)), mix(.1, 1, sua(u * 2.2))) }; };
+      return { giro: gs, pelvis: V(0, e.y + L * Math.sin(f * D) - h.y + .055 * s, e.z + L * Math.cos(f * D) - h.z), tronco: recto(2, 1, 2, -10, -8), clav: lados(k => eul(0, k * -9, 0)), pie: { L: pata(1, 1 - t), R: pata(-1, t) },
+        mano: lados(k => ({ en: V(k * .22, .058, .435), dedos: V(k * .08, 0, 1), palma: V(0, -1, 0), polo: V(k * .75, .3, -1), puno: .06 })) };
     }, coloca() {} },
 };
 export function fase(ej, s) { const tot = ej.fases.reduce((a, f) => a + f[0], 0); s = ((s % tot) + tot) % tot; let pre = ej.fases.at(-1)[1]; for (const [i, [d, v, txt]] of ej.fases.entries()) { if (s < d) { const u = s / d, z = Math.min(1, s / .3), F = ej.fuerza, a = F.at(i - 1); return { fuerza: a + (F[i] - a) * z * z * (3 - 2 * z), t: pre + (v - pre) * (u * u * (3 - 2 * u)), txt, i, tot }; } s -= d; pre = v; } }
