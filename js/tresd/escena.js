@@ -85,7 +85,7 @@ export async function crear({ alCaer, alVolver }) {
   return {
     el, r, EJ,
     // Para hacer las imágenes fijas: una postura suelta, sin sombra en el suelo
-    posa(k, t, claro, lado) { suelo.visible = false; this.pon(k, k); this.viste(claro); this.mide(lado, lado); girado = false; ir(ej.camara[0], ej.camara[1], true); viaje.d1 *= 1.32; this.dibuja({ t, a: 0, b: 1, i: 0 }); this.dibuja({ t: t + 1e-4, a: 0, b: 1, i: 0 }); return el.toDataURL('image/png'); },
+    posa(k, t, tema, lado) { suelo.visible = false; this.pon(k, k); this.viste(tema); this.mide(lado, lado); girado = false; ir(ej.camara[0], ej.camara[1], true); viaje.d1 *= 1.32; this.dibuja({ t, a: 0, b: 1, i: 0 }); this.dibuja({ t: t + 1e-4, a: 0, b: 1, i: 0 }); return el.toDataURL('image/png'); },
     vivo: () => !r.getContext().isContextLost(),
     // Cambia de ejercicio. Si ya se ha girado la figura, la siguiente empieza en su vista normal
     pon(k, nombre, tocar) {
@@ -106,10 +106,11 @@ export async function crear({ alCaer, alVolver }) {
       if (ej && !girado) ir(ej.camara[0], ej.camara[1], true); sucio = 4;
     },
     despierta() { sucio = 4; }, // redibujar aunque nada haya cambiado (lienzo recién puesto)
-    viste(claro) {
-      if (claro === tono) return; tono = claro;
-      const u = mt.userData.u; u.uNuevo.value = 1; u.uClaro.value = claro ? 1 : 0; eq.barra.userData.viste(true, claro);
-      [hemi.intensity, luz.intensity, rel.intensity, con.intensity] = claro ? [.95, 4.1, .55, 3.4] : [.6, 4.3, .5, 5.2]; sucio = 4;
+    // t: 'claro' u 'oscuro' según el tema, o 'blanco' para ir sobre el rojo de Forja
+    viste(t) {
+      if (t === tono) return; tono = t;
+      const claro = t !== 'oscuro', u = mt.userData.u; u.uBlanco.value = t === 'blanco' ? 1 : 0; u.uNuevo.value = 1; u.uClaro.value = claro ? 1 : 0; eq.barra.userData.viste(true, claro);
+      [hemi.intensity, luz.intensity, rel.intensity, con.intensity] = t === 'blanco' ? [1.15, 2.5, .5, 1.2] : claro ? [.95, 4.1, .55, 3.4] : [.6, 4.3, .5, 5.2]; sucio = 4;
     },
     mira(g) { girado = true; ir(g, 8); if (matchMedia('(prefers-reduced-motion: reduce)').matches) viaje.t = 1; },
     angulo() { const o = cam.position.clone().sub(orb.target); return viaje ? (viaje.a0 + viaje.da) / RAD : Math.atan2(o.x, o.z) / RAD; },

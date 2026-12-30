@@ -3,6 +3,7 @@ import { an, pop, drawPath, whenSeen, seen, TICK } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { SESS } from '../data/routines.js';
 import { AnimationView, roomFor, ON_RED } from '../anim/view.js';
+import { quiere3D, clave3D } from '../tresd/mapa.js';
 import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
 import { goalInfo, planStart } from '../logic/planner.js';
@@ -162,10 +163,12 @@ export function render(app) {
   // Animación de la portada: recorre los ejercicios de la sesión de hoy
   let k = 0;
   const cap = $('#hcap', app);
-  const label = () => { cap.textContent = `${EX[ids[k]].name} · ${k + 1} de ${ids.length}`; };
-  const v = new AnimationView($('#hcanvas', app), EX[ids[0]], {
-    palette: ON_RED, room: roomFor(null, cap),
-    onRep: n => { if (n % 2 === 0) { k = (k + 1) % ids.length; v.set(EX[ids[k]]); label(); } },
+  // En la portada salen los que tienen figura 3D; si no hay ninguno, todos con la sencilla
+  const con3d = quiere3D() ? ids.filter(clave3D) : [], lista = con3d.length ? con3d : ids;
+  const label = () => { cap.textContent = EX[lista[k]].name + (lista === ids ? ` · ${k + 1} de ${ids.length}` : ''); };
+  const v = new AnimationView($('#hcanvas', app), EX[lista[0]], {
+    palette: ON_RED, live: true, tone: 'blanco', room: roomFor(null, cap),
+    onRep: n => { if (n % 2 === 0) { k = (k + 1) % lista.length; v.set(EX[lista[k]]); label(); } },
   });
   label();
 

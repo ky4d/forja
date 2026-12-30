@@ -33,4 +33,4 @@ export function recorrido(id, clip, t, reps = 0) {
   return { t: (a + (b - a) * (.5 - .5 * Math.cos(Math.PI * k))) * s, a, b, quieto: a === b, i };
 }
 // Imagen fija de un ejercicio para las listas
-export const imagen3D = (id, claro) => `img/figuras/${claro ? 'claro' : 'oscuro'}/${id}.webp`;
+export const imagen3D = (id, tono) => `img/figuras/${tono}/${id}.webp`;

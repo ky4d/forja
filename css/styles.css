@@ -2055,7 +2055,8 @@ html.gym .plbtn{min-height:52px;font-size:17px}
 #dlg .stage .phase{max-width:calc(100% - 108px);border-radius:16px} /* sin meterse bajo el contador de repeticiones */
 
 /* Figura 3D: va justo encima del lienzo de siempre, que se queda en blanco mientras tanto */
-.has3d{position:relative}
+.card2.has3d,.fcurtop.has3d,.trun.has3d{position:relative} /* .stage, .tc-stage y la bienvenida ya tienen su posición */
+.tc-stage figcaption{z-index:1;text-shadow:0 1px 6px rgba(120,10,10,.55)}
 .stage canvas.fig3d,canvas.fig3d{position:absolute;display:block;aspect-ratio:auto;margin:0;border-radius:inherit;background:none;cursor:grab;touch-action:pan-y}
 canvas.fig3d:active{cursor:grabbing}
 .stage.resting canvas.fig3d{opacity:.45}
@@ -2070,3 +2071,4 @@ canvas.fig3d:active{cursor:grabbing}
 .figh{margin:20px 0 4px;font-size:16px}
 .figcred{margin-top:14px}
 .figcred a{color:inherit}
+.splash canvas.fig3d{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 90%,transparent)}

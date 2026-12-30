@@ -32,7 +32,7 @@ export function splash() {
 
   el.querySelector('#sphi').textContent = greeting();
   el.querySelector('#spline').textContent = todayLine();
-  const view = new AnimationView(el.querySelector('#spcanvas'), EX['sentadilla-barra'], { palette: ON_RED, at: .1 });
+  const view = new AnimationView(el.querySelector('#spcanvas'), EX['sentadilla-barra'], { palette: ON_RED, at: .1, live: true, tone: 'blanco', first: true });
 
   let done = false;
   const close = () => {

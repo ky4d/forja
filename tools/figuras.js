@@ -9,8 +9,8 @@ const { chromium } = require('playwright'), fs = require('fs');
   await p.goto('http://localhost:8790/manifest.webmanifest');
   await p.goto('http://localhost:8790/tools/vacio.html');
   const ids = await p.evaluate(async () => { const m = await import('/js/tresd/mapa.js'), s = await import('/js/tresd/escena.js'); window.m = m; window.e = await s.crear({ alCaer() {}, alVolver() {} }); document.body.append(e.el); return m.TODOS_3D; });
-  for (const id of ids.filter((_, i) => i % n === k - 1)) for (const tema of ['claro', 'oscuro']) {
-    const d = await p.evaluate(([id, c]) => { const T = { 'peso-muerto': .25, 'press-banca': .6, 'press-banca-mancuernas': .6, 'press-militar': .5 }; return e.posa(m.clave3D(id), T[id] ?? .85, c, 800); }, [id, tema === 'claro']);
+  for (const id of ids.filter((_, i) => i % n === k - 1)) for (const tema of ['claro', 'oscuro', 'blanco']) {
+    const d = await p.evaluate(([id, c]) => { const T = { 'peso-muerto': .25, 'press-banca': .6, 'press-banca-mancuernas': .6, 'press-militar': .5 }; return e.posa(m.clave3D(id), T[id] ?? .85, c, 800); }, [id, tema]);
     fs.mkdirSync(`${out}/${tema}`, { recursive: true }); fs.writeFileSync(`${out}/${tema}/${id}.png`, Buffer.from(d.split(',')[1], 'base64'));
   }
   await b.close();

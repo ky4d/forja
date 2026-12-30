@@ -14,7 +14,8 @@ function carga() {
 }
 function suelta() { escena?.el.remove(); document.querySelectorAll('.has3d').forEach(x => x.classList.remove('has3d')); document.querySelectorAll('.t3ui').forEach(x => x.remove()); duena = null; }
 let duena = null;
-const encima = () => cola.findLast(v => v.c.isConnected && v.c.clientWidth && clave3D(v.ex.id));
+const vale = v => v.c.isConnected && v.c.clientWidth && clave3D(v.ex.id);
+const encima = () => cola.find(v => v.primero && vale(v)) || cola.findLast(vale); // la bienvenida tapa todo lo demás
 
 export const falla3D = () => roto;
 export function pide(v) { if (!cola.includes(v)) cola.push(v); carga(); }
@@ -41,13 +42,13 @@ function monta(v) {
 }
 
 // Dibuja la vista con la figura 3D. Devuelve false si ahora no puede (cargando, sin 3D o la tiene otra)
-export function dibuja3D(v, q, claro, dt) {
+export function dibuja3D(v, q, tono, dt) {
   if (!escena || roto || !escena.vivo()) return false;
   if (duena !== v || !escena.el.isConnected) { if (encima() !== v) return false; monta(v); }
   const c = v.c, k = clave3D(v.ex.id), d = c.width / (c.clientWidth || 1);
   Object.assign(escena.el.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' });
   if (v.toca) { const p = c.parentElement, s = p.style; s.setProperty('--t3l', c.offsetLeft + 'px'); s.setProperty('--t3r', p.clientWidth - c.offsetLeft - c.offsetWidth + 'px'); s.setProperty('--t3b', p.clientHeight - c.offsetTop - c.offsetHeight + 'px'); }
-  escena.viste(claro);
+  escena.viste(tono);
   escena.pon(k, v.ex.name, v.toca ? m => v.di3d?.(m) : null);
   escena.mide(c.clientWidth, c.clientHeight, v.gap && { top: v.gap.top / d, bottom: v.gap.bottom / d });
   return escena.dibuja(q, dt);

@@ -33,8 +33,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', resetThe
 
 // Imágenes fijas de la figura 3D, para las listas y mientras se carga la de verdad
 const stills = new Map();
-function still(id) {
-  const src = imagen3D(id, themePalette().light); let x = stills.get(src);
+const themeTone = () => themePalette().light ? 'claro' : 'oscuro';
+function still(id, tone = themeTone()) {
+  const src = imagen3D(id, tone); let x = stills.get(src);
   if (!x) {
     x = { img: new Image(), ok: false, bad: false }; stills.set(src, x);
     x.img.onload = () => { x.ok = true; for (const v of views) if (v.ex.id === id) v.draw(); };
@@ -92,6 +93,7 @@ export class AnimationView {
     this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
     this.room = opts.room; this.gap = null;
     this.visible = true;
+    this.tone = opts.tone; this.primero = !!opts.first; // tono fijo de la figura 3D (si no, el del tema) y si va por delante de las demás
     this.live = !!opts.live; this.toca = !!opts.touch; // figura 3D en movimiento, y si se puede girar con el dedo
     this.tempo = opts.tempo || '';
     this.set(ex, opts.at);
@@ -99,7 +101,7 @@ export class AnimationView {
     ensureLoop();
   }
   set(ex, at = 0) {
-    this.ex = ex; this.d3 = !this.palette && quiere3D() && !!clave3D(ex.id);
+    this.ex = ex; this.d3 = (!this.palette || !!this.tone) && quiere3D() && !!clave3D(ex.id);
     if (this.live) { if (this.d3) pide(this); else deja(this); this.c.parentElement?.classList.toggle('for3d', this.d3); }
     this.phases = phasesOf(ex, this.tempo); this.clip = retime(clipOf(ex), this.phases);
     this.t = at * this.clip.total; this.reps = 0; this.label = null;
@@ -128,7 +130,7 @@ export class AnimationView {
     this.draw();
   }
   step(dt) {
-    if (this.d3 && !this.live && !still(this.ex.id).bad) return; // imagen fija: nada que animar
+    if (this.d3 && !this.live && !still(this.ex.id, this.tone).bad) return; // imagen fija: nada que animar
     if (!this.playing) { if (this.d3 && this.live) this.scene(sample(this.clip, this.t), dt); return; }
     this.t += dt * this.speed;
     if (this.t >= this.clip.total) {
@@ -149,9 +151,9 @@ export class AnimationView {
   scene(s, dt) {
     const { ctx, c } = this;
     if (this.d3) {
-      if (this.live && dibuja3D(this, recorrido(this.ex.id, this.clip, this.t, this.reps), themePalette().light, dt)) { if (!this.blank) { ctx.clearRect(0, 0, c.width, c.height); this.blank = true; } return; }
+      if (this.live && dibuja3D(this, recorrido(this.ex.id, this.clip, this.t, this.reps), this.tone || themeTone(), dt)) { if (!this.blank) { ctx.clearRect(0, 0, c.width, c.height); this.blank = true; } return; }
       this.blank = false;
-      const x = still(this.ex.id);
+      const x = still(this.ex.id, this.tone);
       if (!x.bad && !(this.live && falla3D())) { if (x.ok) drawStill(ctx, c.width, c.height, x.img, this.gap); else ctx.clearRect(0, 0, c.width, c.height); return; }
     }
     drawScene(ctx, c.width, c.height, this.clip, s.pose, this.palette || themePalette(), this.gap);
