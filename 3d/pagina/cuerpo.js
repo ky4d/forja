@@ -1,6 +1,6 @@
 // Cuerpo articulado: malla única con huesos «planos». Cada hueso guarda su giro respecto a la
 // postura de partida y dónde está su articulación; los brazos y las piernas se resuelven por IK.
-import * as T from './three.js';
+import * as T from './three.js'; import { AGARRE as AG } from './agarre.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const rad = Math.PI / 180, ANG = 112; // ángulo del brazo en el que se esculpió la corrección intermedia
 export const eul = (x = 0, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x * rad, y * rad, z * rad, 'YXZ'));
@@ -34,6 +34,7 @@ export function cargar(buf) {
 }
 const PIVOTE = { pelvis: 'pelvis', lumbar: 'lumbar', torax: 'torax', pecho: 'pecho', cuello: 'cuello', cabeza: 'cabeza', clav: 'clav', brazo: 'hombro', brazoT: 'hombro', hombroH: 'hombro', codoH: 'codo', ante: 'codo', anteT1: 'codo', anteT2: 'codo', mano: 'muneca', muslo: 'cadera', musloT: 'cadera', caderaH: 'cadera', rodillaH: 'rodilla', pierna: 'rodilla', pie: 'tobillo', punta: 'bola' };
 for (const d of ['pul0', 'pul1', 'pul2', ...[1, 2, 3, 4].flatMap(i => [1, 2, 3].map(j => `d${i}${j}`))]) PIVOTE[d] = d;
+const FALANGES = [...[1, 2, 3, 4].flatMap(i => [[`d${i}1`, 'mano'], [`d${i}2`, `d${i}1`], [`d${i}3`, `d${i}2`]]), ['pul0', 'mano'], ['pul1', 'pul0'], ['pul2', 'pul1']];
 export class Cuerpo {
   constructor({ g, J, huesos }, material) {
     this.J = J; this.idx = Object.fromEntries(huesos.map((n, i) => [n, i])); this.bones = huesos.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
@@ -66,12 +67,11 @@ export class Cuerpo {
         this.pon('brazoT' + s, sw, A); this.pon('brazo' + s, RU, A); this.pon('hombroH' + s, RC.clone().slerp(sw, .5), A);
         this.pon('codoH' + s, RU.clone().slerp(RF, .5), r.M); this.pon('ante' + s, RF, r.M);
         // mano: dirección de los dedos y hacia dónde mira la palma
-        const f0 = V().subVectors(this.bind('nudillo', s), this.bind('muneca', s)), n0 = V(0, 0, 1), RM = giro(f0, n0, m.dedos, m.palma);
+        const c = m.puno ?? 1, f0 = c < .5 ? V().subVectors(this.bind('nudillo', s), this.bind('muneca', s)) : V(k * AG.d[0], AG.d[1], AG.d[2]), n0 = c < .5 ? V(0, 0, 1) : V(k * AG.n[0], AG.n[1], AG.n[2]), RM = giro(f0, n0, m.dedos, m.palma);
         const eje = dF.clone().normalize(), rel = RM.clone().multiply(RF.clone().invert()), pr = eje.clone().multiplyScalar(rel.x * eje.x + rel.y * eje.y + rel.z * eje.z), tw = new T.Quaternion(pr.x, pr.y, pr.z, rel.w).normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w);
         this.pon('anteT1' + s, Q().slerp(tw, .5).multiply(RF), r.M); this.pon('anteT2' + s, tw.clone().multiply(RF), r.M); this.pon('mano' + s, RM, r.F);
-        const c = m.puno ?? 1, ej = V().crossVectors(f0, n0).normalize(); const cierra = (n, a, q) => this.pon(n + s, this.R[a + s].clone().multiply(q), this.arrastra(a + s, PIVOTE[n], s)), fl = g => Q().setFromAxisAngle(ej, g * c * rad), fd = f0.clone().normalize();
-        for (let i = 1; i < 5; i++) { cierra(`d${i}1`, 'mano', fl(58 + i * 3)); cierra(`d${i}2`, `d${i}1`, fl(88)); cierra(`d${i}3`, `d${i}2`, fl(48)); }
-        const op = (x, y) => Q().setFromAxisAngle(fd, k * y * c * rad).multiply(fl(x)); cierra('pul0', 'mano', op(8, 42)); cierra('pul1', 'pul0', op(14, 34)); cierra('pul2', 'pul1', op(10, 48));
+        // cada falange lleva el giro ya calculado para rodear la barra; con la mano abierta solo una parte
+        for (const [n, a] of FALANGES) { const q = AG.Q[n], g = Q().set(q[0], k * q[1], k * q[2], q[3]); this.pon(n + s, this.R[a + s].clone().multiply(c === 1 ? g : Q().slerp(g, c)), this.arrastra(a + s, PIVOTE[n], s)); }
         // cuánto se ha separado el brazo del costado: activa la corrección de la axila
         const ca = dU.clone().normalize().applyQuaternion(this.R.pecho.clone().invert()), an = ca.angleTo(dU0) / rad, fr = Math.min(1, Math.max(0, (ca.z - .35) / .4)), x = Math.min(1, Math.max(0, (an - 8) / 72)) * (1 - fr * .85); const o = s === 'L' ? 0 : 1, su = y => { y = Math.min(1, Math.max(0, y)); return y * y * (3 - 2 * y); }, al = su((an - ANG) / (154 - ANG)), me = su((an - 80) / (ANG - 80)) * (1 - al); this.an = an; this.cor[o] = x * (1 - me - al); this.medio[o] = me; this.alto[o] = al;
       }

@@ -1,7 +1,8 @@
 // Ejercicios de la prueba. pose(t) con t de 0 (inicio) a 1 (final del recorrido) devuelve la postura
-import * as T from 'three'; import { eul } from './cuerpo.js';
+import * as T from 'three'; import { eul } from './cuerpo.js'; import { AGARRE as AG } from './agarre.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, lados = f => ({ L: f(1), R: f(-1) });
-const agarre = (punto, dedos, palma, extra = {}) => ({ en: punto.clone().addScaledVector(dedos.clone().normalize(), -.083).addScaledVector(palma.clone().normalize(), -.027), dedos, palma, ...extra });
+// Muñeca para que la barra pase por el hueco del puño: dedos (sentido de la mano) y palma (hacia dónde mira)
+const agarre = (punto, dedos, palma, extra = {}) => { const d = dedos.clone().normalize(), n = palma.clone().addScaledVector(d, -palma.dot(d)).normalize(); return { en: punto.clone().addScaledVector(d, -AG.c[0]).addScaledVector(n, -AG.c[1]), dedos, palma, ...extra }; };
 const D = Math.PI / 180, sua = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 // Desplaza todo el tronco ya puesto
 const mueve = (c, y, z) => { for (const n of ['pelvis', 'lumbar', 'torax', 'pecho', 'cuello', 'cabeza']) { const q = c.P[n].clone(); q.y += y; q.z += z; c.pon(n, c.R[n], q); } };
@@ -15,7 +16,8 @@ const recto = (l = -1, t = 1, p = -1, u = -3, b = -1) => ({ lumbar: eul(l), tora
 // Altura (o avance) de la pelvis para que la pierna quede casi recta con el tobillo en e
 const alta = (C, x, q = eul(3), z = -.02, f = .9992) => { const h = C.J.cadera.clone().sub(C.J.pelvis).applyQuaternion(q), L = (C.L.muslo + C.L.pierna) * f; return .078 + Math.sqrt(L * L - (h.x - x) ** 2 - (z + h.z + .035) ** 2) - h.y; };
 const enBarra = function (m) { m.barra.position.copy(this.barra); };
-const enManos = function (m, C) { for (const s of ['L', 'R']) { const q = C.R['mano' + s], w = C.J.nudillo.clone().sub(C.J.muneca).multiplyScalar(.97); if (s === 'R') w.x *= -1; w.z += .027; m['pesa' + s].position.copy(w.applyQuaternion(q).add(C.P['mano' + s])); m['pesa' + s].quaternion.copy(q); } };
+// Mancuerna en el hueco del puño, con el mango a lo largo del eje del agarre
+const enManos = function (m, C) { for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1, d = V(k * AG.d[0], AG.d[1], AG.d[2]), n = V(k * AG.n[0], AG.n[1], AG.n[2]), x = V().crossVectors(d, n).multiplyScalar(k), q = C.R['mano' + s], g = m['pesa' + s]; g.position.copy(d.clone().multiplyScalar(AG.c[0]).addScaledVector(n, AG.c[1]).addScaledVector(x, AG.c[2]).applyQuaternion(q).add(C.P['mano' + s])); g.quaternion.copy(q).multiply(new T.Quaternion().setFromUnitVectors(V(1, 0, 0), x.multiplyScalar(k))); } };
 export const EJ = {
   sentadilla: { grupo: 'Pierna', cuadro: [1.95, 1.25], nombre: 'Sentadilla con barra', musculos: { cuadriceps: 1, gluteo: 1, aductores: .45, isquios: .35, lumbares: .45, gluteo_med: .4, recto: .2, soleo: .25 }, material: 'barra', camara: [35, 8, 2.75, .82], fuerza: [.25, .55, .8, 1],
     fases: [[.5, 0, 'Arriba'], [1.7, 1, 'Baja controlando, rodillas afuera'], [.3, 1, 'Aguanta'], [1.2, 0, 'Sube con fuerza, pecho alto']],
@@ -23,7 +25,7 @@ export const EJ = {
       const inc = mix(3, 38, t), p = { giro: eul(inc), pelvis: V(0, mix(.866, .415, t), 0), tronco: { lumbar: eul(mix(-1, -4, t)), torax: eul(mix(-1, -2, t)), pecho: eul(mix(0, -2, t)), cuello: eul(mix(-2, -10, t)), cabeza: eul(mix(0, -12, t)) },
         clav: lados(k => eul(0, k * 16, k * 6)), pie: lados(k => ({ en: V(k * .175, .078, -.035), polo: V(k * .52, 0, 1), giro: eul(0, k * 12) })) };
       const barra = V(0, 1.408, -.118), z = .035; // la barra baja en vertical sobre el medio pie
-      p.alPecho = c => { let b = c.R.pecho, w = barra.clone().sub(c.J.pecho).applyQuaternion(b).add(c.P.pecho), dz = z - w.z; for (const n of ['pelvis', 'lumbar', 'torax', 'pecho', 'cuello', 'cabeza']) { const q = c.P[n].clone(); q.z += dz; c.pon(n, c.R[n], q); } w.z += dz; this.barra = w; const up = V(0, 1, -.12).applyQuaternion(b), fr = V(0, .1, 1).applyQuaternion(b); for (const s of ['L', 'R']) p.mano[s] = agarre(w.clone().add(V((s === 'L' ? 1 : -1) * .4, 0, 0)), up, fr, { polo: V((s === 'L' ? 1 : -1) * .25, -1, -.55).applyQuaternion(b) }); };
+      p.alPecho = c => { let b = c.R.pecho, w = barra.clone().sub(c.J.pecho).applyQuaternion(b).add(c.P.pecho), dz = z - w.z; for (const n of ['pelvis', 'lumbar', 'torax', 'pecho', 'cuello', 'cabeza']) { const q = c.P[n].clone(); q.z += dz; c.pon(n, c.R[n], q); } w.z += dz; this.barra = w; const up = V(0, 1, .3).applyQuaternion(b), fr = V(0, -.3, 1).applyQuaternion(b); for (const s of ['L', 'R']) p.mano[s] = agarre(w.clone().add(V((s === 'L' ? 1 : -1) * .4, 0, 0)), up, fr, { polo: V((s === 'L' ? 1 : -1) * .7, -1, -.4).applyQuaternion(b) }); };
       p.mano = {}; return p;
     }, coloca: enBarra },
   press: { grupo: 'Empuje', cuadro: [1.85, 1.5], centroZ: .22, nombre: 'Press de banca', musculos: { pecho: 1, pecho_sup: .7, triceps: .55, delt_ant: .55, serrato: .25 }, material: 'banco', camara: [52, 24, 2.5, .62], fuerza: [.35, .55, .75, 1],
@@ -48,7 +50,7 @@ export const EJ = {
     fases: [[.35, 0, 'Mancuernas junto a los hombros'], [1.1, 1, 'Empuja arriba, abdomen firme'], [.3, 1, 'Encima de las orejas'], [1.5, 0, 'Baja controlando']],
     pose(t, C) {
       return { giro: eul(3), pelvis: V(0, alta(C, .13), -.02), tronco: recto(-3, 0, -1), clav: lados(k => eul(0, 0, k * mix(2, 32, t))), pie: llano(.13),
-        mano: lados(k => ({ en: A => A.clone().add(V(k * (mix(.12, .02, t) + .05 * Math.sin(Math.PI * t)), mix(.075, .537, t), mix(.07, .0, t))), dedos: V(k * mix(-.05, -.08, t), 1, mix(-.04, .02, t)), palma: V(k * mix(-.25, 0, t), .04, 1), polo: V(k * 1, -.55, mix(.75, .45, t)) })) };
+        mano: lados(k => ({ en: A => A.clone().add(V(k * (mix(.12, .02, t) + .05 * Math.sin(Math.PI * t)), mix(.075, .537, t), mix(.07, .0, t))), dedos: V(k * (mix(-.05, -.08, t) - .1 * Math.sin(Math.PI * t)), 1, mix(-.04, .02, t)), palma: V(k * mix(-.25, 0, t), .04, 1), polo: V(k * 1, -.55, mix(.75, .45, t)) })) };
     }, coloca: enManos },
   flexiones: { grupo: 'Empuje', nombre: 'Flexiones', cuadro: [1.15, 1.95], musculos: { pecho: 1, triceps: 1, pecho_sup: .5, delt_ant: .5, serrato: .4, recto: .4, oblicuos: .25 }, material: 'nada', camara: [62, 16, 2.6, .34], fuerza: [.35, .6, .8, 1],
     fases: [[.35, 0, 'Cuerpo recto como una tabla'], [1.4, 1, 'Baja en bloque, codos a 45°'], [.2, 1, 'Pecho cerca del suelo'], [1, 0, 'Empuja el suelo y sube']],
@@ -61,7 +63,7 @@ export const EJ = {
     fases: [[.4, 0, 'Brazos estirados, hombros abajo'], [1.5, 1, 'Baja con el tronco algo inclinado'], [.25, 1, 'Hombros casi a la altura del codo'], [1.1, 0, 'Empuja hasta estirar los brazos']],
     pose(t) {
       const p = { giro: eul(mix(8, 30, t)), pelvis: V(0, 1.1, 0), tronco: recto(1, 1, 1, mix(-4, -10, t), mix(-2, -8, t)), clav: lados(k => eul(0, k * mix(-4, 8, t), k * mix(-4, 6, t))), mano: {}, pie: {} };
-      p.alPecho = c => { const B = 1.12, m = lados(k => agarre(V(k * .275, B, 0), V(k * .62, -.78, 0), V(-k * .78, -.62, 0), { polo: V(k * .3, .15, -1) })), h = hombro(c, p), w = m.L.en, dz = mix(.02, .19, t) - h.z, y0 = w.y + Math.sqrt(largo(c) ** 2 - (h.x - w.x) ** 2 - (w.z - .02) ** 2);
+      p.alPecho = c => { const B = 1.12, m = lados(k => agarre(V(k * .275, B, 0), V(k * .3, -.95, 0), V(-k * .95, -.3, 0), { polo: V(k * .3, .15, -1) })), h = hombro(c, p), w = m.L.en, dz = mix(.02, .19, t) - h.z, y0 = w.y + Math.sqrt(largo(c) ** 2 - (h.x - w.x) ** 2 - (w.z - .02) ** 2);
         mueve(c, mix(y0, B + .35, t) - h.y, dz); Object.assign(p.mano, m); const q = c.P.pelvis; Object.assign(p.pie, lados(k => ({ en: q.clone().add(V(k * .07, -.66, -.42)), polo: V(k * .12, -.3, 1), giro: eul(58) }))); };
       return p;
     }, coloca() {} },
@@ -69,7 +71,7 @@ export const EJ = {
     fases: [[.5, 0, 'Espalda neutra, barra pegada'], [1.5, 1, 'Empuja el suelo con las piernas'], [.4, 1, 'De pie, glúteos apretados'], [1.6, 0, 'Baja con la cadera atrás']],
     pose(t) {
       const i = mix(64, 57, sua(t / .4)) - 54 * sua((t - .22) / .78), p = { giro: eul(i), pelvis: V(0, .8, 0), tronco: recto(mix(-3, -1, t), mix(-1, 1, t), mix(-1, -1, t), mix(-10, -3, t), mix(-12, -1, t)), clav: lados(k => eul(0, k * mix(-8, 4, t), k * -3)), pie: llano(.13, -.035, 10, .24), mano: {} };
-      p.alPecho = c => { const b = V(0, mix(.227, this.fin ?? .77, t), mix(.105, .122, sua(t * 1.4))), m = lados(k => agarre(b.clone().add(V(k * .25, 0, 0)), V(0, -1, .02), V(0, -.02, -1), { polo: V(k * .5, 0, -1) })), h = hombro(c, p), w = m.L.en, z = mix(.16, .0, sua(t * 1.05));
+      p.alPecho = c => { const b = V(0, mix(.227, this.fin ?? .7944, t), mix(.105, .122, sua(t * 1.4))), m = lados(k => agarre(b.clone().add(V(k * .25, 0, 0)), V(0, -1, .02), V(0, -.02, -1), { polo: V(k * .5, 0, -1) })), h = hombro(c, p), w = m.L.en, z = mix(.16, .0, sua(t * 1.05));
         mueve(c, w.y + Math.sqrt(largo(c) ** 2 - (h.x - w.x) ** 2 - (z - w.z) ** 2) - h.y, z - h.z); if (t === 1) { const f = alta(c, .13, c.R.pelvis, c.P.pelvis.z) - c.P.pelvis.y; if (Math.abs(f) > 2e-4) { this.fin = b.y + f; b.y += f; for (const q of Object.values(m)) q.en.y += f; mueve(c, f, 0); } } this.barra = b; Object.assign(p.mano, m); };
       return p;
     }, coloca: enBarra },
@@ -99,7 +101,7 @@ export const EJ = {
     fases: [[.35, 0, 'Tronco inclinado, espalda neutra'], [1, 1, 'Lleva los codos atrás'], [.35, 1, 'Junta las escápulas'], [1.4, 0, 'Baja controlando']],
     pose(t) {
       const p = { giro: eul(54), pelvis: V(0, .785, -.17), tronco: recto(-3, -2, mix(0, -3, t), -10, -12), clav: lados(k => eul(0, k * mix(-10, 20, t), 0)), pie: llano(.14, -.035, 8, .2), mano: {} };
-      p.alPecho = c => { const h = hombro(c, p), pan = V(0, 1.045, .138).sub(c.J.lumbar).applyQuaternion(c.R.lumbar).add(c.P.lumbar), x = .29; const y0 = h.y - Math.sqrt(largo(c) ** 2 - (x - h.x) ** 2 - .03 ** 2) - .083, b = V(0, mix(y0, pan.y, t), mix(h.z - .03, pan.z, t)); this.barra = b;
+      p.alPecho = c => { const h = hombro(c, p), pan = V(0, 1.045, .138).sub(c.J.lumbar).applyQuaternion(c.R.lumbar).add(c.P.lumbar), x = .29; const y0 = h.y - Math.sqrt(largo(c) ** 2 - (x - h.x) ** 2 - .03 ** 2) - .068, b = V(0, mix(y0, pan.y, t), mix(h.z - .03, pan.z, t)); this.barra = b;
         Object.assign(p.mano, lados(k => agarre(b.clone().add(V(k * x, 0, 0)), V(0, -1, mix(.05, .12, t)), V(0, mix(-.05, -.12, t), -1), { polo: V(k * .45, .55, -1) }))); };
       return p;
     }, coloca: enBarra },

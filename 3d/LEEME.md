@@ -9,3 +9,5 @@ Adaptada de Z-Anatomy (CC BY-SA 4.0), basado en BodyParts3D, © The Database Cen
 Cambios: piezas unidas, más volumen muscular, esqueleto de animación y texturas nuevas. `cuerpo.bin`, `cuerpo.jpg` y `musculos.png` se comparten con licencia CC BY-SA 4.0.
 
 Trece ejercicios en `web/ejercicios.js` (pierna, empuje y tirón). Si cambia la postura de `laterales` o `militar`, hay que volver a pasar `py/hombro.sh`, que esculpe la axila y el hombro en esas posturas. Comprobaciones: `web/menu.js` (página), `web/mide.js` (manos, pies, suelo y ángulos), `web/fotos.sh` y `web/cerca.sh` (imágenes).
+
+Agarre: `py/47_agarre.py` calcula sobre la malla cómo rodea la mano una barra de 15 mm de radio y escribe `web/agarre.js`; hay que repetirlo si cambia la malla o los pesos. `web/puno.js` mide que la barra pase por el centro del puño y `web/manos.js` saca primeros planos.

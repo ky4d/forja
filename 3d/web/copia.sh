@@ -5,4 +5,4 @@ s=open(W+'cuerpo.js').read().replace("from 'three'","from './three.js'").replace
 s=open(W+'piel.js').read().replace("from 'three'","from './three.js'")
 s=s.replace("export async function material() {\n  const L = new T.TextureLoader(), [a, b] = await Promise.all([L.loadAsync('cuerpo.jpg'), L.loadAsync('musculos.png')]);\n","export function material(imgA, imgB) {\n  const a = new T.Texture(imgA), b = new T.Texture(imgB); a.needsUpdate = b.needsUpdate = true; a.minFilter = T.LinearMipmapLinearFilter;\n"); open(O+'piel.js','w').write(s)
 P
-cp cuerpo.bin cuerpo.jpg musculos.png grupos.js ../pagina/
+cp cuerpo.bin agarre.js cuerpo.jpg musculos.png grupos.js ../pagina/
