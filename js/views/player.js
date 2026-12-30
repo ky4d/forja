@@ -295,7 +295,7 @@ function renderLive(app) {
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
-    autoplay: true, room: roomFor(el('pphase'), el('ptbar')), onTick: () => tbar?.(),
+    autoplay: true, live: true, touch: true, room: roomFor(el('pphase'), el('ptbar')), onTick: () => tbar?.(),
     onLabel: l => { el('pphase').textContent = l; },
     onRep: n => {
       const s = W.steps[W.idx];

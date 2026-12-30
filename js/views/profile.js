@@ -100,7 +100,11 @@ function draw(app) {
         ${HOME_CARDS.map(([id, name, desc]) => `<label class="pinrow"><span class="tx"><strong>${name}</strong><span>${desc}</span></span><input type="checkbox" role="switch" data-pin="${id}" ${pinned(id) ? 'checked' : ''}></label>`).join('')}` })}
       ${fold('pf-aspecto', { icon: ICON.moon, title: 'Apariencia', sub: THEMES.find(([v]) => v === themePref())?.[1] || '', cls: 'appearance', body: `
       <p class="muted">En automático, Forja usa el modo claro u oscuro de tu móvil y cambia sola cuando él cambia.</p>
-      <div class="seg" id="ptheme" role="group" aria-label="Apariencia">${THEMES.map(([v, n]) => `<button type="button" data-theme-pick="${v}" class="${themePref() === v ? 'on' : ''}" aria-pressed="${themePref() === v}">${n}</button>`).join('')}</div>` })}
+      <div class="seg" id="ptheme" role="group" aria-label="Apariencia">${THEMES.map(([v, n]) => `<button type="button" data-theme-pick="${v}" class="${themePref() === v ? 'on' : ''}" aria-pressed="${themePref() === v}">${n}</button>`).join('')}</div>
+      <h3 class="figh">Figura de los ejercicios</h3>
+      <p class="muted">La 3D enseña los músculos que trabajan y se puede girar con el dedo. Si tu móvil va lento o se calienta, usa la sencilla.</p>
+      <div class="seg" role="group" aria-label="Figura de los ejercicios">${[['3d', '3D'], ['2d', 'Sencilla']].map(([v, n]) => `<button type="button" data-fig-pick="${v}" class="${(store.get().figure === '2d' ? '2d' : '3d') === v ? 'on' : ''}" aria-pressed="${(store.get().figure === '2d' ? '2d' : '3d') === v}">${n}</button>`).join('')}</div>
+      <p class="muted small figcred">Figura 3D adaptada de <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>), basada en BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japón). La versión adaptada se comparte con licencia CC BY-SA 4.0.</p>` })}
       ${Object.keys(savedSwaps()).length ? fold('pf-cambiados', { icon: ICON.swap, title: 'Ejercicios cambiados', sub: `${Object.keys(savedSwaps()).length} para siempre`, cls: 'swaps', body: `
       <p class="muted">Los que elegiste cambiar siempre. Se aplican en todas tus sesiones y en tu plan.</p>
       <ul class="swaplist">${Object.entries(savedSwaps()).filter(([a, b]) => EX[a] && EX[b]).map(([a, b]) => `<li><span><b>${esc(EX[b].name)}</b> en lugar de ${esc(EX[a].name)}</span><button class="btn small" type="button" data-unswap="${a}">Deshacer</button></li>`).join('')}</ul>` }) : ''}
@@ -111,6 +115,7 @@ function draw(app) {
   $$('[data-pin]', app).forEach(b => b.onchange = () => { setPinned(b.dataset.pin, b.checked); const n = HOME_CARDS.filter(([id]) => pinned(id)).length; $('#pf-hoy summary .tx span', app).textContent = n ? `${n} siempre a la vista` : 'Todo recogido'; });
   bindBackup(app, () => { const y = scrollY; draw(app); scrollTo(0, y); });
   $$('[data-unswap]', app).forEach(b => b.onclick = () => { removeSwap(b.dataset.unswap); const y = scrollY; draw(app); scrollTo(0, y); });
+  $$('[data-fig-pick]', app).forEach(b => b.onclick = () => { store.set({ figure: b.dataset.figPick }); const y = scrollY; draw(app); scrollTo(0, y); });
   $$('[data-theme-pick]', app).forEach(b => b.onclick = () => { setTheme(b.dataset.themePick); const y = scrollY; draw(app); scrollTo(0, y); });
 }
 

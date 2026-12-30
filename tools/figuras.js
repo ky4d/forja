@@ -1,0 +1,17 @@
+// Imágenes fijas de la figura 3D para las listas (img/figuras). Repetir si cambia el modelo o una postura:
+//   python3 -m http.server 8790     y en otra ventana     node tools/figuras.js /tmp/figuras 1/3   (2/3, 3/3)
+//   python3 tools/figuras.py /tmp/figuras
+// Necesita Playwright con Chromium y, para el segundo paso, Pillow.
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => {
+  const out = process.argv[2], [k, n] = (process.argv[3] || '1/1').split('/').map(Number);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 800, height: 800 } });
+  await p.goto('http://localhost:8790/manifest.webmanifest');
+  await p.goto('http://localhost:8790/tools/vacio.html');
+  const ids = await p.evaluate(async () => { const m = await import('/js/tresd/mapa.js'), s = await import('/js/tresd/escena.js'); window.m = m; window.e = await s.crear({ alCaer() {}, alVolver() {} }); document.body.append(e.el); return m.TODOS_3D; });
+  for (const id of ids.filter((_, i) => i % n === k - 1)) for (const tema of ['claro', 'oscuro']) {
+    const d = await p.evaluate(([id, c]) => { const T = { 'peso-muerto': .25, 'press-banca': .6, 'press-banca-mancuernas': .6, 'press-militar': .5 }; return e.posa(m.clave3D(id), T[id] ?? .85, c, 800); }, [id, tema === 'claro']);
+    fs.mkdirSync(`${out}/${tema}`, { recursive: true }); fs.writeFileSync(`${out}/${tema}/${id}.png`, Buffer.from(d.split(',')[1], 'base64'));
+  }
+  await b.close();
+})();

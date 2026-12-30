@@ -102,7 +102,7 @@ export function render(app) {
           <div class="ctrls"><button class="pround big" id="ivprev" type="button" aria-label="Repetir este tramo o volver al anterior">${ICON.prev}</button><button class="pplay" id="ivplay" type="button"></button><button class="pround big" id="ivskip" type="button" aria-label="Pasar al siguiente tramo">${ICON.next}</button></div></div>
       </div></div></div></section>`;
     const $i = id => $('#' + id, app);
-    if (ex) view = new AnimationView($i('ivcv'), ex, { autoplay: true }); else $i('ivstage').hidden = true;
+    if (ex) view = new AnimationView($i('ivcv'), ex, { autoplay: true, live: true, touch: true }); else $i('ivstage').hidden = true;
     let drawn = null, tic = '';
     // Pasa al tramo siguiente; left: segundos de más que ya son del siguiente
     const advance = (left = 0, quiet = false) => {

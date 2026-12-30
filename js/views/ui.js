@@ -112,7 +112,7 @@ export function openExercise(ex, { plain = false } = {}) {
   const phase = $('#dphase', dlg), reps = $('#dreps', dlg), play = $('#dplay', dlg);
   let tbar = null;
   const v = new AnimationView($('#dcanvas', dlg), ex, {
-    autoplay: true, room: roomFor(phase, $('#dtbar', dlg)),
+    autoplay: true, live: true, touch: true, room: roomFor(phase, $('#dtbar', dlg)),
     onLabel: l => { phase.textContent = l; },
     onRep: n => { reps.textContent = `${n} ${n === 1 ? 'rep' : 'reps'}`; },
     onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); tbar?.(); },

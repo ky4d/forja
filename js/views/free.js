@@ -62,7 +62,7 @@ export function render(app) {
     if (f) {
       tick = setInterval(() => { const c = $('#fclock', app); if (c) c.textContent = fmtTime(elapsed(F() || f)); }, 1000);
       const cv = $('#fcanvas', app);
-      if (cv && f.cur) view = new AnimationView(cv, EX[f.cur]);
+      if (cv && f.cur) view = new AnimationView(cv, EX[f.cur], { live: true });
     }
   };
 

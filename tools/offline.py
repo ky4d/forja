@@ -7,7 +7,7 @@ Así el iPhone descarga la versión nueva la próxima vez que abra Forja con con
 import hashlib, json, pathlib, re
 
 root = pathlib.Path(__file__).resolve().parent.parent
-keep = ('.html', '.js', '.css', '.woff2', '.png', '.webmanifest')
+keep = ('.html', '.js', '.css', '.woff2', '.png', '.webmanifest', '.webp', '.jpg', '.bin')
 files = sorted(
     str(p.relative_to(root)) for p in root.rglob('*')
     if p.is_file() and p.suffix in keep

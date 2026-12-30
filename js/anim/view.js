@@ -2,6 +2,8 @@
 // anima todas las vistas visibles; las que salen del DOM se liberan solas.
 import { compile, sample, drawScene } from './skeleton.js';
 import { phasesOf, retime, phaseAt } from '../logic/tempo.js';
+import { quiere3D, clave3D, recorrido, imagen3D } from '../tresd/mapa.js';
+import { pide, deja, dibuja3D, falla3D } from '../tresd/figura.js';
 
 const clips = new Map();
 export function clipOf(ex) {
@@ -12,7 +14,7 @@ export function clipOf(ex) {
 export const secPerRep = ex => { const c = clipOf(ex); return c.total / c.repsPerCycle; };
 
 // Colores del tema, leídos de las variables CSS
-const KEYS = { fig: '--fig', far: '--fig-far', hl: '--red', hlFar: '--red-soft', plate: '--plate', hub: '--hub', floor: '--line', prop: '--prop', mat: '--mat', shadow: '--shadow' };
+const KEYS = { panel: '--panel', fig: '--fig', far: '--fig-far', hl: '--red', hlFar: '--red-soft', plate: '--plate', hub: '--hub', floor: '--line', prop: '--prop', mat: '--mat', shadow: '--shadow' };
 let theme = null;
 function themePalette() {
   if (theme) return theme;
@@ -22,11 +24,30 @@ function themePalette() {
   theme = {};
   for (const [k, v] of Object.entries(KEYS)) { probe.style.color = `var(${v})`; theme[k] = getComputedStyle(probe).color; }
   probe.remove();
+  const [a, b, c] = theme.panel.match(/[\d.]+/g).map(Number); theme.light = (a + b + c) / 3 > (a <= 1 && b <= 1 && c <= 1 ? .5 : 128);
   return theme;
 }
 const resetTheme = () => { theme = null; for (const v of views) v.draw(); };
 new MutationObserver(resetTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', resetTheme);
+
+// Imágenes fijas de la figura 3D, para las listas y mientras se carga la de verdad
+const stills = new Map();
+function still(id) {
+  const src = imagen3D(id, themePalette().light); let x = stills.get(src);
+  if (!x) {
+    x = { img: new Image(), ok: false, bad: false }; stills.set(src, x);
+    x.img.onload = () => { x.ok = true; for (const v of views) if (v.ex.id === id) v.draw(); };
+    x.img.onerror = () => { x.bad = true; for (const v of views) if (v.ex.id === id) v.draw(); };
+    x.img.src = src;
+  }
+  return x;
+}
+function drawStill(ctx, W, H, img, gap) {
+  const top = (gap?.top || 0) + H * .05, h = H - top - (gap?.bottom || 0) - H * .05, w = W * .92, k = Math.min(w / img.width, h / img.height);
+  ctx.clearRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (W - img.width * k) / 2, top + (h - img.height * k) / 2, img.width * k, img.height * k);
+}
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,13 +92,16 @@ export class AnimationView {
     this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
     this.room = opts.room; this.gap = null;
     this.visible = true;
+    this.live = !!opts.live; this.toca = !!opts.touch; // figura 3D en movimiento, y si se puede girar con el dedo
     this.tempo = opts.tempo || '';
     this.set(ex, opts.at);
     views.add(this); io.observe(canvas); ro.observe(canvas);
     ensureLoop();
   }
   set(ex, at = 0) {
-    this.ex = ex; this.phases = phasesOf(ex, this.tempo); this.clip = retime(clipOf(ex), this.phases);
+    this.ex = ex; this.d3 = !this.palette && quiere3D() && !!clave3D(ex.id);
+    if (this.live) { if (this.d3) pide(this); else deja(this); this.c.parentElement?.classList.toggle('for3d', this.d3); }
+    this.phases = phasesOf(ex, this.tempo); this.clip = retime(clipOf(ex), this.phases);
     this.t = at * this.clip.total; this.reps = 0; this.label = null;
     this.resize();
   }
@@ -99,12 +123,13 @@ export class AnimationView {
   resize() {
     const r = this.c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; this.blank = false; }
     if (this.room) { const g = r.height ? this.room(this.ex) : null; this.gap = g && { top: g.top * dpr, bottom: g.bottom * dpr }; }
     this.draw();
   }
   step(dt) {
-    if (!this.playing) return;
+    if (this.d3 && !this.live && !still(this.ex.id).bad) return; // imagen fija: nada que animar
+    if (!this.playing) { if (this.d3 && this.live) this.scene(sample(this.clip, this.t), dt); return; }
     this.t += dt * this.speed;
     if (this.t >= this.clip.total) {
       const n = Math.floor(this.t / this.clip.total);
@@ -112,15 +137,27 @@ export class AnimationView {
       this.reps += n * this.clip.repsPerCycle;
       this.onRep?.(this.reps);
     }
-    this.draw();
+    this.draw(dt);
   }
-  draw() {
+  draw(dt = 0) {
     const s = sample(this.clip, this.t);
     if (s.label !== this.label) { this.label = s.label; this.onLabel?.(s.label); }
-    drawScene(this.ctx, this.c.width, this.c.height, this.clip, s.pose, this.palette || themePalette(), this.gap);
+    this.scene(s, dt);
     this.onTick?.(this.t / this.clip.total);
   }
-  destroy() { views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }
+  // La figura: en 3D si se puede; si no, la imagen fija mientras carga o el muñeco de siempre
+  scene(s, dt) {
+    const { ctx, c } = this;
+    if (this.d3) {
+      if (this.live && dibuja3D(this, recorrido(this.ex.id, this.clip, this.t, this.reps), themePalette().light, dt)) { if (!this.blank) { ctx.clearRect(0, 0, c.width, c.height); this.blank = true; } return; }
+      this.blank = false;
+      const x = still(this.ex.id);
+      if (!x.bad && !(this.live && falla3D())) { if (x.ok) drawStill(ctx, c.width, c.height, x.img, this.gap); else ctx.clearRect(0, 0, c.width, c.height); return; }
+    }
+    drawScene(ctx, c.width, c.height, this.clip, s.pose, this.palette || themePalette(), this.gap);
+  }
+  redraw3d() { this.draw(); }
+  destroy() { deja(this); views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }
 }
 
 // Paleta para dibujar sobre la franja roja

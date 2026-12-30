@@ -73,7 +73,7 @@ export function render(app, id) {
     <div class="notebox" id="exnote"></div>
   </section>`;
 
-  new AnimationView($('#excv', app), ex, { tempo: store.get().tempo });
+  new AnimationView($('#excv', app), ex, { live: true, touch: true, tempo: store.get().tempo });
   $('#exback', app)?.addEventListener('click', () => history.back());
   $('#extrain', app).onclick = () => startWorkout(exerciseSession(ex));
   $('#extech', app).onclick = () => openExercise(ex);

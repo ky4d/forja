@@ -55,7 +55,7 @@ export function render(app) {
       : `<div class="tclock" id="tclock" role="timer"></div><p class="muted" id="tsay" role="status"></p>
           <button class="btn primary wide" type="button" id="tstop">${t.kind === 'crono' ? 'Parar' : 'Terminar antes'}</button>`}
       </div></section>`;
-    const view = new AnimationView($('#tcv', app), EX[T.var]);
+    const view = new AnimationView($('#tcv', app), EX[T.var], { live: true, touch: true });
     $('#tback', app).onclick = () => { T = null; draw(); };
     $$('[data-var]', app).forEach(b => b.onclick = () => { T.var = b.dataset.var; draw(); });
     $('#tgo', app)?.addEventListener('click', () => {

@@ -107,7 +107,7 @@ export function render(app) {
           <div class="ctrls">${f.kind === 'amrap' ? `<button class="pround big" id="fmback" type="button" aria-label="Deshacer el último">${ICON.prev}</button>` : ''}<button class="pplay" id="fmplay" type="button"></button></div></div>
       </div></div></div></section>`;
     const $i = id => $('#' + id, app), n = f.items.length;
-    const view = new AnimationView($i('fmcv'), EX[f.items[0].ex], { autoplay: true });
+    const view = new AnimationView($i('fmcv'), EX[f.items[0].ex], { autoplay: true, live: true, touch: true });
     let slot = 0;
     const paint = () => {
       if (!R) return;
