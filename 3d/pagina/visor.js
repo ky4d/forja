@@ -30,7 +30,7 @@ async function arranca() {
     const c = ej.camara; orb.target.set(0, c[3], ej.centroZ || 0); if (ya) cam.position.copy(punto(c[0] * Math.PI / 180, c[1] * Math.PI / 180, 3)); ir(c[0], c[1], ya); sucio = 4;
   }
   // lista de ejercicios por grupos, y flechas para pasar de uno a otro en el mismo orden
-  const lista = ['Pierna', 'Empuje', 'Tirón'].flatMap(g => { const h = Object.assign(document.createElement('h2'), { textContent: g }), d = document.createElement('div'), L = Object.keys(EJ).filter(k => EJ[k].grupo === g); for (const k of L) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: EJ[k].nombre, onclick: () => { $('lista').close(); elige(k); } }); b.dataset.k = k; d.append(b); } $('grupos').append(h, d); return L; });
+  const lista = ['Pierna', 'Empuje', 'Tirón', 'Abdomen'].flatMap(g => { const h = Object.assign(document.createElement('h2'), { textContent: g }), d = document.createElement('div'), L = Object.keys(EJ).filter(k => EJ[k].grupo === g); for (const k of L) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: EJ[k].nombre, onclick: () => { $('lista').close(); elige(k); } }); b.dataset.k = k; d.append(b); } $('grupos').append(h, d); return L; });
   const pasa = n => elige(lista[(lista.indexOf(clave) + n + lista.length) % lista.length]); $('antes').onclick = () => pasa(-1); $('luego').onclick = () => pasa(1); $('abre').onclick = () => $('lista').showModal(); $('cierra').onclick = () => $('lista').close(); $('lista').onclick = e => { if (e.target === $('lista')) $('lista').close(); };
   for (const b of $('vistas').children) b.onclick = () => ir(+b.dataset.v);
   // tono según el tema claro u oscuro
