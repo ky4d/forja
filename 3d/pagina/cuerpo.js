@@ -19,6 +19,10 @@ export function cargar(buf) {
   const ps = lee(Uint16Array, H.nv * 3), nr = lee(Int8Array, H.nv * 3), uv = lee(Uint16Array, H.nv * 2), si = lee(Uint8Array, H.nv * 4), sw = lee(Uint8Array, H.nv * 4), ix = lee(Uint16Array, H.ni);
   const pos = new Float32Array(H.nv * 3); for (let i = 0; i < pos.length; i++) { const k = i % 3; pos[i] = H.lo[k] + ps[i] / 65535 * (H.hi[k] - H.lo[k]); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nr, 3, true)); g.setAttribute('uv', new T.BufferAttribute(uv, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); g.setIndex(new T.BufferAttribute(ix, 1));
+  // correcciones de forma: desplazamiento y normal por vértice; el 4.º valor dice cuál (1 y 2 axilas, 3 cara)
+  const ci = lee(Uint16Array, H.nc), cd = lee(Int16Array, H.nc * 3), cn = lee(Int8Array, H.nc * 3), cq = lee(Uint8Array, H.nc), aC = new Float32Array(H.nv * 4), aN = new Float32Array(H.nv * 3);
+  for (let i = 0; i < H.nc; i++) { const j = ci[i]; for (let k = 0; k < 3; k++) { aC[j * 4 + k] = cd[i * 3 + k] / 32767 * H.esc; aN[j * 3 + k] = cn[i * 3 + k] / 63; } aC[j * 4 + 3] = cq[i]; }
+  g.setAttribute('aCor', new T.BufferAttribute(aC, 4)); g.setAttribute('aCorN', new T.BufferAttribute(aN, 3));
   const J = Object.fromEntries(Object.entries(H.J).map(([k, p]) => [k, V(...p)]));
   return { g, J, huesos: H.huesos };
 }
@@ -30,7 +34,7 @@ export class Cuerpo {
     this.piv = huesos.map(n => { const s = /[LR]$/.test(n) ? n.at(-1) : '', k = s ? n.slice(0, -1) : n; return this.bind(PIVOTE[k], s); });
     this.mesh = new T.SkinnedMesh(g, material); this.mesh.frustumCulled = false;
     this.mesh.bind(new T.Skeleton(this.bones, this.piv.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z))), new T.Matrix4()); this.mesh.bindMode = 'detached';
-    this.R = {}; this.P = {}; const D = (a, b) => a.distanceTo(b);
+    this.R = {}; this.P = {}; this.cor = [0, 0, 0]; const D = (a, b) => a.distanceTo(b);
     this.L = { brazo: D(J.hombro, J.codo), ante: D(J.codo, J.muneca), muslo: D(J.cadera, J.rodilla), pierna: D(J.rodilla, J.tobillo) };
   }
   bind(j, s) { const p = this.J[j].clone(); if (s === 'R') p.x *= -1; return p; }
@@ -62,7 +66,8 @@ export class Cuerpo {
         const c = m.puno ?? 1, ej = V().crossVectors(f0, n0).normalize(); const cierra = (n, a, q) => this.pon(n + s, this.R[a + s].clone().multiply(q), this.arrastra(a + s, PIVOTE[n], s)), fl = g => Q().setFromAxisAngle(ej, g * c * rad), fd = f0.clone().normalize();
         for (let i = 1; i < 5; i++) { cierra(`d${i}1`, 'mano', fl(58 + i * 3)); cierra(`d${i}2`, `d${i}1`, fl(88)); cierra(`d${i}3`, `d${i}2`, fl(48)); }
         const op = (x, y) => Q().setFromAxisAngle(fd, k * y * c * rad).multiply(fl(x)); cierra('pul0', 'mano', op(8, 42)); cierra('pul1', 'pul0', op(14, 34)); cierra('pul2', 'pul1', op(10, 48));
-        this.r = r;
+        // cuánto se ha separado el brazo del costado: activa la corrección de la axila
+        const ca = dU.clone().normalize().applyQuaternion(this.R.pecho.clone().invert()), an = ca.angleTo(dU0) / rad, fr = Math.min(1, Math.max(0, (ca.z - .35) / .4)), x = Math.min(1, Math.max(0, (an - 8) / 72)) * (1 - fr * .85); this.cor[s === 'L' ? 0 : 1] = x;
       }
       { // pierna
         const m = p.pie[s], A = this.arrastra('pelvis', 'cadera', s), tob = m.en.clone(), r = ik(A, tob, this.L.muslo, this.L.pierna, m.polo), dU = V().subVectors(r.M, A), dF = V().subVectors(r.F, r.M), h = V().crossVectors(r.u, r.p), h0 = V(-1, 0, 0);

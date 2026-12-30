@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Forja 3D, prueba</title>
-<meta name="claude:search" content="Visor 3D de ejercicios de gimnasio con una figura anatómica: sentadilla con barra, press de banca y elevaciones laterales. Se gira y se acerca con los dedos, los músculos que trabajan salen en rojo y al tocar uno aparece su nombre. Es una prueba del modelo para una app de entrenamiento.">
+<meta name="claude:search" content="Visor 3D de ejercicios de gimnasio con una figura anatómica: sentadilla con barra, press de banca y elevaciones laterales. Se gira y se acerca con los dedos, los músculos que trabajan salen en rojo y al tocar uno aparece su nombre. Un botón cambia entre dos estilos de figura. Es una prueba del modelo para una app de entrenamiento.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:'Plus Jakarta Sans';font-weight:400 800;font-display:swap;src:url(jakarta-var.woff2) format('woff2')}
@@ -22,7 +22,9 @@ nav [aria-pressed=true]{background:var(--ink);color:var(--panel)}
 #toque{position:absolute;z-index:2;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 62px);text-align:center;margin:0;padding:0 16px;pointer-events:none;font-weight:700}
 #toque small{display:block;font-weight:500;color:var(--mute);font-size:14px}
 #panel{background:var(--panel);padding:16px max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-radius:22px 22px 0 0;margin-top:-14px;position:relative;z-index:3;overflow-y:auto;max-height:56dvh}
-h1{font-size:23px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+h1{font-size:20px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px}
+#estilo{display:flex;background:var(--pan2);border-radius:12px;padding:3px}#estilo button{min-height:38px;padding:0 8px;font-size:13px;font-weight:700;border-radius:9px;color:var(--mute)}#estilo [aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0003}
 #fase{margin:3px 0 10px;color:var(--mute);min-height:1.45em}
 #mando{display:flex;align-items:center;gap:10px}
 #play{background:var(--red);color:light-dark(#fff,#160502);font-weight:800;min-width:96px;height:48px}
@@ -34,6 +36,7 @@ input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margi
 input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
 #mus{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
 #mus li{display:flex;align-items:center;gap:7px;color:var(--mute)}#mus li::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--suave)}
+body.nuevo{--suave:light-dark(#c0713f,#b0683f)}body.nuevo #mus .p::before{background:linear-gradient(135deg,#ff7a2f,#f2401f 48%,#e0234a)}
 #mus .p{color:var(--ink);font-weight:700}#mus .p::before{background:var(--red)}
 details{margin-top:8px;font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px;align-content:center}details p{margin:4px 0 8px;max-width:64ch}a{color:inherit}
 #carga{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;font-weight:700;text-align:center;padding:24px}
@@ -42,14 +45,14 @@ details{margin-top:8px;font-size:14px;color:var(--mute)}summary{cursor:pointer;m
 @media(max-width:380px){nav button{padding:0 11px;font-size:14px}}
 @media(min-width:860px){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}#panel{margin:0;border-radius:0;max-height:none;padding:32px 28px;display:flex;flex-direction:column}h1{font-size:34px}#mus{display:grid;gap:9px;margin-top:22px;font-size:16px}details{margin-top:auto}#fase{margin:8px 0 20px}}
 @media(max-height:480px) and (orientation:landscape) and (max-width:859px){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) 300px}#panel{margin:0;border-radius:0;max-height:none}#vistas{bottom:8px}}
-@media(max-height:700px) and (max-width:859px){#toque small{display:none}#mus{flex-wrap:nowrap;overflow-x:auto;margin-top:8px}#mus li{flex:none}#panel{padding-top:12px;padding-bottom:6px}details{margin-top:2px}#fase{margin-bottom:4px}}
+@media(max-height:760px) and (max-width:859px){#toque small{display:none}#mus{flex-wrap:nowrap;overflow-x:auto;margin-top:8px}#mus li{flex:none}#panel{padding-top:12px;padding-bottom:6px}details{margin-top:2px}#fase{margin-bottom:4px}}
 @media(max-height:480px) and (orientation:landscape){#mus{flex-wrap:wrap}}
 </style></head><body>
 <div id="app">
 <div id="ver"><div id="carga" role="status"><span id="ctxt">Cargando el modelo 3D</span><i></i></div>
 <nav id="ejs" aria-label="Ejercicio"></nav><p id="toque" aria-live="polite">Toca un músculo<small>Gira con un dedo y acerca con dos</small></p>
 <div id="vistas" aria-label="Punto de vista"><button data-v="0">Frente</button><button data-v="90">Lado</button><button data-v="180">Espalda</button></div></div>
-<section id="panel"><h1 id="tit">Sentadilla con barra</h1><p id="fase"></p>
+<section id="panel"><header><h1 id="tit">Sentadilla con barra</h1><div id="estilo" role="group" aria-label="Estilo de la figura"><button data-e="1" aria-pressed="true">Nuevo</button><button data-e="0" aria-pressed="false">Anterior</button></div></header><p id="fase"></p>
 <div id="mando"><button id="play">Pausa</button><input id="tiempo" type="range" min="0" max="1000" value="0" aria-label="Momento del movimiento"><button id="vel" aria-label="Velocidad normal">1×</button></div>
 <ul id="mus"></ul>
 <details><summary>Sobre esta prueba</summary><p id="med"></p><p>Figura adaptada de <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>), basado en BodyParts3D, © The Database Center for Life Science (<a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 Japón</a>). Cambios: piezas unidas en una sola superficie, más volumen muscular, esqueleto de animación y texturas nuevas. Este modelo adaptado se comparte con licencia CC BY-SA 4.0. Motor 3D: three.js (MIT).</p></details></section>

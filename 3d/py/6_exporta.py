@@ -8,9 +8,10 @@ import trimesh
 nr = c(np.load('../out/uv.npz')['n']) if os.path.exists('../out/uv.npz') else trimesh.Trimesh(P, f, process=False).vertex_normals
 lo, hi = P.min(0), P.max(0); ps = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); assert len(v) < 65536
 J = {k: c(np.array(x)).round(5).tolist() for k, x in {**json.loads(str(d['J'])), **json.load(open('../out/dedos.json'))}.items()}
-h = json.dumps(dict(nv=len(v), ni=f.size, lo=lo.tolist(), hi=hi.tolist(), huesos=list(map(str, p['nn'])), J=J), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
+k = np.load('../out/correc.npz'); vm_ = np.load('../out/uv.npz')['vm']; ID = k['ID'][vm_]; ci = np.nonzero(ID)[0]; cd = k['dl'][vm_][ci]; esc = float(np.abs(cd).max()); cn = k['dn'][vm_][ci]
+h = json.dumps(dict(nc=len(ci), esc=esc, nv=len(v), ni=f.size, lo=lo.tolist(), hi=hi.tolist(), huesos=list(map(str, p['nn'])), J=J), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
 pad = lambda b: b + b'\0' * (-len(b) % 4)
-B = struct.pack('<I', len(h)) + h + pad(ps.tobytes()) + pad(np.round(nr * 127).astype('i1').tobytes()) + pad(np.round(uv * 65535).astype('<u2').tobytes()) + o.tobytes() + w.tobytes() + pad(f.astype('<u2').tobytes())
+B = struct.pack('<I', len(h)) + h + pad(ps.tobytes()) + pad(np.round(nr * 127).astype('i1').tobytes()) + pad(np.round(uv * 65535).astype('<u2').tobytes()) + o.tobytes() + w.tobytes() + pad(f.astype('<u2').tobytes()) + pad(ci.astype('<u2').tobytes()) + pad(np.round(cd / esc * 32767).astype('<i2').tobytes()) + pad(np.round(cn.clip(-2, 2) * 63).astype('i1').tobytes()) + pad(ID[ci].tobytes())
 open('../web/cuerpo.bin', 'wb').write(B); print('cuerpo.bin', len(B) // 1024, 'KB')
 if os.path.exists('../out/tex.npz'):
     from PIL import Image

@@ -1,1 +1,1 @@
-set -e; cd /home/user/forja3d/py; [ "$1" = u ] && env/bin/python 2_union.py; [ "$1" = u -o "$1" = m ] && env/bin/python 3_malla.py 34000 2>&1 | grep -v "^00:" | cut -c1-90; env/bin/python 4_ayudantes.py; env/bin/python 6_exporta.py
+set -e; cd /home/user/forja3d/py; [ "$1" = u ] && env/bin/python 2_union.py; [ "$1" = u -o "$1" = m ] && env/bin/python 3_malla.py 34000 2>&1 | grep -v "^00:" | cut -c1-90; env/bin/python 4_ayudantes.py; env/bin/python 45_correccion.py; env/bin/python 6_exporta.py
