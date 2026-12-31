@@ -1,4 +1,4 @@
-// Modo manos libres: Forja dice en voz alta el ejercicio, la serie, las reps,
+// Modo manos libres: Kovat dice en voz alta el ejercicio, la serie, las reps,
 // la cuenta atrás y el descanso, para no tener que mirar el móvil.
 // Usa la voz del sistema (funciona sin conexión en iPhone).
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;

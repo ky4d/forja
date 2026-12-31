@@ -109,7 +109,7 @@ export const SECTIONS = [
     ['historial=nuevo', 'Añadir un entreno que ya hice', 'Apunta uno que hiciste sin el móvil', 'plus', 'olvidado registrar a mano pasado'],
     ['metas', 'Metas', 'Un peso o unas repeticiones para una fecha', 'target', 'objetivo ejercicio 100 kg marca'],
     ['series', 'Series de la semana', 'Cuántas te faltan por músculo', 'layers', 'volumen musculos completar'],
-    ['ano', 'Tu año en Forja', 'El resumen de todo el año', 'star', 'anual wrapped resumen'],
+    ['ano', 'Tu año en Kovat', 'El resumen de todo el año', 'star', 'anual wrapped resumen'],
     ['resumen', 'Resumen del mes', 'Días, kilos y récords del mes', 'cal', 'mensual reto'],
     ['logros', 'Logros', 'Medallas, nivel y reto del mes', 'star', 'medallas trofeos premios experiencia'],
     ['progreso', 'Récords personales', 'Tu mejor marca en cada ejercicio', 'trend', 'rm 1rm maximo marcas mejores pr', '#pr-rec'],

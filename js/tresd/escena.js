@@ -130,7 +130,7 @@ export async function crear({ alCaer, alVolver }) {
       fallo = x; const Z = zonas(F.zona); mt.userData.u.uZonas.value.set([0, 1, 2, 3].flatMap(i => Z[i] || [0, -9, 0, .01])); if (F.cam) this.mira(...F.cam); sucio = 4;
     },
     despierta() { sucio = 4; }, // redibujar aunque nada haya cambiado (lienzo recién puesto)
-    // t: 'claro' u 'oscuro' según el tema, o 'blanco' para ir sobre el rojo de Forja
+    // t: 'claro' u 'oscuro' según el tema, o 'blanco' para ir sobre el rojo de Kovat
     viste(t) {
       if (t === tono) return; tono = t;
       const claro = t !== 'oscuro', u = mt.userData.u; u.uBlanco.value = t === 'blanco' ? 1 : 0; u.uNuevo.value = 1; u.uClaro.value = claro ? 1 : 0; eq.barra.userData.viste(true, claro);

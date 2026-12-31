@@ -2,7 +2,7 @@
 
 Ejecútalo después de cambiar cualquier archivo de la app, antes de subirla:
     python3 tools/offline.py
-Así el iPhone descarga la versión nueva la próxima vez que abra Forja con conexión.
+Así el iPhone descarga la versión nueva la próxima vez que abra Kovat con conexión.
 """
 import hashlib, json, pathlib, re
 

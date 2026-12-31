@@ -1,6 +1,6 @@
 {
-  "name": "Forja · Entrenamiento",
-  "short_name": "Forja",
+  "name": "Kovat · Entrenamiento",
+  "short_name": "Kovat",
   "description": "Entrenamiento de gimnasio con animaciones 2D, planes por objetivo y seguimiento del progreso. Funciona sin conexión.",
   "lang": "es",
   "start_url": "./index.html",

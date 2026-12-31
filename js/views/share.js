@@ -25,7 +25,7 @@ export async function openShare(kind, x) {
     <div class="share">
       ${qr ? `<div class="qrbox">${qr}<p class="small muted">Que lo escaneen con la cámara del móvil.</p></div>` : ''}
       <div>
-        <p>Quien abra el enlace verá la rutina y podrá guardarla en su Forja. La rutina va dentro del enlace: no se sube a ningún sitio.</p>
+        <p>Quien abra el enlace verá la rutina y podrá guardarla en su Kovat. La rutina va dentro del enlace: no se sube a ningún sitio.</p>
         <label class="nf wide"><span>Enlace</span><input id="shurl" readonly value="${esc(url)}"></label>
         <div class="actions">${navigator.share ? '<button class="btn primary" id="shgo" type="button">Compartir…</button>' : ''}<button class="btn${navigator.share ? '' : ' primary'}" id="shcopy" type="button">Copiar enlace</button></div>
         <p class="small" id="shmsg" role="status"></p>
@@ -34,7 +34,7 @@ export async function openShare(kind, x) {
   const msg = t => { $('#shmsg', dlg).textContent = t; };
   $('#shclose', dlg).onclick = () => closeSheet(dlg);
   dlg.onclick = e => { if (e.target === dlg) closeSheet(dlg); };
-  $('#shgo', dlg)?.addEventListener('click', () => navigator.share({ title: `Rutina «${x.name}» · Forja`, text: `Te paso mi rutina «${x.name}» para Forja:`, url }).catch(() => {}));
+  $('#shgo', dlg)?.addEventListener('click', () => navigator.share({ title: `Rutina «${x.name}» · Kovat`, text: `Te paso mi rutina «${x.name}» para Kovat:`, url }).catch(() => {}));
   $('#shcopy', dlg).onclick = async () => {
     try { await navigator.clipboard.writeText(url); msg('Enlace copiado.'); }
     catch { const i = $('#shurl', dlg); i.select(); msg('Selecciónalo y cópialo.'); }
@@ -59,7 +59,7 @@ export function render(app, arg) {
       <span class="ctype">Te han compartido ${r.kind === 's' ? 'una sesión' : 'un circuito'}</span>
       <h1>${esc(x.name)}</h1>
       ${x.desc ? `<p class="lead">${esc(x.desc)}</p>` : ''}
-      ${r.lost ? `<p class="sugg down">${r.lost} ${r.lost === 1 ? 'ejercicio no existe' : 'ejercicios no existen'} en tu versión de Forja y se ${r.lost === 1 ? 'ha quitado' : 'han quitado'}.</p>` : ''}
+      ${r.lost ? `<p class="sugg down">${r.lost} ${r.lost === 1 ? 'ejercicio no existe' : 'ejercicios no existen'} en tu versión de Kovat y se ${r.lost === 1 ? 'ha quitado' : 'han quitado'}.</p>` : ''}
       ${r.kind === 's' ? x.blocks.map(b => `<h2>${esc(b.name)}</h2>${b.circuit ? `<p>Circuito: ${esc(circName(b.circuit))}</p>` : `<div class="list">${b.items.map(it => `<div class="row static"><strong>${esc(EX[it.ex].name)}</strong><span>${presc(it)} · descanso ${it.rest} s${it.pair ? ' · unido al anterior' : ''}</span></div>`).join('')}</div>`}`).join('')
         : `<p>${x.work} s de trabajo · ${x.rest} s de descanso · ${x.rounds} vueltas</p><div class="list">${x.items.map(id => `<div class="row static"><strong>${esc(EX[id].name)}</strong></div>`).join('')}</div>`}
       <div class="actions" style="margin-top:18px"><button class="btn primary" id="imsave" type="button">Guardar en mis rutinas</button><a class="btn" href="#crear">Ahora no</a></div>

@@ -5,9 +5,10 @@ import { syncCustom } from './custom.js';
 import { importPhotos } from './photos.js';
 import { iso, today } from '../util.js';
 
+// «forja» es el nombre antiguo de la app: se queda para que las copias de antes y de ahora valgan en cualquier versión
 const APP = 'forja', FORMAT = 1;
 
-export const backupName = () => `forja-copia-${iso(today())}.json`;
+export const backupName = () => `kovat-copia-${iso(today())}.json`;
 
 // photos: lista { id, b64 } de exportPhotos() para incluir las imágenes
 export function backupText(photos = null) {
@@ -44,12 +45,12 @@ export function summaryText(s) {
 // Lee y comprueba una copia. Devuelve { data, exported } o lanza un Error con un mensaje claro.
 export function parseBackup(text) {
   let o;
-  try { o = JSON.parse(String(text).trim()); } catch { throw new Error('No es una copia de Forja válida.'); }
+  try { o = JSON.parse(String(text).trim()); } catch { throw new Error('No es una copia de Kovat válida.'); }
   const d = o && o.app === APP && o.data ? o.data : o; // también acepta los datos sin envoltorio
-  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('No es una copia de Forja válida.');
-  if (o.format > FORMAT) throw new Error('Esta copia es de una versión más nueva de Forja. Actualiza la app y vuelve a intentarlo.');
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('No es una copia de Kovat válida.');
+  if (o.format > FORMAT) throw new Error('Esta copia es de una versión más nueva de Kovat. Actualiza la app y vuelve a intentarlo.');
   const known = Object.keys(DEFAULTS).filter(k => k in d);
-  if (!known.length) throw new Error('No contiene datos de Forja.');
+  if (!known.length) throw new Error('No contiene datos de Kovat.');
   const lists = ['history', 'mySessions', 'myCircuits', 'bodyWeight'];
   for (const k of lists) if (k in d && !Array.isArray(d[k])) throw new Error('La copia está dañada: faltan datos o tienen otro formato.');
   const data = {};

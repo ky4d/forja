@@ -73,7 +73,7 @@ export async function drawCard(d) {
   if (d.num) { let fs = alto * 1.15; g.font = font(750, fs); const mw = g.measureText(d.num).width; if (mw > W - 2 * M) g.font = font(750, fs *= (W - 2 * M) / mw);
     const q = g.measureText(d.num); g.fillStyle = '#ff4b1f'; g.textAlign = 'center'; g.fillText(d.num, W / 2, 100 + alto / 2 + (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2); g.textAlign = 'left'; }
   if (ex) await figura(g, ex, 'oscuro', PAL, 60, 90, W - 120, alto + 20);
-  g.fillStyle = '#f4f2ee'; g.font = font(650, 40); g.fillText('Forja', M, 98);
+  g.fillStyle = '#f4f2ee'; g.font = font(650, 40); g.fillText('Kovat', M, 98);
   // Título en una o dos líneas
   const tw = W - 2 * M, words = d.title.split(' '), lines = []; g.font = font(650, 84);
   for (const w of words) { const t = lines.length ? lines.at(-1) + ' ' + w : w; if (lines.length && g.measureText(t).width <= tw) lines[lines.length - 1] = t; else lines.push(w); }
@@ -94,7 +94,7 @@ export async function drawCard(d) {
     g.textAlign = 'left'; g.font = font(600, 32); g.fillStyle = r.pr ? '#ff6a3d' : '#cfcbc5'; g.fillText(fit(g, r.name, W - 2 * M - vw - 40), M, y + base);
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(M, y + rh - 4, W - 2 * M, 2); y += rh; });
   if (d.rows.length > rows.length) { g.font = font(600, 28); g.fillStyle = '#a19c96'; g.fillText(`y ${d.rows.length - rows.length} más`, M, y + base); }
-  g.font = font(600, 26); g.fillStyle = '#8d8882'; g.fillText('Entrenado con Forja', M, H - 48);
+  g.font = font(600, 26); g.fillStyle = '#8d8882'; g.fillText('Entrenado con Kovat', M, H - 48);
   return c;
 }
 
@@ -103,7 +103,7 @@ export async function openCard(d) {
   const dlg = $('#dlg'), c = await drawCard(d);
   const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
   if (!blob) return;
-  const name = `forja-${d.title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entreno'}.png`;
+  const name = `kovat-${d.title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entreno'}.png`;
   const file = new File([blob], name, { type: 'image/png' }), url = URL.createObjectURL(blob);
   let can = false; try { can = !!navigator.canShare?.({ files: [file] }); } catch { /* sin compartir archivos */ }
   dlg.innerHTML = `<div class="dhead"><div><span class="ctype">Imagen para compartir</span><h2>${esc(d.title)}</h2></div><button class="pround" id="cdclose" type="button" aria-label="Cerrar">${ICON.x}</button></div>

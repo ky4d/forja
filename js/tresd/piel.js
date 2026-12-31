@@ -36,7 +36,7 @@ float sombra = texture2D(normalMap, vNormalMapUv).b; sombra = mix(sombra, 1., vA
 vec3 base = mix(vec3(.47, .485, .52), vec3(.66, .67, .69), c.y * .8); base = mix(base, vec3(.56, .57, .6), c.z);
 vec3 flojo = vec3(.80, .33, .25), fuerte = vec3(.78, .035, .02); float k = c.x; vec3 rojo = mix(flojo, fuerte, smoothstep(.42, .95, k));
 diffuseColor.rgb = mix(base, rojo, smoothstep(.04, .3, k)) * mix(vec3(.30, .26, .30), vec3(1.), sombra);
-if (uNuevo > .5) { // grafito y degradado de Forja: naranja arriba, rojo en medio, carmín abajo
+if (uNuevo > .5) { // grafito y degradado de Kovat: naranja arriba, rojo en medio, carmín abajo
   float cl = uClaro; vec3 g0 = mix(vec3(.078, .084, .1), vec3(.15, .158, .18), cl); base = mix(g0, g0 * 1.75, c.y * .8); base = mix(base, g0 * 1.3, c.z);
   float h = normalize(vNormal).y * .5 + .5; vec3 deg = h > .55 ? mix(vec3(.9, .045, .008), vec3(1., .15, .012), (h - .55) / .45) : mix(vec3(.72, .014, .05), vec3(.9, .045, .008), h / .55);
   vec3 ayuda = mix(vec3(.40, .125, .045), vec3(.50, .17, .07), cl); float pr = smoothstep(.55, .9, k); vec3 act = mix(ayuda * (.78 + .3 * uFuerza), deg * (.42 + .3 * uFuerza), pr);

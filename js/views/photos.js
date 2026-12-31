@@ -36,7 +36,7 @@ export function render(app) {
   date ??= iso(today());
   photosAvailable().then(ok => {
     if (!alive) return;
-    if (!ok) { app.innerHTML = `<section class="wrap pad"><h1>Fotos de progreso</h1><div class="panel emptyp"><h3>Aquí no se pueden guardar fotos</h3><p>Este navegador no deja guardar imágenes en el dispositivo (pasa en algunas vistas incrustadas o en modo privado). Abre Forja desde su web o desde la app instalada en tu pantalla de inicio.</p></div></section>`; return; }
+    if (!ok) { app.innerHTML = `<section class="wrap pad"><h1>Fotos de progreso</h1><div class="panel emptyp"><h3>Aquí no se pueden guardar fotos</h3><p>Este navegador no deja guardar imágenes en el dispositivo (pasa en algunas vistas incrustadas o en modo privado). Abre Kovat desde su web o desde la app instalada en tu pantalla de inicio.</p></div></section>`; return; }
     prunePhotos().then(() => alive && draw(app));
   });
   app.innerHTML = '<p class="wrap pad">Cargando fotos…</p>';

@@ -1,4 +1,4 @@
-// Tu año en Forja: todo lo que sale en el resumen anual, calculado del historial.
+// Tu año en Kovat: todo lo que sale en el resumen anual, calculado del historial.
 import { EX } from '../data/exercises.js';
 import { MUSCLES } from '../data/catalog.js';
 import { store } from './store.js';

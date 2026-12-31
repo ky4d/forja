@@ -10,4 +10,4 @@ Cambios: piezas de músculo y hueso unidas en una sola superficie, más volumen 
 
 El archivo de origen es `Z-Anatomy.zip` (objeto de git `f43cabc6f366b2a6058dd2ed4a2b3c7b9b2492cb`), distribuido con el texto CC BY-SA 4.0 en `License.txt` hasta el commit `f47671c`. El 11 de diciembre de 2026 ese repositorio cambió su texto de licencia por un enlace a otro documento, sin cambiar el archivo.
 
-`three.js` tiene licencia MIT (© Three.js Authors). El resto del código es de Forja.
+`three.js` tiene licencia MIT (© Three.js Authors). El resto del código es de Kovat.

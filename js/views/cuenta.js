@@ -45,7 +45,7 @@ function entrada() {
     <p class="cu-lead">${otraVez ? 'La sesión ha caducado. Tus datos siguen en este móvil.' : 'Tus entrenos en todos tus dispositivos, y a salvo si cambias de móvil.'}</p>
     <form id="cu-f1" novalidate><label class="fl"><span>Correo</span><input id="cu-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${esc(correo)}" placeholder="tu@correo.com"${ocupado ? ' disabled' : ''}></label>
     ${aviso(msg)}<button class="btn primary"${ocupado ? ' disabled' : ''}>${ocupado ? 'Enviando…' : 'Enviarme un código'}</button></form>
-    <p class="cu-nota">Es opcional: sin cuenta, Forja funciona igual y tus datos se quedan en este móvil. No hace falta contraseña.</p>`;
+    <p class="cu-nota">Es opcional: sin cuenta, Kovat funciona igual y tus datos se quedan en este móvil. No hace falta contraseña.</p>`;
 }
 
 function eleccion(e) {
@@ -55,7 +55,7 @@ function eleccion(e) {
     <p class="cu-lead">Vamos a guardar en tu cuenta lo que hay en este móvil: ${esc(aqui)}.</p>
     <p>Incluye tu perfil, tu peso, tus medidas y las molestias que marques. Son datos de salud: solo se usan para enseñártelos a ti en tus dispositivos. Se guardan en servidores de la Unión Europea y puedes borrarlos cuando quieras.</p>
     <p class="cu-nota">Las fotos de progreso no se suben: se quedan en este móvil.</p>
-    <label class="cu-ok"><input type="checkbox" id="cu-si"><span>Acepto que Forja guarde estos datos, incluidos los de salud, en mi cuenta.</span></label>
+    <label class="cu-ok"><input type="checkbox" id="cu-si"><span>Acepto que Kovat guarde estos datos, incluidos los de salud, en mi cuenta.</span></label>
     ${aviso(e.fallo?.message || msg)}${boton('cu-subir', e.yendo ? 'Guardando…' : 'Aceptar y guardar')}${boton('cu-sal', 'Ahora no', '')}`;
   return `<h1>Hay datos en los dos sitios</h1>
     <dl class="cu-par"><div><dt>En tu cuenta</dt><dd>${esc(resumen(e.nube.doc))}</dd></div><div><dt>En este móvil</dt><dd>${esc(aqui)}</dd></div></dl>
@@ -97,7 +97,7 @@ export function render(app) {
     const e = estadoCuenta(), caducada = e.fallo?.tipo === 'fuera' && e.fase !== 'fuera';
     if (caducada && !otraVez) { otraVez = true; correo ||= e.correo; }
     const y = scrollY;
-    app.innerHTML = `<section class="wrap pad cuenta">${!hayCuentas ? '<h1>Tu cuenta</h1><p class="cu-lead">Aquí no se puede usar la cuenta. Abre Forja desde su web.</p>'
+    app.innerHTML = `<section class="wrap pad cuenta">${!hayCuentas ? '<h1>Tu cuenta</h1><p class="cu-lead">Aquí no se puede usar la cuenta. Abre Kovat desde su web.</p>'
       : e.fase === 'fuera' || caducada ? entrada() : e.fase === 'elige' ? eleccion(e) : dentro(e)}</section>`;
     scrollTo(0, y);
     const al = (s, f) => { const b = $(s, app); if (b) b.onclick = f; };

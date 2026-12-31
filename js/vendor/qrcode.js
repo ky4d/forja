@@ -2287,5 +2287,5 @@ var qrcode = function() {
 }();
 
 
-// Forja: exportado como módulo ES (qrcode-generator 1.4.4, MIT).
+// Kovat: exportado como módulo ES (qrcode-generator 1.4.4, MIT).
 export default qrcode;

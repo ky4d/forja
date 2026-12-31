@@ -176,7 +176,7 @@ function draw(app, months) {
   $('#mprev', app).onclick = () => { key = months[idx - 1]; msg = ''; draw(app, months); };
   $('#mnext', app).onclick = () => { key = months[idx + 1]; msg = ''; draw(app, months); };
   $('#mshare', app)?.addEventListener('click', async () => {
-    const lines = [`Mi ${monthName(key, false)} en Forja`,
+    const lines = [`Mi ${monthName(key, false)} en Kovat`,
       `${cur.days} días entrenados · ${nf(cur.mins / 60)} h · ${cur.sets} series${cur.volume ? ` · ${cur.volume >= 1000 ? nf(cur.volume / 1000) + ' t' : cur.volume + ' kg'} levantados` : ''}`,
       ...(bestPr.size ? [`Récords: ${[...bestPr.values()].map(r => `${EX[r.id].name} ${nf(r.value)} ${r.metric.unit}`).join(', ')}`] : []),
       ...(achs.length ? [`Logros: ${achs.map(x => x.a.name).join(', ')}`] : []),

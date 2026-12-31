@@ -56,7 +56,7 @@ export function bindBackup(root, redraw) {
     const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
     // En el móvil: menú de compartir (Guardar en Archivos, iCloud, AirDrop, correo…)
     if (file && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Copia de Forja' }); markBackup(); return say('Copia guardada.'); }
+      try { await navigator.share({ files: [file], title: 'Copia de Kovat' }); markBackup(); return say('Copia guardada.'); }
       catch (e) { if (e?.name === 'AbortError') return; }
     }
     // En el ordenador (o si no se puede compartir): descarga del archivo
@@ -89,7 +89,7 @@ export function bindBackup(root, redraw) {
   };
   $('#bkfile', root).onchange = async e => {
     const f = e.target.files?.[0]; if (!f) return;
-    if (f.size > 4e8) return say('Ese archivo es demasiado grande para ser una copia de Forja.');
+    if (f.size > 4e8) return say('Ese archivo es demasiado grande para ser una copia de Kovat.');
     check(await f.text());
   };
   $('#bkread', root).onclick = () => { showText = true; check($('#bktext', root).value); };

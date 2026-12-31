@@ -1,4 +1,4 @@
-// Tu año en Forja (#ano; #ano=2025): pantallas que se pasan una a una, tocando o
+// Tu año en Kovat (#ano; #ano=2025): pantallas que se pasan una a una, tocando o
 // deslizando. Al final, una imagen para compartir.
 import { EX } from '../data/exercises.js';
 import { yearStats, defaultYear, years, compareKg } from '../logic/year.js';
@@ -17,7 +17,7 @@ const pl = (n, a, b) => n === 1 ? a : b;
 
 function slides(s) {
   const out = [], add = (cls, top, big, txt, extra = '') => out.push({ cls, html: `${top ? `<p class="ytop">${top}</p>` : ''}${big ? `<p class="ybig">${big}</p>` : ''}<div class="ytxt">${txt}</div>${extra}` });
-  add('a', '', `<b>${s.y}</b> ${s.open ? 'Tu año, hasta hoy' : 'Tu año en Forja'}`, `<p>${s.sessions === 1 ? 'Un entreno' : `${n0(s.sessions)} entrenos`}, de principio a fin. Toca para pasar.</p>`);
+  add('a', '', `<b>${s.y}</b> ${s.open ? 'Tu año, hasta hoy' : 'Tu año en Kovat'}`, `<p>${s.sessions === 1 ? 'Un entreno' : `${n0(s.sessions)} entrenos`}, de principio a fin. Toca para pasar.</p>`);
   const mx = Math.max(...s.months);
   add('b', 'Has entrenado', `<b>${n0(s.days)}</b> ${pl(s.days, 'día', 'días')}`, `<p>Tu mejor mes fue <strong>${MON[s.topMonth]}</strong>, con ${s.topMonthDays} ${pl(s.topMonthDays, 'día', 'días')}. Lo tuyo son <strong>${WD[s.weekday]}</strong>.</p>`,
     `<div class="ybars" role="img" aria-label="${esc(s.months.map((v, i) => `${MON[i]}: ${v}`).join(', '))}">${s.months.map((v, i) => `<span><em>${v || ''}</em><i class="${i === s.topMonth ? 'top' : ''}" style="height:${mx ? Math.max(v ? 5 : 2, v / mx * 100) : 2}%"></i><small>${MON[i][0].toUpperCase()}</small></span>`).join('')}</div>`);
@@ -37,11 +37,11 @@ function slides(s) {
 export function render(app, arg) {
   const hist = store.get().history, y = /^\d{4}$/.test(arg || '') ? +arg : defaultYear(), s = yearStats(y), ys = years(hist);
   if (!s.sessions) {
-    app.innerHTML = `<section class="wrap pad"><header class="phead2"><span class="ctype">Resumen anual</span><h1>Tu año en Forja</h1></header><p class="empty">Aún no hay entrenos en ${y}. Cuando termines el primero, aquí irá creciendo tu resumen.</p><a class="btn" href="#${ys.length ? 'ano=' + ys[0] : 'inicio'}">${ys.length ? 'Ver ' + ys[0] : 'Ir a Inicio'}</a></section>`;
+    app.innerHTML = `<section class="wrap pad"><header class="phead2"><span class="ctype">Resumen anual</span><h1>Tu año en Kovat</h1></header><p class="empty">Aún no hay entrenos en ${y}. Cuando termines el primero, aquí irá creciendo tu resumen.</p><a class="btn" href="#${ys.length ? 'ano=' + ys[0] : 'inicio'}">${ys.length ? 'Ver ' + ys[0] : 'Ir a Inicio'}</a></section>`;
     return;
   }
   const sl = slides(s); let i = 0, view = null;
-  app.innerHTML = `<section class="year" aria-roledescription="carrusel" aria-label="Tu año en Forja ${y}"><div class="yprog" aria-hidden="true">${sl.map(() => '<i></i>').join('')}</div>
+  app.innerHTML = `<section class="year" aria-roledescription="carrusel" aria-label="Tu año en Kovat ${y}"><div class="yprog" aria-hidden="true">${sl.map(() => '<i></i>').join('')}</div>
     <header class="yhead">${ys.length > 1 ? `<select id="yyear" aria-label="Año">${ys.map(v => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join('')}</select>` : `<strong>${y}</strong>`}<button class="pround" type="button" id="yclose" aria-label="Cerrar">${ICON.x}</button></header>
     <div class="yslide" id="yslide" aria-live="polite"></div>
     <div class="ynav"><button class="pround" type="button" id="yprev" aria-label="Anterior">${ICON.prev}</button><span id="ycount"></span><button class="pround" type="button" id="ynext" aria-label="Siguiente">${ICON.next}</button></div></section>`;

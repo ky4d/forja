@@ -35,7 +35,7 @@ export function descarga() {
   if (pantalla) return;
   const d = document.createElement('div'), antes = document.activeElement; d.className = 'bajando'; d.id = 'bajando';
   d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'bjt'); d.tabIndex = -1;
-  d.innerHTML = `<div class="sp-brand"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg><b>Forja</b></div>
+  d.innerHTML = `<div class="sp-brand"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg><b>Kovat</b></div>
     <h1 id="bjt"></h1><p class="bj-n" aria-hidden="true"></p>
     <div class="bj-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="bjt"><i></i></div>
     <p class="bj-d" role="status"></p>
@@ -53,7 +53,7 @@ export function descarga() {
     d.classList.add('out'); setTimeout(() => d.remove(), 450); antes?.focus?.({ preventScroll: true });
   };
   const empieza = otraVez => {
-    t.textContent = habia ? 'Descargando la última versión' : 'Preparando Forja'; otra.hidden = entra.hidden = true; vigila();
+    t.textContent = habia ? 'Descargando la última versión' : 'Preparando Kovat'; otra.hidden = entra.hidden = true; vigila();
     if (!otraVez) { pinta(0, 0); det.textContent = habia ? 'Mirando qué ha cambiado…' : 'Se guarda en el móvil para que funcione sin internet'; }
     w = reg?.installing || reg?.waiting; let ultimo = w;
     w?.addEventListener('statechange', () => { if (pantalla && ultimo === w && w.state === 'redundant' && !pendiente) falla(); else if (w.state === 'activated') fin(); });
@@ -69,7 +69,7 @@ export function descarga() {
     pinta(1, 1); det.textContent = 'Lista'; setTimeout(() => habia ? location.reload() : cierra(), 500);
   };
   otra.onclick = async () => {
-    otra.hidden = entra.hidden = true; t.textContent = habia ? 'Descargando la última versión' : 'Preparando Forja'; det.textContent = 'Buscando conexión…';
+    otra.hidden = entra.hidden = true; t.textContent = habia ? 'Descargando la última versión' : 'Preparando Kovat'; det.textContent = 'Buscando conexión…';
     try { reg = await registra(); } catch { return falla(); }
     const r = await busca();
     if (r === 'sin') falla(); else empieza(true);

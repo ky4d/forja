@@ -31,7 +31,7 @@ export function render(app) {
       <button class="btn small" id="rvoice" type="button" hidden></button>
       <button class="btn small" id="rreset" type="button">Poner series a 0</button>
     </div>
-    <p class="muted small">Mantén Forja abierta: con el móvil bloqueado el sistema no deja sonar el aviso. Mientras cuenta, la pantalla no se apaga.</p>
+    <p class="muted small">Mantén Kovat abierta: con el móvil bloqueado el sistema no deja sonar el aviso. Mientras cuenta, la pantalla no se apaga.</p>
   </section>`;
 
   let last = null;

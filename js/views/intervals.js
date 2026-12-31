@@ -41,7 +41,7 @@ export function render(app) {
 
   function list() {
     app.innerHTML = `<section class="wrap pad ivpage icx"><header class="phead2"><span class="ctype">Cardio</span><h1>Intervalos</h1></header>
-      <p class="lead">Tramos fuertes con recuperación. ${gl('intervalos', '¿Qué son?')} Mejoran el fondo en menos tiempo, y Forja te avisa con un pitido en cada cambio.</p>
+      <p class="lead">Tramos fuertes con recuperación. ${gl('intervalos', '¿Qué son?')} Mejoran el fondo en menos tiempo, y Kovat te avisa con un pitido en cada cambio.</p>
       ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
       <div class="chips scroll" role="group" aria-label="Tipo de cardio">${Object.entries(KINDS).filter(([k]) => k !== 'senderismo').map(([k, v]) => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}">${esc(v.name)}</button>`).join('')}</div>
       <label class="fauto"><input type="checkbox" id="ivoff" ${off ? 'checked' : ''}><span>Ya he calentado: solo los intervalos</span></label>

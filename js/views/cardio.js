@@ -32,7 +32,7 @@ function draw(app) {
   const c = clock();
   app.innerHTML = `<section class="wrap pad cardio">
     <h1>Cardio</h1>
-    <p class="lead">Apunta tus sesiones de cinta, bici, remo o al aire libre con su tiempo y distancia. Forja calcula el ritmo y guarda tus récords.</p>
+    <p class="lead">Apunta tus sesiones de cinta, bici, remo o al aire libre con su tiempo y distancia. Kovat calcula el ritmo y guarda tus récords.</p>
     ${msg ? `<div class="toast" role="status"><span>${msg}</span></div>` : ''}
     <div class="chips scroll" role="group" aria-label="Tipo de cardio">${Object.entries(KINDS).map(([id, x]) => `<button type="button" data-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${esc(x.name)}</button>`).join('')}</div>
 

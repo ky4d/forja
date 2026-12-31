@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Forja · Entrenamiento</title>
+<title>Kovat · Entrenamiento</title>
 <meta name="claude:search" content="Aplicación de entrenamiento de gimnasio con animaciones 2D que enseñan cómo se hace cada ejercicio. Tiene un perfil personal con medidas corporales fechadas (peso, grasa, masa muscular, perímetros) y su evolución. Eliges uno o dos objetivos combinados (perder grasa, ganar músculo, fuerza, resistencia o salud) y el plazo, y genera el plan completo con entrenamientos, descansos, fases y progresión. El plan se adapta a tu rendimiento real: sugiere el peso según las repeticiones completadas, ajusta el volumen según cómo te resultan las sesiones, recoloca las sesiones perdidas y recomienda cambios de calorías, días o nivel. Incluye biblioteca de ejercicios, sesiones, circuitos, planes semanales y mensuales, un creador de rutinas y seguimiento del progreso con gráficas de actividad, récords y peso. Un reproductor en tiempo real guía cada serie con contador de repeticiones, temporizador y descansos. Guarda y restaura copias de seguridad de tus datos. Tiene modo claro, oscuro o automático, un entreno libre para apuntar series, repeticiones y kilos con series de aproximación calculadas, y un temporizador de descanso con cuenta atrás y avisos sonoros para entrenar por libre. Se puede instalar en el móvil, abre con una pantalla de bienvenida y funciona sin conexión. Estilo de app de fitness en rojo, blanco y negro. Incluye logros con medallas de bronce, plata y oro, niveles de experiencia, logros secretos y un reto distinto cada mes, y un resumen de cada mes con lo entrenado, los récords y los cambios del cuerpo. Fotos de progreso guardadas solo en el móvil, con comparación antes y después. Calculadora de discos para la barra, biseries y superseries, notas por ejercicio, modo manos libres con voz, mapa del cuerpo con músculos trabajados y recuperación, detector de estancamiento, repetir entrenos anteriores, registro de proteína y agua del día, estiramientos según lo entrenado, cardio con distancia y ritmo, ejercicios de poleas y máquinas de gimnasio, modo gimnasio con botones grandes y pantalla encendida, zonas con molestias que el plan evita, comparación con lo que hacías hace un mes, calentamiento a medida, cámara lenta en las animaciones y rutinas que se comparten con un enlace o un código QR.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Forja">
+<meta name="apple-mobile-web-app-title" content="Kovat">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -23,15 +23,15 @@ try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t!=='siste
 </script>
 </head>
 <body>
-<div id="splash" class="splash" role="status" aria-label="Abriendo Forja">
+<div id="splash" class="splash" role="status" aria-label="Abriendo Kovat">
   <div class="sp" aria-hidden="true">
-    <p><b>F</b><b>o</b><b>r</b><b>j</b><b>a</b></p>
+    <p><b>K</b><b>o</b><b>v</b><b>a</b><b>t</b></p>
     <svg viewBox="0 0 240 60"><rect class="sp-eje" x="2" y="27.5" width="236" height="5" rx="2.5"/><g class="sp-iz"><rect x="40" y="2" width="14" height="56" rx="5"/></g><g class="sp-iz dos"><rect x="23" y="12" width="13" height="36" rx="5"/></g><g class="sp-de"><rect x="186" y="2" width="14" height="56" rx="5"/></g><g class="sp-de dos"><rect x="204" y="12" width="13" height="36" rx="5"/></g></svg>
   </div>
 </div>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="#inicio"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg>Forja</a>
+    <a class="brand" href="#inicio"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg>Kovat</a>
     <nav class="tabbar" id="nav" aria-label="Secciones">
       <a href="#inicio" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></a>
       <a href="#ejercicios" data-tab="ejercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg><span>Biblioteca</span></a>

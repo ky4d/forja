@@ -28,7 +28,7 @@ function version(caja) {
   const p = $('p', caja), b = $('button', caja); if (!navigator.serviceWorker) { caja.hidden = true; return; }
   const di = s => { const m = motivo3D(); p.textContent = s + (m ? ` La figura 3D ha fallado: ${m}` : ''); };
   di('Mirando la versión…');
-  estado().then(e => di(!e ? 'Esta copia aún no está guardada en el móvil.' : `Versión ${e.version.slice(0, 6)}. ${e.faltan ? `Faltan ${e.faltan} archivos por guardar: abre Forja con conexión.` : 'Guardada entera para usarla sin conexión.'}`));
+  estado().then(e => di(!e ? 'Esta copia aún no está guardada en el móvil.' : `Versión ${e.version.slice(0, 6)}. ${e.faltan ? `Faltan ${e.faltan} archivos por guardar: abre Kovat con conexión.` : 'Guardada entera para usarla sin conexión.'}`));
   b.onclick = async () => {
     b.disabled = true; di('Buscando…'); const r = await busca(); b.disabled = false;
     if (r === 'nueva') { descarga(); return; }
@@ -115,7 +115,7 @@ function draw(app) {
       ${fold('pf-hoy', { icon: ICON.sliders, title: 'Qué ves en Hoy', sub: nPin ? `${nPin} siempre a la vista` : 'Todo recogido', body: `<p class="muted">Lo que actives se queda siempre abierto en Hoy. Lo demás sale en una fila y se abre al tocarla.</p>
         ${HOME_CARDS.map(([id, name, desc]) => `<label class="pinrow"><span class="tx"><strong>${name}</strong><span>${desc}</span></span><input type="checkbox" role="switch" data-pin="${id}" ${pinned(id) ? 'checked' : ''}></label>`).join('')}` })}
       ${fold('pf-aspecto', { icon: ICON.moon, title: 'Apariencia', sub: THEMES.find(([v]) => v === themePref())?.[1] || '', cls: 'appearance', body: `
-      <p class="muted">En automático, Forja usa el modo claro u oscuro de tu móvil y cambia sola cuando él cambia.</p>
+      <p class="muted">En automático, Kovat usa el modo claro u oscuro de tu móvil y cambia sola cuando él cambia.</p>
       <div class="seg" id="ptheme" role="group" aria-label="Apariencia">${THEMES.map(([v, n]) => `<button type="button" data-theme-pick="${v}" class="${themePref() === v ? 'on' : ''}" aria-pressed="${themePref() === v}">${n}</button>`).join('')}</div>
       <h3 class="figh">Figura de los ejercicios</h3>
       <p class="muted">La 3D enseña los músculos que trabajan y se puede girar con el dedo. Si tu móvil va lento o se calienta, usa la sencilla.</p>
