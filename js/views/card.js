@@ -4,6 +4,7 @@ import { closeSheet } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { clipOf } from '../anim/view.js';
 import { drawScene, sample } from '../anim/skeleton.js';
+import { quiere3D, clave3D, imagen3D } from '../tresd/mapa.js';
 import { newRecords, isWeighted, metricOf } from '../logic/stats.js';
 import { scoreText, KINDS } from '../logic/formats.js';
 import { setTag } from '../logic/special.js';
@@ -50,6 +51,17 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 // Postura más reconocible: la mitad del recorrido
 const poseAt = ex => { const c = clipOf(ex), f = c.frames; return f[Math.min(f.length - 1, 1)].t0 + 1e-3; };
 
+// La figura del ejercicio dentro de un hueco: la 3D (imagen fija) o, si no se puede, el muñeco de siempre
+async function figura(g, ex, tono, pal, x, y, w, h) {
+  if (quiere3D() && clave3D(ex.id)) try {
+    const i = new Image(); i.src = imagen3D(ex.id, tono); await i.decode();
+    const k = Math.min(w * .96 / i.width, h * .96 / i.height), a = i.width * k, b = i.height * k;
+    g.imageSmoothingQuality = 'high'; g.drawImage(i, x + (w - a) / 2, y + (h - b) / 2, a, b); return;
+  } catch { /* sin la imagen: el muñeco */ }
+  const f = document.createElement('canvas'), cl = clipOf(ex); f.width = w; f.height = h;
+  drawScene(f.getContext('2d'), w, h, cl, sample(cl, poseAt(ex)).pose, pal); g.drawImage(f, x, y);
+}
+
 export async function drawCard(d) {
   try { await Promise.all([800, 700, 600].map(w => document.fonts.load(font(w, 40)))); } catch { /* fuente del sistema */ }
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -61,8 +73,8 @@ export async function drawCard(d) {
   g.restore();
   // Sin filas que enseñar (cardio), la figura va grande en la parte de abajo
   const ex = d.ex && EX[d.ex], low = ex && !d.rows.length;
-  if (low) { const f = document.createElement('canvas'); f.width = 760; f.height = 400; const cl = clipOf(ex); drawScene(f.getContext('2d'), 760, 400, cl, sample(cl, poseAt(ex)).pose, PAL); g.drawImage(f, (W - 760) / 2, d.hero ? 940 : 836); }
-  else if (ex) { const f = document.createElement('canvas'); f.width = 470; f.height = 400; const cl = clipOf(ex); drawScene(f.getContext('2d'), 470, 400, cl, sample(cl, poseAt(ex)).pose, { ...PAL, hl: '#16181d', hlFar: 'rgba(22,24,29,.4)' }); g.drawImage(f, W - 470 - 40, 150); }
+  if (low) await figura(g, ex, 'oscuro', PAL, (W - 760) / 2, d.hero ? 940 : 836, 760, 400);
+  else if (ex) await figura(g, ex, 'blanco', { ...PAL, hl: '#16181d', hlFar: 'rgba(22,24,29,.4)' }, W - 470 - 40, 150, 470, 400);
   // Marca
   g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.font = font(800, 44); g.fillText('Forja', M + 74, 118);
   rr(g, M, 74, 58, 58, 18); g.fill(); g.strokeStyle = '#f2401f'; g.lineWidth = 7; g.lineCap = 'round';

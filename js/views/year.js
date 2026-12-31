@@ -56,7 +56,7 @@ export function render(app, arg) {
     $$('.yprog i', app).forEach((e, j) => e.classList.toggle('on', j <= i));
     $('#ycount', app).textContent = `${i + 1} de ${sl.length}`;
     $('#yprev', app).disabled = i === 0; $('#ynext', app).disabled = i === sl.length - 1;
-    const c = $('canvas', box); if (c) view = new AnimationView(c, EX[c.dataset.ex], { palette: PAL });
+    const c = $('canvas', box); if (c) view = new AnimationView(c, EX[c.dataset.ex], { palette: PAL, live: true, tone: 'blanco' });
     $('#yshare', app)?.addEventListener('click', () => openCard(cardOf(s)));
     $('#yagain', app)?.addEventListener('click', () => go(0));
   };

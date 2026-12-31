@@ -1,10 +1,10 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'f11d8793ce';
+const VERSION = 'd936626fc6';
 const FILES = {
   "./": "e064406445 6509",
-  "css/styles.css": "de4e38c902 146045",
+  "css/styles.css": "4434a68c42 146056",
   "fonts/fonts.css": "b4439ee16c 254",
   "fonts/jakarta-var.woff2": "153fc85b70 27348",
   "icons/apple-touch-icon.png": "5c96d69da1 2051",
@@ -354,7 +354,7 @@ const FILES = {
   "js/views/backup.js": "17b7c96f47 6314",
   "js/views/bodymap.js": "82417d121e 6790",
   "js/views/builder.js": "b266be5fa2 21753",
-  "js/views/card.js": "2d624fd652 10605",
+  "js/views/card.js": "a6fcc985c8 11085",
   "js/views/cardio.js": "27b96c8447 11166",
   "js/views/charts.js": "ab878cf6d8 9203",
   "js/views/compare.js": "a29a2ecf44 9524",
@@ -397,7 +397,7 @@ const FILES = {
   "js/views/volume.js": "b64fe6a440 4782",
   "js/views/warmup.js": "3b9e227be5 2717",
   "js/views/week.js": "7a6392ddfa 5449",
-  "js/views/year.js": "66af0d1b36 9349",
+  "js/views/year.js": "49d3ff2614 9377",
   "manifest.webmanifest": "147ac4ed5b 666"
 };
 const CACHE = 'forja-' + VERSION;
