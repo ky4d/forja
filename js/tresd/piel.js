@@ -3,14 +3,14 @@ import * as T from './three.js'; import { GRUPOS } from './grupos.js';
 export function material(imgA, imgB, huesos) {
   const a = new T.Texture(imgA), b = new T.Texture(imgB); a.needsUpdate = b.needsUpdate = true; a.minFilter = T.LinearMipmapLinearFilter;
   a.flipY = b.flipY = false; a.anisotropy = 4; b.magFilter = b.minFilter = T.NearestFilter; b.generateMipmaps = false;
-  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uBlanco: { value: 0 }, uFuerza: { value: 1 }, uDq: { value: null }, uCara: { value: 1 }, uFormas: { value: null }, uForma: { value: new Float32Array(12) }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
+  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uBlanco: { value: 0 }, uFuerza: { value: 1 }, uDq: { value: null }, uCara: { value: 1 }, uFormas: { value: null }, uForma: { value: new Float32Array(14) }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
   // Forma de la piel: correcciones esculpidas y mezcla de huesos. La usa también la sombra, para que coincidan
   const forma = v => v.replace('#include <common>', `#include <common>
 #define HUESOS ${huesos}
-attribute vec4 aCor; attribute vec3 aCorN; attribute float aForma; uniform sampler2D uFormas; uniform float uForma[12]; uniform float uCara; varying float vCara; varying float vAx;
+attribute vec4 aCor; attribute vec3 aCorN; attribute float aForma; uniform sampler2D uFormas; uniform float uForma[14]; uniform float uCara; varying float vCara; varying float vAx;
 attribute float aDoble; uniform vec4 uDq[HUESOS * 2]; vec4 dqR; vec4 dqT; vec3 fP; vec3 fN; float fS;
-void formas(){ fP = vec3(0.); fN = vec3(0.); fS = 0.; if (aForma == 0.) return; int i = int(abs(aForma) + .5), l = aForma > 0. ? 0 : 6, c = (i % 16) * 10, f = i / 16;
-for (int k = 0; k < 5; k++) { float w = uForma[l + k]; vec4 a = texelFetch(uFormas, ivec2(c + k * 2, f), 0); fP += w * a.xyz; fN += w * texelFetch(uFormas, ivec2(c + k * 2 + 1, f), 0).xyz; fS = a.w; } fS *= uForma[l + 5]; }
+void formas(){ fP = vec3(0.); fN = vec3(0.); fS = 0.; if (aForma == 0.) return; int i = int(abs(aForma) + .5), l = aForma > 0. ? 0 : 7, c = (i % 16) * 12, f = i / 16;
+for (int k = 0; k < 6; k++) { float w = uForma[l + k]; vec4 a = texelFetch(uFormas, ivec2(c + k * 2, f), 0); fP += w * a.xyz; fN += w * texelFetch(uFormas, ivec2(c + k * 2 + 1, f), 0).xyz; fS = a.w; } fS *= uForma[l + 6]; }
 vec3 gira(vec4 q, vec3 p){ return p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p); }
 void suma(float i, float w){ int k = int(i + .5) * 2; dqR += w * uDq[k]; dqT += w * uDq[k + 1]; }`)
     .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>

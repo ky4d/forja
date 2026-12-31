@@ -50,7 +50,7 @@ export class Cuerpo {
     this.mesh = new T.SkinnedMesh(g, material); this.mesh.frustumCulled = false;
     this.mesh.bind(new T.Skeleton(this.bones, this.piv.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z))), new T.Matrix4()); this.mesh.bindMode = 'detached';
     // giro y traslado de cada hueso en cuaternión doble: la piel los mezcla sin perder volumen (piel.js)
-    this.dq = new Float32Array(huesos.length * 8); this.R = {}; this.P = {}; this.forma = [new Float32Array(6), new Float32Array(6)]; const D = (a, b) => a.distanceTo(b);
+    this.dq = new Float32Array(huesos.length * 8); this.R = {}; this.P = {}; this.forma = [new Float32Array(7), new Float32Array(7)]; const D = (a, b) => a.distanceTo(b);
     this.L = { brazo: D(J.hombro, J.codo), ante: D(J.codo, J.muneca), muslo: D(J.cadera, J.rodilla), pierna: D(J.rodilla, J.tobillo) };
   }
   bind(j, s) { const p = this.J[j].clone(); if (s === 'R') p.x *= -1; return p; }
@@ -99,7 +99,9 @@ export class Cuerpo {
         // formas del hombro que tocan: por la altura del brazo y si va por el costado o por delante
         const ca = dU.clone().normalize().applyQuaternion(this.R.pecho.clone().invert()), an = ca.angleTo(dU0) / rad, fr = suave(Math.atan2(ca.z, Math.max(.05, ca.x * k)) / (Math.PI / 2)), F = this.forma[s === 'L' ? 0 : 1], sube = (a, b) => Math.min(1, Math.max(0, (an - a) / (b - a)));
         const alto = sube(118, 154), medio = sube(82, 118) - alto, bajo = sube(14, 82) - medio - alto; this.an = an;
-        F[0] = bajo * (1 - fr); F[1] = medio * (1 - fr); F[2] = alto; F[3] = bajo * fr; F[4] = medio * fr; F[5] = sube(20, 80); // la última quita la sombra grabada en la axila
+        // giro del brazo sobre su eje (0 con el codo hacia atrás, unos 90 con el antebrazo hacia arriba)
+        const gb = RU.clone().multiply(sw.clone().invert()), ub = dU.clone().normalize(), giroB = 2 * Math.atan2(gb.x * ub.x + gb.y * ub.y + gb.z * ub.z, gb.w) / rad * k, gg = ((giroB + 180) % 360 + 360) % 360 - 180; this.gb = gg;
+        const gi = suave((-gg - 5) / 62); F[0] = bajo * (1 - fr) * (1 - gi); F[5] = bajo * (1 - fr) * gi; F[1] = medio * (1 - fr); F[2] = alto; F[3] = bajo * fr; F[4] = medio * fr; F[6] = sube(20, 80); // la última quita la sombra grabada en la axila
       }
       { // pierna
         const m = p.pie[s], A = this.arrastra('pelvis', 'cadera', s), tob = m.en.clone(), r = ik(A, tob, this.L.muslo, this.L.pierna, m.polo), dU = V().subVectors(r.M, A), dF = V().subVectors(r.F, r.M), h = V().crossVectors(r.u, r.p), h0 = V(-1, 0, 0);

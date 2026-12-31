@@ -415,13 +415,32 @@ section.fin{padding-bottom:90px}
 
 /* ---------- Portada y descarga ---------- */
 .splash,.bajando{background:radial-gradient(80% 48% at 50% 44%,var(--luz1),var(--luz2) 50%,transparent),var(--bg);color:var(--ink);text-align:left;align-items:stretch}
-.splash{justify-content:flex-end;gap:0;padding:calc(18px + env(safe-area-inset-top)) 24px calc(36px + env(safe-area-inset-bottom))}
-.splash .sp-brand,.bajando .sp-brand{position:absolute;top:calc(18px + env(safe-area-inset-top));left:24px;margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
-.splash .sp-brand svg,.bajando .sp-brand svg{display:none}
-.splash #spcanvas{flex:1;width:calc(100% + 48px);height:auto;min-height:0;margin:44px -24px 0}
-.splash canvas.fig3d{-webkit-mask-image:none;mask-image:none}
-.sp-hi{font-size:clamp(40px,12.5vw,54px);font-weight:650;letter-spacing:-.045em;line-height:.98}
-.sp-line{font-size:18px;font-weight:500;color:var(--mute);opacity:1;margin-top:10px}
+.bajando .sp-brand{position:absolute;top:calc(18px + env(safe-area-inset-top));left:24px;margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.bajando .sp-brand svg{display:none}
+/* La palabra se calienta de abajo arriba y queda al rojo; la figura va por delante, con el resplandor de la fragua a los pies */
+.splash{justify-content:flex-end;gap:0;overflow:hidden;padding:0 24px calc(40px + env(safe-area-inset-bottom));background:radial-gradient(75% 46% at 50% 40%,var(--luz1),var(--luz2) 50%,transparent),var(--bg)}
+.splash::after{content:"";position:absolute;inset:auto -20% -22%;height:62%;z-index:0;pointer-events:none;background:radial-gradient(50% 50% at 50% 60%,rgba(255,75,31,light-dark(.3,.42)),transparent);background:radial-gradient(50% 50% at 50% 60%,color-mix(in srgb,var(--fuego) 38%,transparent),transparent);animation:sp-brasa 3.4s ease-out both}
+.sp-word{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + min(12vh,104px));z-index:0;margin:0;text-align:center;font-size:min(32.5vw,24vh);font-weight:800;letter-spacing:-.065em;line-height:.9;padding-right:.05em;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(to top,#ff7a2a 0,var(--fuego) 36%,#ffc27a 45%,#a82208 53%,color-mix(in srgb,var(--ink) 13%,transparent) 64%);background-size:100% 280%;background-position:0 100%;animation:sp-calor 1.7s .15s cubic-bezier(.3,.1,.25,1) both}
+#spchispas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.splash #spcanvas{position:relative;z-index:2;flex:1;width:calc(100% + 48px);height:auto;min-height:0;margin:calc(env(safe-area-inset-top) + 4.5vh) -24px 0}
+.splash canvas.fig3d{z-index:2;-webkit-mask-image:none;mask-image:none;animation:sp-figura .9s ease-out backwards}
+.sp-txt{position:relative;z-index:3;padding-top:18px}
+.sp-txt p{margin:0}
+.sp-hola{font-size:18px;font-weight:550;letter-spacing:-.01em;animation:sp-sube .6s .35s cubic-bezier(.2,.7,.2,1) backwards}
+.sp-hi{margin-top:6px!important;font-size:clamp(44px,14vw,64px);font-weight:700;letter-spacing:-.05em;line-height:.96;text-wrap:balance;animation:sp-sube .7s .5s cubic-bezier(.2,.7,.2,1) backwards}
+.sp-line{font-size:18px;font-weight:500;color:var(--mute);opacity:1;margin-top:12px!important;animation:sp-sube .7s .65s cubic-bezier(.2,.7,.2,1) backwards}
+.sp-barra{position:absolute;z-index:3;left:0;right:0;bottom:0;height:4px;background:var(--fuego);transform-origin:0 50%;animation:sp-barra 3s linear both}
+.splash{transition:opacity .35s .2s ease,visibility 0s .55s}
+.splash>*{transition:opacity .22s ease-in,transform .3s ease-in}
+.splash.out>*{opacity:0}.splash.out .sp-word{transform:scale(1.12)}.splash.out .sp-txt{transform:translateY(-16px)}
+@keyframes sp-calor{from{background-position:0 0}to{background-position:0 100%}}
+@keyframes sp-brasa{from{opacity:0;transform:translateY(30%)}35%{opacity:1}to{opacity:.85}}
+@keyframes sp-figura{from{opacity:0;filter:brightness(.15)}}
+@keyframes sp-sube{from{opacity:0;transform:translateY(26px)}}
+@keyframes sp-barra{from{transform:scaleX(0)}}
+@media(min-width:900px){.sp-word{font-size:min(30vw,44vh);top:4vh}.splash{padding-inline:max(48px,8vw)}.splash #spcanvas{margin-inline:calc(-1*max(48px,8vw));width:100vw}}
+@media(max-height:620px){.sp-hi{font-size:40px}.sp-txt{padding-top:8px}}
+@media(prefers-reduced-motion:reduce){.sp-word,.splash::after,.splash canvas.fig3d,.sp-txt p,.sp-barra{animation:none}}
 .bajando{justify-content:flex-end;gap:0;padding-inline:24px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 .bajando h1{color:var(--ink);font-size:34px;font-weight:650;letter-spacing:-.045em;line-height:1.02}
 .bajando .bj-n{margin:0 0 26px -.03em;font-size:min(38vw,170px);font-weight:750;letter-spacing:-.065em;line-height:.84;color:var(--fuego);font-variant-numeric:tabular-nums;text-align:left}

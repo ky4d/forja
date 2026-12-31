@@ -76,7 +76,7 @@ export async function crear({ alCaer, alVolver }) {
     const meta = q.quieto ? (q.i % 2 ? .78 : 1) : j < 0 ? 1 : ej.fuerza[j];
     fuerza += (meta - fuerza) * (dt ? Math.min(1, dt * (q.quieto ? 2.2 : 7)) : 1);
     C.posar(ej.pose(q.t, C)); ej.coloca(eq, C);
-    const u = mt.userData.u; u.uForma.value.set(C.forma[0]); u.uForma.value.set(C.forma[1], 6); u.uFuerza.value = fuerza;
+    const u = mt.userData.u; u.uForma.value.set(C.forma[0]); u.uForma.value.set(C.forma[1], 7); u.uFuerza.value = fuerza;
     const o = cam.position.clone().sub(orb.target).setY(0).normalize(), d = new T.Vector3(o.z, 0, -o.x);
     luz.position.copy(orb.target).addScaledVector(o, 1.9).addScaledVector(d, -1.7).setY(3.6); luz.target.position.copy(orb.target);
     rel.position.copy(o).addScaledVector(d, 1.6).setY(.5); con.position.copy(o).multiplyScalar(-1.5).addScaledVector(d, .9).setY(1.4);

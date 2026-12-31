@@ -24,10 +24,15 @@ try{var t=JSON.parse(localStorage.getItem('forja.v1')||'{}').theme;if(t!=='siste
 </head>
 <body>
 <div id="splash" class="splash" role="status" aria-label="Abriendo Forja">
-  <div class="sp-brand"><svg viewBox="0 0 32 20" aria-hidden="true"><rect x="0" y="4" width="5" height="12" rx="1"/><rect x="5" y="1" width="5" height="18" rx="1"/><rect x="10" y="8.5" width="12" height="3"/><rect x="22" y="1" width="5" height="18" rx="1"/><rect x="27" y="4" width="5" height="12" rx="1"/></svg><b>Forja</b></div>
+  <p class="sp-word" aria-hidden="true">FORJA</p>
+  <canvas id="spchispas" aria-hidden="true"></canvas>
   <canvas id="spcanvas" aria-hidden="true"></canvas>
-  <p class="sp-hi" id="sphi">Hola</p>
-  <p class="sp-line" id="spline">Entrena con buena técnica</p>
+  <div class="sp-txt">
+    <p class="sp-hola" id="sphola"></p>
+    <p class="sp-hi" id="sphi">Forja</p>
+    <p class="sp-line" id="spline">Entrena con buena técnica</p>
+  </div>
+  <i class="sp-barra" aria-hidden="true"></i>
 </div>
 <header class="top">
   <div class="wrap bar">
