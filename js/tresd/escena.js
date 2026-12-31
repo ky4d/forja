@@ -23,8 +23,8 @@ export async function crear({ alCaer, alVolver }) {
   const el = r.domElement; el.className = 'fig3d'; el.setAttribute('role', 'img');
   // La rueda del ratón desplaza la página; para acercar con ella hay que pulsar Ctrl (o pellizcar en el panel táctil)
   el.addEventListener('wheel', e => { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true, passive: true });
-  const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 30), mt = material(ia, ib), C = new Cuerpo(cargar(bin), mt), eq = materiales();
-  C.mesh.castShadow = true; S.add(C.mesh); mt.roughness = .46;
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 30), K = cargar(bin), mt = material(ia, ib, K.huesos.length), C = new Cuerpo(K, mt), eq = materiales();
+  C.mesh.castShadow = true; C.mesh.customDepthMaterial = mt.sombra; mt.userData.u.uDq.value = C.dq; mt.userData.u.uFormas.value = K.formas; S.add(C.mesh); mt.roughness = .46;
   const mapa = Object.assign(document.createElement('canvas'), { width: ib.width, height: ib.height }).getContext('2d', { willReadFrequently: true }); mapa.drawImage(ib, 0, 0);
   const hemi = new T.HemisphereLight(0xffffff, 0x8d93a3, 1.15), luz = new T.DirectionalLight(0xfff6ee, 2.7), rel = new T.DirectionalLight(0xc9d8ff, .7), con = new T.DirectionalLight(0xffffff, 1.5);
   S.add(hemi, luz, luz.target, rel, con);
@@ -76,7 +76,7 @@ export async function crear({ alCaer, alVolver }) {
     const meta = q.quieto ? (q.i % 2 ? .78 : 1) : j < 0 ? 1 : ej.fuerza[j];
     fuerza += (meta - fuerza) * (dt ? Math.min(1, dt * (q.quieto ? 2.2 : 7)) : 1);
     C.posar(ej.pose(q.t, C)); ej.coloca(eq, C);
-    const u = mt.userData.u; C.cor[2] = 1; u.uCor.value = C.cor; u.uAlto.value = C.alto; u.uMedio.value = C.medio; u.uFuerza.value = fuerza;
+    const u = mt.userData.u; u.uForma.value.set(C.forma[0]); u.uForma.value.set(C.forma[1], 6); u.uFuerza.value = fuerza;
     const o = cam.position.clone().sub(orb.target).setY(0).normalize(), d = new T.Vector3(o.z, 0, -o.x);
     luz.position.copy(orb.target).addScaledVector(o, 1.9).addScaledVector(d, -1.7).setY(3.6); luz.target.position.copy(orb.target);
     rel.position.copy(o).addScaledVector(d, 1.6).setY(.5); con.position.copy(o).multiplyScalar(-1.5).addScaledVector(d, .9).setY(1.4);

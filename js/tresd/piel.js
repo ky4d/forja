@@ -1,19 +1,32 @@
 // Material del cuerpo: normal + sombra en una textura, músculo por texel en otra. El rojo sale de la tabla «activo»
 import * as T from './three.js'; import { GRUPOS } from './grupos.js';
-export function material(imgA, imgB) {
+export function material(imgA, imgB, huesos) {
   const a = new T.Texture(imgA), b = new T.Texture(imgB); a.needsUpdate = b.needsUpdate = true; a.minFilter = T.LinearMipmapLinearFilter;
   a.flipY = b.flipY = false; a.anisotropy = 4; b.magFilter = b.minFilter = T.NearestFilter; b.generateMipmaps = false;
-  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uBlanco: { value: 0 }, uFuerza: { value: 1 }, uCor: { value: [0, 0, 0] }, uAlto: { value: [0, 0] }, uMedio: { value: [0, 0] }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 aCor; attribute vec3 aCorN; attribute vec4 aAlto; attribute vec3 aAltoN; uniform float uAlto[2]; attribute vec4 aMedio; attribute vec3 aMedioN; uniform float uMedio[2]; uniform float uCor[3]; varying float vCara; varying float vAx;
-float pesoM(){ return aMedio.w < .5 ? 0. : aMedio.w < 1.5 ? uMedio[0] : uMedio[1]; }
-float pesoA(){ return aAlto.w < .5 ? 0. : aAlto.w < 1.5 ? uAlto[0] : uAlto[1]; }
-float peso(){ return aCor.w < .5 ? 0. : aCor.w < 1.5 ? uCor[0] : aCor.w < 2.5 ? uCor[1] : uCor[2]; }`)
+  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .56, metalness: 0, normalMap: a }), u = m.userData.u = { uId: { value: b }, uAct: { value: new Float32Array(32) }, uTam: { value: b.image.width }, uBlanco: { value: 0 }, uFuerza: { value: 1 }, uDq: { value: null }, uCara: { value: 1 }, uFormas: { value: null }, uForma: { value: new Float32Array(12) }, uNuevo: { value: 1 }, uClaro: { value: 0 } };
+  // Forma de la piel: correcciones esculpidas y mezcla de huesos. La usa también la sombra, para que coincidan
+  const forma = v => v.replace('#include <common>', `#include <common>
+#define HUESOS ${huesos}
+attribute vec4 aCor; attribute vec3 aCorN; attribute float aForma; uniform sampler2D uFormas; uniform float uForma[12]; uniform float uCara; varying float vCara; varying float vAx;
+attribute float aDoble; uniform vec4 uDq[HUESOS * 2]; vec4 dqR; vec4 dqT; vec3 fP; vec3 fN; float fS;
+void formas(){ fP = vec3(0.); fN = vec3(0.); fS = 0.; if (aForma == 0.) return; int i = int(abs(aForma) + .5), l = aForma > 0. ? 0 : 6, c = (i % 16) * 10, f = i / 16;
+for (int k = 0; k < 5; k++) { float w = uForma[l + k]; vec4 a = texelFetch(uFormas, ivec2(c + k * 2, f), 0); fP += w * a.xyz; fN += w * texelFetch(uFormas, ivec2(c + k * 2 + 1, f), 0).xyz; fS = a.w; } fS *= uForma[l + 5]; }
+vec3 gira(vec4 q, vec3 p){ return p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p); }
+void suma(float i, float w){ int k = int(i + .5) * 2; dqR += w * uDq[k]; dqT += w * uDq[k + 1]; }`)
     .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-objectNormal = normalize(objectNormal + aCorN * peso() + aAltoN * pesoA() + aMedioN * pesoM());`).replace('#include <begin_vertex>', `#include <begin_vertex>
-transformed += aCor.xyz * peso() + aAlto.xyz * pesoA() + aMedio.xyz * pesoM(); vAx = aCor.w > .5 && aCor.w < 2.5 ? smoothstep(.002, .016, length(aCor.xyz)) * peso() : 0.; vAx = max(vAx, smoothstep(.002, .03, length(aAlto.xyz)) * pesoA() + smoothstep(.002, .03, length(aMedio.xyz)) * pesoM()); vCara = uCor[2] * smoothstep(1.5, 1.53, position.y);`);
+formas(); objectNormal = normalize(objectNormal + aCorN * uCara + fN);
+dqR = vec4(0.); dqT = vec4(0.); suma(skinIndex.x, skinWeight.x); suma(skinIndex.y, skinWeight.y); suma(skinIndex.z, skinWeight.z); suma(skinIndex.w, skinWeight.w); float dqL = 1. / length(dqR); dqR *= dqL; dqT *= dqL;`)
+    .replace('#include <skinnormal_vertex>', `vec3 nDoble = gira(dqR, objectNormal);
+#include <skinnormal_vertex>
+objectNormal = mix(objectNormal, nDoble, aDoble);`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+transformed += aCor.xyz * uCara + fP; vAx = fS; vCara = uCara * smoothstep(1.5, 1.53, position.y);`)
+    .replace('#include <skinning_vertex>', `vec3 pDoble = gira(dqR, transformed) + 2. * (dqR.w * dqT.xyz - dqT.w * dqR.xyz + cross(dqR.xyz, dqT.xyz));
+#include <skinning_vertex>
+transformed = mix(transformed, pDoble, aDoble);`);
+  m.sombra = new T.MeshBasicMaterial(); m.sombra.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = forma(s.vertexShader); };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.vertexShader = forma(s.vertexShader);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vCara; varying float vAx; uniform sampler2D uId; uniform float uAct[32]; uniform float uTam; uniform float uFuerza; uniform float uNuevo; uniform float uClaro; uniform float uBlanco; float gActivo = 0.; float gSombra = 1.;
 vec3 tono(vec2 st){ int i = int(texture2D(uId, st).r * 255. + .5); int g = i & 31; float ten = (i & 32) != 0 ? 1. : 0.; float otro = (i & 64) != 0 || g == 0 ? 1. : 0.; return vec3(uAct[g] * (1. - ten * .82), ten, otro); }`)
@@ -31,7 +44,7 @@ if (uNuevo > .5) { // grafito y degradado de Forja: naranja arriba, rojo en medi
   if (uBlanco > .5) { // sobre la tarjeta roja: escayola blanca y músculos que trabajan en negro
     vec3 y0 = mix(vec3(.80, .77, .76), vec3(.92, .90, .89), c.y * .8); diffuseColor.rgb = mix(y0, mix(vec3(.20, .17, .18), vec3(.012, .013, .018), pr), si) * mix(vec3(.42, .24, .24), vec3(1.), sombra); gActivo = 0.; } }`)
     .replace('#include <emissivemap_fragment>', `if (uNuevo > .5) { float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.2); totalEmissiveRadiance += diffuseColor.rgb * gActivo * mix(.42, .26, uClaro) + mix(vec3(.30, .34, .42), vec3(.10, .11, .13), uClaro) * (1. - uBlanco * .6) * fr * gSombra; }`)
-    .replace('#include <normal_fragment_maps>', `vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy *= 1. - max(vAx * .6, vCara * .85); mapN.z = sqrt(max(.02, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);`);
+    .replace('#include <normal_fragment_maps>', `vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy *= 1. - max(vAx * .3, vCara * .85); mapN.z = sqrt(max(.02, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);`);
   };
   m.activa = mus => { u.uAct.value.fill(0); for (const [n, x] of Object.entries(mus)) u.uAct.value[GRUPOS.indexOf(n)] = x; };
   return m;
