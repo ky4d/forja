@@ -18,7 +18,7 @@ digest, lista = hashlib.sha256(), {}
 for f in files:
     data = (root / f).read_bytes()
     digest.update(f.encode()); digest.update(data)
-    lista[f] = hashlib.sha256(data).hexdigest()[:10]  # con esta huella solo se baja lo que cambia
+    lista[f] = hashlib.sha256(data).hexdigest()[:10] + f' {len(data)}'  # huella (solo se baja lo que cambia) y bytes (para la barra de descarga)
 lista = {'./': lista['index.html'], **lista}
 version = digest.hexdigest()[:10]
 

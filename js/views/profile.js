@@ -13,7 +13,7 @@ import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
 import { lineChart } from './charts.js';
 import { backupHTML, bindBackup, resetBackup } from './backup.js';
-import { estado, busca } from '../version.js';
+import { estado, busca, descarga } from '../version.js';
 import { motivo3D } from '../tresd/figura.js';
 import { THEMES, themePref, setTheme } from '../theme.js';
 import { savedSwaps, removeSwap } from '../logic/swap.js';
@@ -29,7 +29,8 @@ function version(caja) {
   estado().then(e => di(!e ? 'Esta copia aún no está guardada en el móvil.' : `Versión ${e.version.slice(0, 6)}. ${e.faltan ? `Faltan ${e.faltan} archivos por guardar: abre Forja con conexión.` : 'Guardada entera para usarla sin conexión.'}`));
   b.onclick = async () => {
     b.disabled = true; di('Buscando…'); const r = await busca(); b.disabled = false;
-    di({ nueva: 'Hay una versión nueva. Deja Forja abierta: te avisará cuando esté descargada.', igual: 'Ya tienes la última versión.', sin: 'No se ha podido buscar. Comprueba la conexión.' }[r]);
+    if (r === 'nueva') { descarga(); return; }
+    di({ igual: 'Ya tienes la última versión.', sin: 'No se ha podido buscar. Comprueba la conexión.' }[r]);
   };
 }
 const nf = (n, d = 1) => (+n).toLocaleString('es-ES', { maximumFractionDigits: d });

@@ -24,7 +24,8 @@ function todayLine() {
   } catch { return 'Entrena con buena técnica'; }
 }
 
-export function splash() {
+// `mirada` se cumple cuando se sabe si hay versión nueva: hasta entonces no se entra (5 s como mucho)
+export function splash(mirada) {
   const el = document.getElementById('splash');
   if (!el) return;
   if (document.documentElement.classList.contains('nosplash')) { el.remove(); return; }
@@ -44,6 +45,6 @@ export function splash() {
   };
   el.addEventListener('click', close);
   // Tiempo mínimo contado desde que se abrió la app
-  const wait = () => setTimeout(close, Math.max(0, MIN_MS - performance.now()));
+  const wait = () => Promise.race([mirada, new Promise(f => setTimeout(f, 5000))]).then(() => setTimeout(close, document.getElementById('bajando') ? 300 : Math.max(0, MIN_MS - performance.now()))); // con la pantalla de descarga encima, sobra
   document.readyState === 'complete' ? wait() : addEventListener('load', wait, { once: true });
 }

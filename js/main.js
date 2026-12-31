@@ -130,6 +130,11 @@ document.addEventListener('forja:ach', achBadge);
 setRender(go);
 addEventListener('hashchange', go);
 
+// Pantallas donde se está escribiendo algo que aún no se ha guardado
+const ESCRIBE = ['crear', 'formatos', 'intervalos', 'tests', 'importar'];
+// ¿Se puede parar para actualizar? No con un entreno, un descanso o un formulario a medias
+const libre = () => !activeWorkout() && !loadLive() && !freeActive() && !restActive() && !ESCRIBE.includes(route) && !document.querySelector('dialog[open]');
+
 function start(data) {
   const live = data?.workout || loadLive();
   if (live) restore(live);
@@ -141,15 +146,15 @@ const hot = window.claude?.hot;
 syncCustom();
 initTheme();
 initGloss();
-splash();
-hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
-hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
-
-// Modo sin conexión: guarda la app en el dispositivo cuando se abre desde su propia web
+// Modo sin conexión: guarda la app en el dispositivo cuando se abre desde su propia web y la mantiene al día
 // (en sitios donde no se permite, como una vista incrustada, simplemente no se activa).
+let mirada = Promise.resolve();
 try {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    vigilaVersion({ libre: () => !activeWorkout() && !freeActive() });
+    mirada = vigilaVersion({ libre }).catch(() => {});
     navigator.storage?.persist?.().catch(() => {});
   }
 } catch {}
+splash(mirada);
+hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
