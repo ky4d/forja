@@ -68,6 +68,7 @@ const near = (it, toks) => toks.every(t => isNum(t) ? where(it.pname + ' ' + it.
 const ALIAS = {
   'press-banca': 'banca bench press pecho plano', 'sentadilla-barra': 'squat back squat', sentadilla: 'squat air squat', flexiones: 'push up lagartijas', dominadas: 'pull up chin up',
   'peso-muerto': 'deadlift', 'elevacion-talones': 'gemelos pantorrillas calf raise', plancha: 'plank isometrico', crunch: 'abdominales encogimientos', burpees: 'burpi', 'saltar-comba': 'cuerda', 'jalon-pecho': 'polea alta dorsales lat pulldown',
+  'elevaciones-laterales': 'vuelos laterales deltoides lateral raise', 'fondos-paralelas': 'dips', zancada: 'lunge lunges estocadas desplantes', 'zancada-mancuernas': 'lunge lunges estocadas desplantes', 'gemelos-maquina': 'pantorrillas calf raise', contractora: 'pec deck peck deck aperturas mariposa fly',
 };
 const MUSCLE_ALIAS = { piernas: 'pierna cuadriceps muslo', gluteos: 'culo gluteo pierna', isquios: 'femoral isquios pierna', gemelos: 'pantorrilla pierna', espalda: 'dorsal dorsales', lumbares: 'espalda baja', hombros: 'deltoides', biceps: 'brazo brazos', triceps: 'brazo brazos', core: 'abdominales abdomen abs barriga', cardio: 'cardio resistencia' };
 

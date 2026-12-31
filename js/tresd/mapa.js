@@ -15,6 +15,7 @@ const M = {
   'prensa-piernas': 'prensa', 'extension-cuadriceps': 'extension', 'curl-femoral': 'femoral', 'press-pecho-maquina': 'pressMaquina',
   'press-inclinado-mancuernas': 'inclinado', 'curl-martillo': 'martillo', 'subida-cajon': 'cajon', 'press-frances': 'frances',
   'zancada-atras': 'zancadaAtras', 'sentadilla-sumo': 'sumo', 'buenos-dias': 'buenos', 'puente-isquios': 'puenteIsquios',
+  'elevaciones-laterales': 'laterales', 'fondos-paralelas': 'fondos', 'zancada-mancuernas': 'zancada', 'gemelos-maquina': 'gemelos', contractora: 'contractora',
   'estiramiento-isquios': 'mIsquios', 'estiramiento-cuadriceps': 'mCuadriceps', 'circulos-brazos': 'mCirculos', 'postura-nino': 'mNino', 'estiramiento-flexores': 'mFlexores',
   'estiramiento-pecho': 'mPecho', 'estiramiento-hombro': 'mHombro', 'estiramiento-triceps': 'mTriceps', 'estiramiento-dorsal': 'mDorsal', 'estiramiento-gemelos': 'mGemelos',
   'estiramiento-gluteo': 'mGluteo', 'rodillas-pecho': 'mRodillas', cobra: 'mCobra', 'balanceo-piernas': 'mBalanceo', gusano: 'mGusano',
@@ -29,7 +30,7 @@ const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bi
   'saltos-rodillas-pecho': [0, 1, null, .14], sprawl: [0, 1, 2, 1], 'saltos-cajon': [0, 1, null, 2, 3], 'remo-ergometro': [0, null, 2, null] };
 const FIN = { 'saltos-cajon': 4 }; // la última fase no vuelve por donde vino
 const GIRA = new Set(['circulos-brazos', 'saltar-comba', 'cuerdas-batalla', 'bici-estatica', 'cinta-correr']); // da la vuelta entera a ritmo constante, sin ir y volver
-const ALTERNA = new Set(['zancada', 'zancada-atras']); // cada repetición, una pierna
+const ALTERNA = new Set(['zancada', 'zancada-atras', 'zancada-mancuernas']); // cada repetición, una pierna
 
 export const quiere3D = () => store.get().figure !== '2d';
 export const clave3D = id => M[id] || null;

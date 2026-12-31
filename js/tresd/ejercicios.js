@@ -114,11 +114,12 @@ export const EJ = {
     }, coloca: enManos },
   zancada: { grupo: 'Pierna', nombre: 'Zancadas con mancuernas', cuadro: [1.95, 1.5], musculos: { cuadriceps: 1, gluteo: 1, gluteo_med: .45, aductores: .4, isquios: .35, soleo: .25, recto: .2 }, material: 'mancuernas', camara: [62, 7, 2.8, .84], fuerza: [.2, .65, .85, 1],
     fases: [[.4, 0, 'De pie, tronco recto'], [1.6, 1, 'Paso largo y baja en vertical'], [.25, 1, 'Rodilla trasera cerca del suelo'], [1.3, 0, 'Empuja con el pie de delante']],
-    pose(t, C) {
-      const u = sua(t / .6), b = sua((t - .3) / .7), zd = mix(-.035, .5, u), a = 52 * sua((t - .12) / .88), zb = C.J.bola.z - C.J.tobillo.z - .035; // delante sale la izquierda; la derecha gira sobre la punta
-      return { giro: eul(mix(3, 7, t)), pelvis: V(0, mix(alta(C, .1), .845, u) - .4 * b, mix(-.02, .075, u)), tronco: recto(-2, 0, -1), clav: lados(k => eul(0, 0, k * -1)),
+    pose(t0, C) { // negativo: la otra pierna
+      const t = Math.abs(t0), u = sua(t / .6), b = sua((t - .3) / .7), zd = mix(-.035, .5, u), a = 52 * sua((t - .12) / .88), zb = C.J.bola.z - C.J.tobillo.z - .035; // delante sale la izquierda; la derecha gira sobre la punta
+      const p = { giro: eul(mix(3, 7, t)), pelvis: V(0, mix(alta(C, .1), .845, u) - .4 * b, mix(-.02, .075, u)), tronco: recto(-2, 0, -1), clav: lados(k => eul(0, 0, k * -1)),
         pie: { L: { en: V(.1, .078 + .09 * Math.sin(Math.PI * u) * (1 - b), zd), polo: V(.04, .05, 1), giro: eul(-14 * Math.sin(Math.PI * u) * (1 - b), 4) }, R: { ...talon(C, -1, .1, zb, a), polo: V(-.04, -.15, 1) } },
         mano: lados(k => ({ en: A => A.clone().add(V(k * .055, -.534, .02)), dedos: V(k * .03, -1, .03), palma: V(-k, 0, 0), polo: V(k * .2, 0, -1) })) };
+      return t0 < 0 ? espejo(p) : p;
     }, coloca: enManos },
   empuje: { grupo: 'Pierna', nombre: 'Hip thrust con barra', cuadro: [1.25, 1.75], centroZ: .22, musculos: { gluteo: 1, isquios: .5, gluteo_med: .4, aductores: .35, cuadriceps: .3, recto: .25 }, material: 'banco', camara: [66, 10, 2.6, .4], fuerza: [.35, 1, 1, .6],
     fases: [[.35, 0, 'Escápulas en el borde del banco'], [1, 1, 'Empuja con los talones'], [.6, 1, 'Aprieta glúteos, mentón al pecho'], [1.3, 0, 'Baja controlando']],
@@ -380,7 +381,7 @@ export const EJ = {
     }, coloca() {} },
   zancadaLibre: { grupo: 'Pierna', nombre: 'Zancada', cuadro: [1.95, 1.5], musculos: { cuadriceps: 1, gluteo: 1, gluteo_med: .45, aductores: .4, isquios: .35, soleo: .25, recto: .2 }, material: 'nada', camara: [62, 7, 2.8, .84], fuerza: [.2, .65, .85, 1, .2, .65, .85, 1],
     fases: [[.3, 0, 'De pie, tronco recto'], [1.5, 1, 'Paso largo hacia delante y baja recto'], [.25, 1, 'Rodilla de delante sobre el tobillo'], [1.2, 0, 'Empuja con el talón de delante'], [.3, 0, 'Ahora, la otra pierna'], [1.5, -1, 'Paso largo hacia delante y baja recto'], [.25, -1, 'Rodilla trasera cerca del suelo'], [1.2, 0, 'Empuja con el talón de delante']],
-    pose(t, C) { const p = { ...EJ.zancada.pose(Math.abs(t), C), mano: sueltos }; return t < 0 ? espejo(p) : p; }, coloca() {} },
+    pose(t, C) { return { ...EJ.zancada.pose(t, C), mano: sueltos }; }, coloca() {} },
   zancadaAtras: { grupo: 'Pierna', nombre: 'Zancada hacia atrás', cuadro: [1.95, 1.5], centroZ: -.25, musculos: { cuadriceps: 1, gluteo: 1, gluteo_med: .45, isquios: .45, aductores: .35, soleo: .25, recto: .25 }, material: 'nada', camara: [62, 7, 2.8, .84], fuerza: [.2, .65, .85, 1, .2, .65, .85, 1],
     fases: [[.3, 0, 'De pie, pies a la anchura de la cadera'], [1.6, 1, 'Paso largo hacia atrás y baja'], [.25, 1, 'La rodilla de atrás casi toca el suelo'], [1.2, 0, 'Empuja con el talón de delante'], [.3, 0, 'Ahora, la otra pierna'], [1.6, -1, 'Paso largo hacia atrás y baja'], [.25, -1, 'Rodilla de delante sobre el tobillo'], [1.2, 0, 'Empuja con el talón de delante']],
     pose(t0, C) {

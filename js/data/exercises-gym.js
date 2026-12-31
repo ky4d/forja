@@ -277,4 +277,80 @@ export const GYM = [
       ],
     },
   },
+  // --- Pecho, hombro y pierna: cinco que ya tenían figura 3D -------------------
+  {
+    id: 'elevaciones-laterales', name: 'Elevaciones laterales', type: 'fuerza', primary: ['hombros'], secondary: [],
+    equip: ['mancuernas'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 60 },
+    desc: 'Subes las mancuernas hacia los lados hasta la altura de los hombros. Es el ejercicio que más trabaja la parte lateral del hombro, la que da anchura.',
+    steps: ['De pie, con una mancuerna en cada mano a los lados y las palmas mirando al cuerpo.', 'Codos un poco flexionados y fijos.', 'Sube los brazos hacia los lados, un poco por delante del cuerpo, hasta la altura de los hombros.', 'Aguanta un instante y baja despacio.'],
+    tips: ['Usa poco peso: con 12 repeticiones limpias basta.', 'Piensa en llevar los codos hacia fuera, no las manos hacia arriba.'],
+    mistakes: ['Balancear el cuerpo para subir.', 'Encoger los hombros hacia las orejas.', 'Subir las manos más que los codos.'],
+    breath: 'Espira al subir, inspira al bajar.',
+    anim: { // vista de frente: es un movimiento hacia los lados
+      hl: ['upper'], equip: { type: 'dumbbell' }, frames: [
+        { p: stand({ armN: [8, 12], armF: [-8, -12], legN: [5, 5], legF: [-5, -5, -90], anchor: null, root: [0, .95] }), hold: .15, d: 1, l: 'Sube hasta los hombros' },
+        { p: stand({ armN: [84, 88], armF: [-84, -88], legN: [5, 5], legF: [-5, -5, -90], anchor: null, root: [0, .95] }), hold: .3, d: 1.4, l: 'Baja despacio' },
+      ],
+    },
+  },
+  {
+    id: 'fondos-paralelas', name: 'Fondos en paralelas', type: 'fuerza', primary: ['pecho', 'triceps'], secondary: ['hombros'],
+    equip: ['paralelas'], level: 2, mode: 'reps', def: { sets: 3, reps: 8, rest: 90 },
+    desc: 'Con el cuerpo suspendido entre dos barras, bajas doblando los codos y subes hasta estirar los brazos. De los mejores ejercicios de empuje con tu propio peso.',
+    steps: ['Agarra las barras, sube con los brazos estirados y baja los hombros, lejos de las orejas.', 'Inclina un poco el tronco hacia delante y cruza los pies detrás.', 'Baja despacio hasta que los hombros queden casi a la altura de los codos.', 'Empuja las barras hasta estirar los brazos.'],
+    tips: ['Más inclinado trabaja más el pecho; más recto, el tríceps.', 'Si aún no te salen, usa una goma, la máquina asistida o los fondos en banco.'],
+    mistakes: ['Bajar demasiado y forzar el hombro.', 'Encoger los hombros.', 'Rebotar abajo o balancear las piernas.'],
+    breath: 'Inspira al bajar, espira al subir.',
+    anim: {
+      hl: ['upper', 'fore'], props: [{ type: 'line', a: [-.42, 1.05], b: [.42, 1.05], w: .035 }, { type: 'line', a: [-.36, 0], b: [-.36, 1.05], w: .035 }, { type: 'line', a: [.36, 0], b: [.36, 1.05], w: .035 }], frames: [
+        { p: { anchor: ['handN', 0, 1.05], torso: 8, arms: [-6, 2], legs: [-8, -70, 20] }, hold: .25, d: 1.3, l: 'Baja con control' },
+        { p: { anchor: ['handN', 0, 1.05], torso: 26, arms: [-78, 6], legs: [-4, -70, 20] }, hold: .2, d: 1, l: 'Empuja hasta estirar los brazos' },
+      ],
+    },
+  },
+  {
+    id: 'zancada-mancuernas', name: 'Zancadas con mancuernas', type: 'fuerza', primary: ['piernas', 'gluteos'], secondary: ['isquios', 'core'],
+    equip: ['mancuernas'], level: 1, mode: 'reps', def: { sets: 3, reps: 12, rest: 75 },
+    desc: 'La zancada de siempre con una mancuerna en cada mano: más carga para cuádriceps y glúteos sin necesidad de barra.',
+    steps: ['De pie, con una mancuerna en cada mano y los brazos estirados a los lados.', 'Da un paso largo hacia delante y baja recto.', 'Para cuando la rodilla de atrás casi toque el suelo, con la de delante sobre el tobillo.', 'Empuja con el pie de delante para volver y cambia de pierna.'],
+    tips: ['Cuenta las repeticiones de las dos piernas: 12 son 6 con cada una.', 'Deja las mancuernas quietas, colgando a los lados.'],
+    mistakes: ['Dar un paso demasiado corto.', 'Inclinar el tronco hacia delante por el peso.', 'Dejar que la rodilla de delante se vaya hacia dentro.'],
+    breath: 'Inspira al bajar, espira al subir.',
+    anim: {
+      hl: ['thigh', 'glute'], equip: { type: 'dumbbell' }, frames: [
+        { p: { anchor: ['ankleN', .3, .05], torso: 0, arms: [2, 2], legN: [35, -5], legF: { ik: [-.58, .16], bend: [.3, -1], foot: 0 } }, hold: .2, d: 1.2, l: 'Baja la rodilla de atrás hacia el suelo' },
+        { p: { anchor: ['ankleN', .3, .05], torso: 2, arms: [2, 2], legN: [80, -10], legF: { ik: [-.58, .16], bend: [.3, -1], foot: 0 } }, hold: .2, d: 1, l: 'Empuja con el pie de delante' },
+      ],
+    },
+  },
+  {
+    id: 'gemelos-maquina', name: 'Elevación de gemelos en máquina', type: 'fuerza', primary: ['gemelos'], secondary: [],
+    equip: ['maquina'], level: 0, mode: 'reps', def: { sets: 3, reps: 15, rest: 60 },
+    desc: 'De pie, con las almohadillas sobre los hombros y la punta de los pies en un escalón, subes y bajas los talones con carga y todo el recorrido.',
+    steps: ['Coloca los hombros bajo las almohadillas y la punta de los pies en el escalón.', 'Con las rodillas casi estiradas, deja bajar los talones hasta notar el estiramiento.', 'Sube los talones todo lo que puedas.', 'Aprieta un segundo arriba y baja despacio.'],
+    tips: ['Vale más el recorrido completo que mucho peso.', 'Reparte el apoyo entre el dedo gordo y el pequeño.'],
+    mistakes: ['Rebotar abajo.', 'Doblar las rodillas para ayudarte.', 'Hacer solo medio recorrido.'],
+    breath: 'Espira al subir, inspira al bajar.',
+    anim: {
+      hl: ['shin'], props: [{ type: 'box', x0: .04, x1: .34, h: .12 }, { type: 'line', at: 'shoulder', a: [-.12, .07], b: [.3, .07], w: .07 }], frames: [
+        { p: { anchor: ['toeN', .15, .17], torso: 0, arms: [20, 150], legs: [0, 0, 108] }, hold: .25, d: .8, l: 'Sube todo lo que puedas' },
+        { p: { anchor: ['toeN', .15, .17], torso: 0, arms: [20, 150], legs: [0, 0, 50] }, hold: .6, d: 1.4, l: 'Baja hasta estirar' },
+      ],
+    },
+  },
+  {
+    id: 'contractora', name: 'Contractora de pecho', type: 'fuerza', primary: ['pecho'], secondary: ['hombros'],
+    equip: ['maquina'], level: 0, mode: 'reps', def: { sets: 3, reps: 12, rest: 60 },
+    desc: 'Sentado con la espalda apoyada, juntas los brazos por delante como en un abrazo. Trabaja el pecho sin cansar apenas el tríceps: ideal para acabar.',
+    steps: ['Ajusta el asiento para que las asas queden a la altura del pecho.', 'Espalda apoyada, hombros abajo y codos un poco flexionados.', 'Junta los brazos por delante apretando el pecho.', 'Abre despacio hasta notar el pecho estirado, sin pasarte.'],
+    tips: ['Piensa en abrazar un árbol: los codos no cambian de ángulo.', 'Aguanta un segundo con las asas juntas.'],
+    mistakes: ['Abrir demasiado y forzar el hombro.', 'Doblar y estirar los codos como en un press.', 'Despegar la espalda del respaldo.'],
+    breath: 'Espira al juntar, inspira al abrir.',
+    anim: {
+      hl: ['upper', 'torso'], props: [SEAT, BACKREST], frames: [
+        { p: { ...SIT, torso: -6, arms: { ik: [.12, 1.02], bend: [-1, -.2] } }, hold: .25, d: 1.1, l: 'Junta los brazos por delante' },
+        { p: { ...SIT, torso: -6, arms: { ik: [.47, 1.02], bend: [0, -1] } }, hold: .4, d: 1.4, l: 'Abre despacio' },
+      ],
+    },
+  },
 ];

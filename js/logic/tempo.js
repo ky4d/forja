@@ -9,7 +9,7 @@ export const TEMPOS = [
   { id: '2-0-1', name: '2-0-1', desc: 'Con energía: 2 s frenando, sin pausa y 1 s de fuerza.' },
 ];
 // Ejercicios cuya animación empieza frenando el peso; los demás empiezan haciendo fuerza
-const BRAKE_FIRST = new Set(['sentadilla', 'sentadilla-barra', 'zancada', 'flexiones', 'press-banca', 'fondos-banco', 'sentadilla-bulgara', 'peso-muerto-rumano', 'sentadilla-goblet', 'press-banca-mancuernas', 'extension-triceps', 'flexiones-rodillas', 'flexiones-diamante', 'flexiones-pica', 'fondos-suelo', 'prensa-piernas', 'press-inclinado-mancuernas', 'press-frances', 'zancada-atras', 'sentadilla-sumo', 'buenos-dias']);
+const BRAKE_FIRST = new Set(['sentadilla', 'sentadilla-barra', 'zancada', 'flexiones', 'press-banca', 'fondos-banco', 'sentadilla-bulgara', 'peso-muerto-rumano', 'sentadilla-goblet', 'press-banca-mancuernas', 'extension-triceps', 'flexiones-rodillas', 'flexiones-diamante', 'flexiones-pica', 'fondos-suelo', 'prensa-piernas', 'press-inclinado-mancuernas', 'press-frances', 'zancada-atras', 'sentadilla-sumo', 'buenos-dias', 'fondos-paralelas', 'zancada-mancuernas']);
 
 export const tempoPref = () => TEMPOS.some(t => t.id === store.get().tempo) ? store.get().tempo : '';
 export const setTempoPref = id => store.set({ tempo: id });
