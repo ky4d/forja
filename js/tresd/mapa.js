@@ -18,10 +18,17 @@ const M = {
   'estiramiento-isquios': 'mIsquios', 'estiramiento-cuadriceps': 'mCuadriceps', 'circulos-brazos': 'mCirculos', 'postura-nino': 'mNino', 'estiramiento-flexores': 'mFlexores',
   'estiramiento-pecho': 'mPecho', 'estiramiento-hombro': 'mHombro', 'estiramiento-triceps': 'mTriceps', 'estiramiento-dorsal': 'mDorsal', 'estiramiento-gemelos': 'mGemelos',
   'estiramiento-gluteo': 'mGluteo', 'rodillas-pecho': 'mRodillas', cobra: 'mCobra', 'balanceo-piernas': 'mBalanceo', gusano: 'mGusano',
+  'sentadilla-salto': 'jSentadilla', burpees: 'jBurpee', 'rodillas-altas': 'jRodillas', 'talones-gluteo': 'jTalones', 'zancada-salto': 'jZancada', 'saltos-tijera': 'jTijera',
+  'boxeo-sombra': 'jBoxeo', 'saltos-rodillas-pecho': 'jPecho', sprawl: 'jSprawl', 'saltos-cajon': 'jCajon', 'kettlebell-swing': 'jSwing',
+  'saltar-comba': 'jComba', 'cuerdas-batalla': 'jCuerdas', 'remo-ergometro': 'jRemo', 'bici-estatica': 'jBici', 'cinta-correr': 'jCinta',
 };
 // Punto del recorrido (0 inicio, 1 final, −1 final con el otro lado) al empezar cada fase. Lo normal es ir y volver
-const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5] };
-const GIRA = new Set(['circulos-brazos']); // da la vuelta entera a ritmo constante, sin ir y volver
+const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5],
+  // con null no se para en esa fase: sigue de largo hasta la siguiente
+  'sentadilla-salto': [0, .5, 1, .6], burpees: [0, 1, 2, 1, -1, .35], 'rodillas-altas': [1, -1], 'talones-gluteo': [1, -1], 'zancada-salto': [1, null, -1, null], 'boxeo-sombra': [0, 1, 0, -1],
+  'saltos-rodillas-pecho': [0, 1, null, .14], sprawl: [0, 1, 2, 1], 'saltos-cajon': [0, 1, null, 2, 3], 'remo-ergometro': [0, null, 2, null] };
+const FIN = { 'saltos-cajon': 4 }; // la última fase no vuelve por donde vino
+const GIRA = new Set(['circulos-brazos', 'saltar-comba', 'cuerdas-batalla', 'bici-estatica', 'cinta-correr']); // da la vuelta entera a ritmo constante, sin ir y volver
 const ALTERNA = new Set(['zancada', 'zancada-atras']); // cada repetición, una pierna
 
 export const quiere3D = () => store.get().figure !== '2d';
@@ -33,7 +40,8 @@ export function recorrido(id, clip, t, reps = 0) {
   const fr = clip.frames, n = fr.length, P = PASOS[id] || [0, 1];
   let i = n - 1; while (i > 0 && fr[i].t0 > t) i--;
   if (GIRA.has(id)) return { t: t / (fr[n - 1].t0 + fr[n - 1].hold + fr[n - 1].d), a: 0, b: 1, quieto: false, i };
-  const u = t - fr[i].t0, a = P[i % P.length], b = P[(i + 1) % n % P.length], k = u < fr[i].hold ? 0 : Math.min(1, (u - fr[i].hold) / fr[i].d);
+  let j = i, e = i + 1; while (P[j % P.length] === null) j--; while (e < n && P[e % P.length] === null) e++;
+  const u = t - fr[j].t0, d = (e < n ? fr[e].t0 : fr[n - 1].t0 + fr[n - 1].hold + fr[n - 1].d) - fr[j].t0 - fr[j].hold, a = P[j % P.length], b = e < n ? P[e % P.length] : FIN[id] ?? P[0], k = u < fr[j].hold ? 0 : Math.min(1, (u - fr[j].hold) / d);
   const s = ALTERNA.has(id) && reps % 2 ? -1 : 1;
   return { t: (a + (b - a) * (.5 - .5 * Math.cos(Math.PI * k))) * s, a, b, quieto: a === b, i };
 }

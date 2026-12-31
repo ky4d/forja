@@ -27,6 +27,7 @@ const rodillaDe = (c, p, s) => ik(c.arrastra('pelvis', 'cadera', s), p.pie[s].en
 const arrodillada = (C, r) => ({ en: r.clone().add(V(0, .004, -C.L.pierna)), polo: V(0, -1, 1), giro: eul(168) });
 const pared = (m, x, z, ry) => { m.pared.position.set(x, 0, z); m.pared.rotation.y = ry * D; };
 
+export { pasa, fija, palma };
 export const MOVILIDAD = {
   mIsquios: { estira: 1, nombre: 'Estiramiento de isquiotibiales', cuadro: [1.95, 1.4], centroZ: .04, musculos: { isquios: 1, lumbares: .5, gluteo: .45, gemelos: .4 }, material: 'nada', camara: [100, 7, 2.8, .84], fuerza: [.3, .7, 1, .6],
     fases: [[.5, 0, ''], [1.6, 1, ''], [3, 1, ''], [1.6, 0, '']],

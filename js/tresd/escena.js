@@ -4,12 +4,13 @@ import * as T from './three.js';
 import { cargar, Cuerpo } from './cuerpo.js';
 import { EJ as FUERZA } from './ejercicios.js';
 import { MOVILIDAD } from './movilidad.js';
+import { CARDIO } from './cardio.js';
 import { materiales, USA } from './material.js';
 import { material } from './piel.js';
 import { GRUPOS } from './grupos.js';
 
 const NOMBRE = { pecho_sup: 'Pectoral superior', pecho: 'Pectoral', delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior', trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', manguito: 'Manguito rotador', biceps: 'Bíceps y braquial', triceps: 'Tríceps', antebrazo: 'Antebrazo', recto: 'Recto abdominal', oblicuos: 'Oblicuos', serrato: 'Serrato anterior', lumbares: 'Lumbares', gluteo: 'Glúteo mayor', gluteo_med: 'Glúteo medio', cuadriceps: 'Cuádriceps', aductores: 'Aductores', isquios: 'Isquiotibiales', gemelos: 'Gemelos', soleo: 'Sóleo', tibial: 'Tibial y peroneos', flexor_cadera: 'Flexores de cadera', cuello: 'Cuello' };
-const EJ = { ...FUERZA, ...MOVILIDAD };
+const EJ = { ...FUERZA, ...MOVILIDAD, ...CARDIO };
 const RAD = Math.PI / 180;
 const base = new URL('.', import.meta.url).href;
 const baja = async u => { const r = await fetch(base + u); if (!r.ok) throw Error(u); return r; };
@@ -94,7 +95,7 @@ export async function crear({ alCaer, alVolver }) {
       alTocar = tocar || null; el.setAttribute('aria-label', 'Figura 3D: ' + nombre); el.style.pointerEvents = tocar ? '' : 'none';
       if (k === clave) return;
       clave = k; ej = EJ[k]; ultimo = null; girado = false;
-      const usa = USA[ej.material]; for (const [n, g] of Object.entries(eq)) g.visible = usa.includes(n);
+      const usa = USA[ej.material]; for (const [n, g] of Object.entries(eq)) g.visible = usa.includes(n); eq.esterilla.position.set(0, 0, 0); eq.pared.rotation.y = 0; eq.kettleAsa.quaternion.identity();
       mt.activa(ej.musculos); eq.barra.userData.discosA(ej.discos || 1);
       const c = ej.camara; orb.target.set(0, c[3], ej.centroZ || 0); cam.position.copy(punto(c[0] * RAD, c[1] * RAD, 3)); viaje = null;
       if (W) ir(c[0], c[1], true); sucio = 4;
