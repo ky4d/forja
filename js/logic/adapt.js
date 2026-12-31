@@ -1,7 +1,9 @@
 // Plan que se adapta: ajusta cargas, volumen y recomendaciones a lo que de verdad
 // haces (series completadas, cómo te resultan las sesiones, sesiones perdidas y peso).
 import { EX } from '../data/exercises.js';
-import { lastKg } from './stats.js';
+import { lastKg, isWeighted } from './stats.js';
+import { homeOnly, maxKg, configured } from './kit.js';
+import { store } from './store.js';
 import { overrideKg } from './plateau.js';
 import { series } from './profile.js';
 import { planStart, planEnd, planDay, plannedBetween, weekPhase, goalsOf, daysOf, GOAL } from './planner.js';
@@ -17,7 +19,7 @@ const nf = n => (+n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const days = (a, b) => Math.round((b - a) / 864e5);
 
 // --- Carga por ejercicio (sobrecarga progresiva) ----------------------------
-export const stepOf = id => EX[id].equip.some(e => e === 'barra' || e === 'polea' || e === 'maquina') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : 2;
+export const stepOf = id => EX[id].equip.some(e => e === 'barra' || e === 'polea' || e === 'maquina') ? 2.5 : EX[id].equip.includes('kettlebell') ? 4 : EX[id].equip.includes('garrafas') ? 1 : 2;
 const roundTo = (n, s) => Math.max(s, Math.round(n / s) * s);
 
 // Sesiones recientes con ese ejercicio en las que se registró peso y objetivo de reps
@@ -42,8 +44,19 @@ export function backKg(hist, id) {
   return low < kg ? { kg: low, dir: -1, why: `Un ${c.pct} % menos: es la primera vez que lo haces desde la pausa de ${c.days} días` } : null;
 }
 
-// Peso propuesto para la próxima vez: { kg, dir: 1 | 0 | -1 | null, why }
-export function suggestKg(hist, id) {
+// Lo que haces en casa y en el gimnasio va por separado: con menos peso en casa no baja el del gimnasio
+function placeHist(hist, id, home) {
+  if (homeOnly(id) || !hist.some(h => h.home)) return hist;
+  const mine = hist.filter(h => !!h.home === home);
+  return mine.some(h => (h.log || []).some(s => s.ex === id && s.kg)) ? mine : hist;
+}
+// Peso propuesto para la próxima vez: { kg, dir: 1 | 0 | -1 | null, why }. home: hoy entrenas en casa
+export function suggestKg(hist, id, home = false) {
+  const r = suggest(placeHist(hist, id, home), id), here = home || homeOnly(id) || (configured() && store.get().goal?.equip === 'casa');
+  const top = here && isWeighted(id) ? maxKg(id) : null;
+  return top && r.kg > top ? { kg: top, dir: 0, why: `${nf(top)} kg es lo máximo que tienes en casa: haz más repeticiones o baja más despacio` } : r;
+}
+function suggest(hist, id) {
   const ov = overrideKg(hist, id);
   if (ov) return { kg: ov, dir: -1, why: 'Un 10 % menos para volver a subir, como elegiste para salir del estancamiento' };
   const back = backKg(hist, id);

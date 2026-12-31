@@ -38,6 +38,7 @@ import { render as comparar } from './views/compare.js';
 import { render as glosario, initGloss } from './views/gloss.js';
 import { render as mas, MORE } from './views/more.js';
 import { render as intervalos } from './views/intervals.js';
+import { render as casa } from './views/casa.js';
 import { slidePill, enterScreen } from './anim/motion.js';
 import { forgetCharts } from './views/charts.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
@@ -45,7 +46,7 @@ import { syncAchievements, unseenCount } from './logic/achievements.js';
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar, semana: week, ejercicio: exercise, formatos: formats, tests,
-  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos, mas,
+  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos, mas, casa,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
@@ -54,7 +55,7 @@ const GROUPS = {
   inicio: { routes: ['inicio', 'semana'] },
   ejercicios: { routes: ['ejercicios', 'sesiones', 'circuitos', 'semanal', 'mensual', 'crear', 'importar'],
     sub: [['ejercicios', 'Ejercicios'], ['sesiones', 'Sesiones'], ['circuitos', 'Circuitos'], ['semanal', 'Planes']] }, // «Crear» es un botón en cada lista
-  entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos', 'intervalos'], sub: [['entrenar', '‹ Entrenar']] },
+  entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos', 'intervalos', 'casa'], sub: [['entrenar', '‹ Entrenar']] },
   progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano', 'comparar', 'mas'],
     sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['historial', 'Historial'], ['mas', 'Más']] },
   perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos', 'pausa', 'glosario'],

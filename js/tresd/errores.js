@@ -113,6 +113,26 @@ export const FALLOS = {
   'fondos-suelo': [null, sube(20, siempre, { cam: [30, 12] })],
   'gemelos-maquina': [null, { zona: 'rodillas', cam: [95, 6], f: (p, e, t) => pelvis(p, -.07 * e * (1 - .6 * t), 0) }],
 };
+// Los de casa: muchos son los mismos fallos con otro material
+const F = FALLOS, manosAdelante = { zona: 'codos', cam: LADO, f: (p, e, t) => { const b = e * sua(t); p.mano = { ...p.mano }; for (const s of LR) enM(p, s, V(0, .06 * b, .11 * b)); } };
+const cae = { zona: 'cadera', cam: LADO, f: (p, e) => { pelvis(p, -.13 * e, -.02 * e); inclina(p, 15 * e); } };
+Object.assign(FALLOS, {
+  'remo-mochila': [{ zona: 'lumbar', cam: LADO, f: (p, e, t) => { const b = e * sua(t); inclina(p, -25 * b); pelvis(p, 0, .08 * b); } }, redonda(siempre, 22, 18, 12, .35)],
+  'remo-goma': [{ zona: 'lumbar', cam: LADO, f: (p, e, t) => inclina(p, e * (14 * (1 - t) - 26 * t)) }, redonda(inicio, 20, 20, 14, .1), sube(22, t => .3 + .7 * sua(t))],
+  'jalon-goma': [{ zona: 'lumbar', cam: LADO, f: (p, e, t) => { const b = e * sua(t); inclina(p, -20 * b); curva(p, -6 * b, -5 * b); } }, sube(22, abajo)],
+  'aperturas-goma': [sube(20, t => .35 + .65 * sua(t)), arquea(t => .3 + .7 * sua(t), 20, 10, .5)],
+  'remo-mesa': [cae, F['remo-invertido'][1]], 'remo-trx': [{ ...cae, f: (p, e) => { pelvis(p, -.09 * e, -.1 * e); inclina(p, 17 * e); } }, F['remo-invertido'][1]],
+  'curl-mochila': [vaiven(16), manosAdelante], 'curl-goma': [vaiven(17), manosAdelante],
+  'flexiones-pies-alto': F.flexiones.slice(0, 2), 'flexiones-manos-alto': F.flexiones.slice(0, 2), 'flexiones-mochila': F.flexiones.slice(0, 2),
+  'press-goma': F['press-militar'], 'laterales-garrafas': F['elevaciones-laterales'].slice(0, 2), 'sentadilla-mochila': F.sentadilla,
+  'sentadilla-silla': [null, valgo(abajo, -.13, ['L'])], 'puente-minibanda': F['puente-gluteos'],
+  'curl-femoral-toalla': [{ zona: 'cadera', cam: LADO, f: (p, e) => { inclina(p, 13 * e); curva(p, 4 * e, 2 * e, 0, -4 * e); } }, null],
+  'gemelo-escalon': [null, { zona: 'rodillas', cam: [95, 6], f: (p, e, t) => pelvis(p, -.07 * e * (1 - .6 * t), 0) }],
+  'plancha-lateral': [{ zona: 'cadera', cam: [6, 8], T: (t, e) => t * (1 - .8 * e) }, null],
+  'rueda-abdominal': [{ zona: 'lumbar', cam: LADO, f: (p, e, t) => { const b = e * sua(t); curva(p, -20 * b, -6 * b, 0, 0, .55); pelvis(p, -.05 * b, .02 * b); } }, null],
+  'plancha-fitball': [{ zona: 'lumbar', cam: LADO, f: (p, e) => { inclina(p, -15 * e); curva(p, -12 * e, 4 * e, 6 * e); } }, { zona: 'cadera', cam: LADO, f: (p, e) => inclina(p, 22 * e) }],
+  'paseo-garrafas': [sube(20, siempre, { cam: [20, 8] }), { zona: 'espalda', cam: LADO, f: (p, e) => { inclina(p, 14 * e); curva(p, 6 * e, 8 * e, 6 * e); } }],
+});
 // Cadera hundida en plancha alta: baja la pelvis y el pecho se queda arriba
 function hunde(p, e) { inclina(p, -9 * e); curva(p, -13 * e, 2 * e, 6 * e); pelvis(p, -.09 * e, 0); }
 // Cadera despegada del banco, con los hombros en su sitio

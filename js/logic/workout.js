@@ -52,7 +52,7 @@ export function buildSteps(session, mod = null, extra = null, techs = null, orde
           const members = g.filter((_, k) => ns[k] >= s);
           members.forEach(it => {
             const k = g.indexOf(it), n = ns[k];
-            const ss = { ...(g.length > 1 ? { superset: { k, n: g.length, label } } : {}), ...(it.painFrom ? { painFrom: it.painFrom, painZone: it.painZone } : {}) };
+            const ss = { ...(g.length > 1 ? { superset: { k, n: g.length, label } } : {}), ...(it.painFrom ? { painFrom: it.painFrom, painZone: it.painZone } : it.homeFrom ? { homeFrom: it.homeFrom, up: it.up } : {}), ...(it.slow ? { slow: true } : {}) };
             work(it.reps ? { ex: it.ex, mode: 'reps', reps: scale(it.reps, mod), set: s, of: n, block, ...ss }
               : { ex: it.ex, mode: 'time', secs: scale(it.secs, mod), set: s, of: n, block, ...ss });
           });

@@ -6,7 +6,7 @@ import { fold } from './fold.js';
 import { EX } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView, roomFor } from '../anim/view.js';
-import { buildSteps, totalSecs, circuitSession, plannedFor, mainOf } from '../logic/workout.js';
+import { buildSteps, totalSecs, circuitSession, plannedFor, mainOf, exercisesOf } from '../logic/workout.js';
 import { mountCanvases } from './ui.js';
 import { store } from '../logic/store.js';
 import { isWeighted, newRecords } from '../logic/stats.js';
@@ -29,6 +29,8 @@ import { ghostHTML, monthAgo } from '../logic/ghost.js';
 import { ZONES } from '../logic/pain.js';
 import { gymPref, gymLook, setGym } from '../logic/gym.js';
 import { todaySession } from '../logic/short.js';
+import { safety } from '../logic/casa.js';
+import { placePick, bindPlacePick } from './place.js';
 import { timePick, bindTimePick } from './timepick.js';
 import { favs, favFirst } from '../logic/favs.js';
 import { tempoPref, setTempoPref, nextTempo, canTempo } from '../logic/tempo.js';
@@ -68,7 +70,7 @@ export function startWorkout(session, mod = null) {
   // kg0: pesos ya decididos (los de una meta); techs: series especiales elegidas hoy
   // marks: series apuntadas; intro: antes de empezar se enseñan todos los ejercicios; from: a dónde volver si no empiezas
   W = { session, mod, swaps: {}, techs: {}, order: null, marks: [], intro: false, from: location.hash.slice(1), steps: buildSteps(session, mod), idx: 0, elapsed: 0, remaining: 0, reps: 0, running: true, done: false, auto: true, log: [], kg: { ...(session.kg0 || {}) }, sugg: {} };
-  W.intro = new Set(W.steps.filter(s => s.kind === 'work').map(s => s.ex)).size > 1;
+  W.intro = new Set(W.steps.filter(s => s.kind === 'work').map(s => s.ex)).size > 1 || safety(exercisesOf(session), session.home).length > 0;
   enter(0);
   unlockAudio();
   setVoice(false); W.announce = true;
@@ -89,7 +91,7 @@ function enter(i) {
   W.reps = 0;
   // Lo que se registrará de esta serie (editable): reps hechas y peso
   W.cur = s.kind === 'work' && s.mode === 'reps'
-    ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? (W.sugg[s.ex] ??= suggestKg(store.get().history, s.ex)).kg) : null }
+    ? { reps: s.reps, kg: isWeighted(s.ex) ? (W.kg[s.ex] ?? (W.sugg[s.ex] ??= suggestKg(store.get().history, s.ex, !!W.session.home)).kg) : null }
     : null;
   if (s.mini && W.cur?.kg) W.cur.kg = dropKg(s.ex, W.cur.kg, s.factor);
   persist();
@@ -128,7 +130,7 @@ export function render(app) {
   if (W.done) { renderSummary(app); return () => { finView?.destroy(); finView = null; }; }
   return W.intro ? renderIntro(app) : renderLive(app);
 }
-const kgOf = id => isWeighted(id) ? W.kg[id] ?? (W.sugg[id] ??= suggestKg(store.get().history, id)).kg : null;
+const kgOf = id => isWeighted(id) ? W.kg[id] ?? (W.sugg[id] ??= suggestKg(store.get().history, id, !!W.session.home)).kg : null;
 
 function renderIntro(app) {
   gymLook(gymPref());
@@ -155,12 +157,13 @@ function renderPicker(app) {
   const going = [...(intervalActive() ? [ivCard] : []), ...(formatActive() ? [fmCard] : [])];
   app.innerHTML = `<section class="wrap pad trainhub">
     <header class="phead2"><h1>Entrenar</h1></header>
-    ${p.session ? `<article class="todaymini config"><canvas data-ex="${mainOf(ts.session)[0]}" aria-hidden="true"></canvas><div><div class="hoyq"><strong>${esc(p.session.name)}</strong><span>Hoy, ${fmtMin(ts.secs)}</span></div>${timePick(ts)}</div><button class="btn primary" type="button" data-today>Empezar</button></article>` : ''}
+    ${p.session ? `<article class="todaymini config"><canvas data-ex="${mainOf(ts.session)[0]}" aria-hidden="true"></canvas><div><div class="hoyq"><strong>${esc(p.session.name)}</strong><span>Hoy, ${fmtMin(ts.secs)}</span></div>${placePick(ts, true)}${timePick(ts)}</div><button class="btn primary" type="button" data-today>Empezar</button></article>` : ''}
     ${going.length ? `<div class="restcards hub two2">${going.join('')}</div>` : ''}
     <h2>Por tu cuenta</h2>
     <div class="restcards hub two2">
       <a class="restcard" href="#libre"><span class="ic">${ICON.dumbbell}</span><span><strong>Entreno libre</strong><span>Series, reps y kilos a tu aire</span></span></a>
       <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
+      <a class="restcard" href="#casa"><span class="ic">${ICON.bolt}</span><span><strong>En casa</strong><span>Entrenos de 10, 20 y 30 min con lo que tengas</span></span></a>
     </div>
     ${recent.length ? `<h2>Repetir</h2>
     <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series`)).join('')}</div>` : ''}
@@ -183,6 +186,7 @@ function renderPicker(app) {
   </section>`;
   mountCanvases(app);
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(ts.session, ts.mod));
+  bindPlacePick(app, () => { const y = scrollY; renderPicker(app); scrollTo(0, y); });
   bindTimePick(app, () => { const y = scrollY; renderPicker(app); scrollTo(0, y); });
   app.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => navigate('ejercicio=' + b.dataset.fx));
   app.querySelector('[data-stretchall]').onclick = () => startWorkout(stretchS);
@@ -309,7 +313,7 @@ function renderLive(app) {
 
   function show() {
     const s = W.steps[W.idx], from = shown; shown = W.idx;
-    view.setTempo(s.kind === 'work' && s.mode === 'reps' ? tempoPref() : '');
+    view.setTempo(s.kind === 'work' && s.mode === 'reps' ? tempoPref() || (s.slow ? '3-1-1' : '') : '');
     const exId = s.kind === 'work' ? s.ex : s.next;
     if (exId && view.ex.id !== exId) view.set(EX[exId]);
     view.restart();
@@ -537,7 +541,7 @@ function renderLive(app) {
     say('Entrenamiento terminado. ¡Buen trabajo!');
     W.done = true;
     W.doneSets = W.log.filter(s => !s.mini).length;
-    const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log };
+    const entry = { date: iso(today()), id: W.session.id, name: W.session.name, secs: Math.round(W.elapsed), sets: W.doneSets, log: W.log, ...(W.session.home ? { home: true } : {}) };
     W.prs = newRecords(entry, store.get().history);
     W.entryDate = entry.date; W.rpe = null;
     // Unos estiramientos justo después de otro entreno no cuentan como otra sesión

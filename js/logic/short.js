@@ -6,6 +6,7 @@ import { tailorWarm } from './warmplan.js';
 import { tailorCool } from './stretch.js';
 import { applySwaps } from './swap.js';
 import { applyPain } from './pain.js';
+import { homeSession, homeToday, homeChoice } from './casa.js';
 import { CIRC } from '../data/routines.js';
 import { EX } from '../data/exercises.js';
 import { iso, today } from '../util.js';
@@ -16,10 +17,13 @@ let pick = null;
 export const todayMins = () => pick?.k === iso(today()) ? pick.mins : null;
 export const setTodayMins = mins => { pick = mins ? { k: iso(today()), mins } : null; };
 // Sesión de hoy tal como se va a hacer: { session, mod, secs, fit }
+// home: qué se ha cambiado por entrenar hoy en casa (null si no); choice: si tiene sentido elegir
 export function todaySession(p) {
+  const choice = homeChoice(p), home = choice && homeToday() ? homeSession(p.session) : null;
+  if (home) p = { ...p, session: home.session };
   const full = fullSecs(p.session, p.mod), opts = TIMES.filter(m => m * 60 < full - 150);
   const mins = opts.includes(todayMins()) ? todayMins() : null, fit = mins ? fitSession(p.session, p.mod, mins) : null;
-  return { session: fit ? fit.session : p.session, mod: fit ? null : p.mod, secs: fit ? fit.secs : totalSecs(buildSteps(p.session, p.mod)), fit, opts, mins, full };
+  return { session: fit ? fit.session : p.session, mod: fit ? null : p.mod, secs: fit ? fit.secs : totalSecs(buildSteps(p.session, p.mod)), fit, opts, mins, full, choice, home };
 }
 const secsOf = s => totalSecs(buildSteps(s));
 

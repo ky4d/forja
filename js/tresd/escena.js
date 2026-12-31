@@ -5,6 +5,7 @@ import { cargar, Cuerpo, eul } from './cuerpo.js';
 import { EJ as FUERZA, V, lados, llano, recto, alta } from './ejercicios.js';
 import { MOVILIDAD } from './movilidad.js';
 import { CARDIO } from './cardio.js';
+import { CASA } from './casa.js';
 import { FALLOS, falla, zonas } from './errores.js';
 import { NOMBRE } from './nombres.js';
 import { materiales, USA } from './material.js';
@@ -15,7 +16,7 @@ import { GRUPOS } from './grupos.js';
 const CUERPO = { nombre: 'Tu cuerpo', cuadro: [1.95, 1.05], musculos: {}, material: 'nada', camara: [24, 5, 2.8, .88], fuerza: [1, 1], fases: [[1, 0, ''], [1, 1, '']], coloca() {},
   pose: (t, C) => ({ giro: eul(2), pelvis: V(0, alta(C, .13, eul(2)), -.02), tronco: recto(-1, 0, -1, -2, -1), clav: lados(k => eul(0, 0, k * -1)), pie: llano(.13, -.035, 9), mano: lados(k => ({ en: A => A.clone().add(V(k * .16, -.497, .05)), dedos: V(k * .22, -1, .1), palma: V(-k * .8, 0, -.5), polo: V(k * .25, 0, -1), puno: .3 })) }) };
 FUERZA.prensa.pies = 128; // de frente los tapa la plataforma
-const EJ = { ...FUERZA, ...MOVILIDAD, ...CARDIO, cuerpo: CUERPO };
+const EJ = { ...FUERZA, ...MOVILIDAD, ...CARDIO, ...CASA, cuerpo: CUERPO };
 const RAD = Math.PI / 180;
 const base = new URL('.', import.meta.url).href;
 const baja = async u => { const r = await fetch(base + u); if (!r.ok) throw Error(u); return r; };

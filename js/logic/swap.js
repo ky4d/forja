@@ -11,8 +11,8 @@ import { isWeighted } from './stats.js';
 export const savedSwaps = () => store.get().swaps || {};
 
 // A qué ejercicio se cambia uno (siguiendo como mucho 3 cambios encadenados)
-export function swapOf(id, extra = null) {
-  const map = { ...savedSwaps(), ...(extra || {}) };
+export function swapOf(id, extra = null, saved = savedSwaps()) {
+  const map = { ...saved, ...(extra || {}) };
   let cur = id;
   for (let i = 0; i < 3 && map[cur] && EX[map[cur]] && map[cur] !== id; i++) cur = map[cur];
   return cur;
@@ -28,8 +28,9 @@ export function swapItem(it, to) {
 }
 
 // Sesión con las sustituciones aplicadas (no modifica la original)
+// En una sesión ya adaptada a casa no cuentan los cambios guardados: son para el gimnasio
 export function applySwaps(session, extra = null) {
-  const map = { ...savedSwaps(), ...(extra || {}) };
+  const saved = session.home ? {} : savedSwaps(), map = { ...saved, ...(extra || {}) };
   if (!Object.keys(map).length) return session;
   return {
     ...session,
@@ -37,10 +38,10 @@ export function applySwaps(session, extra = null) {
       if (b.circuit) {
         const c = b.def || CIRC[b.circuit];
         if (!c) return b;
-        const items = c.items.map(id => swapOf(id, extra));
+        const items = c.items.map(id => swapOf(id, extra, saved));
         return items.some((id, i) => id !== c.items[i]) ? { ...b, def: { ...c, items, from: c.items } } : b;
       }
-      return { ...b, items: b.items.map(it => swapItem(it, swapOf(it.ex, extra))) };
+      return { ...b, items: b.items.map(it => swapItem(it, swapOf(it.ex, extra, saved))) };
     }),
   };
 }

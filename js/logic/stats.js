@@ -4,9 +4,9 @@ import { EX } from '../data/exercises.js';
 import { addDays, mondayOf, iso, parseISO, today } from '../util.js';
 import { pausedWeek } from './pause.js';
 
-export const WEIGHTED = new Set(['barra', 'mancuernas', 'kettlebell', 'polea', 'maquina']);
+export const WEIGHTED = new Set(['barra', 'mancuernas', 'kettlebell', 'polea', 'maquina', 'mochila', 'garrafas']);
 export const isWeighted = id => EX[id]?.equip.some(e => WEIGHTED.has(e));
-const KG0 = { barra: 20, mancuernas: 8, kettlebell: 12 };
+const KG0 = { barra: 20, mancuernas: 8, kettlebell: 12, mochila: 6, garrafas: 5 };
 export const e1rm = (kg, reps) => kg * (1 + Math.min(reps, 12) / 30); // Epley, fiable hasta ~12 reps
 const round1 = n => Math.round(n * 10) / 10;
 

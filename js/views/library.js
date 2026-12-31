@@ -4,6 +4,7 @@ import { TYPES, MUSCLES, EQUIP } from '../data/catalog.js';
 import { exerciseCard, mountCanvases, bindOpen } from './ui.js';
 import { ICON } from './icons.js';
 import { favs, favFirst, isFav } from '../logic/favs.js';
+import { canHome, kitSet } from '../logic/kit.js';
 import { matches } from '../logic/search.js';
 import { esc, $, $$ } from '../util.js';
 
@@ -11,7 +12,8 @@ const TICON = { todos: ICON.grid, fav: ICON.star, fuerza: ICON.dumbbell, cardio:
 
 const f = { type: 'todos', muscle: '', equip: '', q: '' };
 
-export function render(app) {
+export function render(app, arg) {
+  if (arg === 'casa') Object.assign(f, { type: 'todos', muscle: '', equip: 'casa', q: '' });
   app.innerHTML = `<section class="wrap pad">
     <header class="phead2"><span class="ctype">${EXERCISES.length} movimientos, con su figura y su técnica</span><h1>Ejercicios</h1></header>
     <label class="searchbar">${ICON.search}<input id="fq" type="search" placeholder="Buscar: sentadilla, plancha, comba…" autocomplete="off" aria-label="Buscar ejercicio"></label>
@@ -20,7 +22,7 @@ export function render(app) {
     </div>
     <div class="frow2">
       <label class="pillsel"><span>Músculo</span><select id="fmuscle"><option value="">Todos</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
-      <label class="pillsel"><span>Material</span><select id="fequip"><option value="">Todo</option>${Object.entries(EQUIP).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <label class="pillsel"><span>Material</span><select id="fequip"><option value="">Todo</option><option value="casa">Puedo hacerlo en casa</option>${Object.entries(EQUIP).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
       <span class="rcount" id="rcount" role="status"></span>
     </div>
     <div class="grid exgrid" id="grid"></div>
@@ -31,10 +33,10 @@ export function render(app) {
 
   const grid = $('#grid', app);
   const draw = () => {
-    const list = favFirst(EXERCISES, 'ex').filter(e =>
+    const have = kitSet(), list = favFirst(EXERCISES, 'ex').filter(e =>
       (f.type === 'todos' || (f.type === 'fav' ? isFav('ex', e.id) : e.type === f.type)) &&
       (!f.muscle || e.primary.includes(f.muscle) || e.secondary.includes(f.muscle)) &&
-      (!f.equip || e.equip.includes(f.equip)) &&
+      (!f.equip || (f.equip === 'casa' ? canHome(e.id, have) : e.equip.includes(f.equip))) &&
       matches(f.q, e.name + ' ' + e.desc));
     $('#rcount', app).textContent = `${list.length} ${list.length === 1 ? 'ejercicio' : 'ejercicios'}`;
     grid.innerHTML = list.length ? list.map(exerciseCard).join('') : `<p class="empty">${f.type === 'fav' && !favs('ex').length ? 'Aún no tienes favoritos. Abre un ejercicio y toca la estrella para tenerlo aquí.' : 'Ningún ejercicio coincide con estos filtros.'}</p>`;

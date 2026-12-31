@@ -17,6 +17,8 @@ export const EQUIP = {
   corporal: 'Peso corporal', barra: 'Barra', mancuernas: 'Mancuernas', banco: 'Banco',
   dominadas: 'Barra de dominadas', kettlebell: 'Kettlebell', esterilla: 'Esterilla', cajon: 'Cajón', polea: 'Polea', maquina: 'Máquina', paralelas: 'Barras paralelas',
   comba: 'Comba', cuerdas: 'Cuerdas de batalla',
+  goma: 'Goma larga', minibanda: 'Minibanda', trx: 'TRX', rueda: 'Rueda abdominal', fitball: 'Fitball',
+  mochila: 'Mochila con peso', garrafas: 'Garrafas de agua', silla: 'Silla o sofá firme', mesa: 'Mesa resistente', escalon: 'Escalón', toalla: 'Toalla',
 };
 
 export const LEVELS = ['Principiante', 'Intermedio', 'Avanzado'];

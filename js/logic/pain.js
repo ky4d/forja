@@ -17,6 +17,7 @@ export const ZONES = {
 };
 
 const JUMPS = /salto|burpees|rodillas-altas|zancada-salto|saltos|comba|sprawl|talones-gluteo|cinta-correr/;
+export const jumps = id => JUMPS.test(id);
 
 // Zonas que carga un ejercicio, deducidas de sus músculos, material y tipo de movimiento
 export function zonesOf(id) {
@@ -24,6 +25,7 @@ export function zonesOf(id) {
   if (!e || e.type === 'movilidad') return [];
   const pri = new Set(e.primary), all = new Set([...e.primary, ...e.secondary]), z = new Set();
   const bar = e.equip.includes('barra') || e.equip.includes('kettlebell');
+  if (id === 'paseo-garrafas') return ['hombro', 'lumbar'];
   if (all.has('hombros') || pri.has('pecho') || pri.has('triceps') || /dominadas|jalon|fondos/.test(id)) z.add('hombro');
   if (pri.has('biceps') || pri.has('triceps') || /flexiones|fondos|plancha|toques|mountain|burpees/.test(id)) z.add('codo');
   if (all.has('lumbares') || (bar && ['piernas', 'isquios', 'gluteos'].some(m => pri.has(m)))) z.add('lumbar');

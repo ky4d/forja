@@ -18,7 +18,7 @@ export function overview(steps, idx = 0, marks = null, started = true) {
     if (s.mini) return;
     const group = groupOf(s.u), key = `${group}|${s.round ? k % (s.per ?? 1e9) : s.superset?.k ?? 0}|${s.ex}`;
     let x = by.get(key);
-    if (!x) { x = { key, group, ex: s.ex, block: s.block, mode: s.mode, reps: s.reps, secs: s.secs, round: !!s.round, superset: s.superset?.label || '', tech: '', painFrom: s.painFrom, of: 0, done: 0, past: 0, now: false }; by.set(key, x); items.push(x); }
+    if (!x) { x = { key, group, ex: s.ex, block: s.block, mode: s.mode, reps: s.reps, secs: s.secs, round: !!s.round, superset: s.superset?.label || '', tech: '', painFrom: s.painFrom, homeFrom: s.homeFrom, up: s.up, slow: !!s.slow, of: 0, done: 0, past: 0, now: false }; by.set(key, x); items.push(x); }
     x.of++; if (s.tech) x.tech = s.tech;
     if (i < idx) x.past++;
     if (marks ? marks.includes(mark) : i < idx) x.done++;

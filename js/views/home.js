@@ -22,6 +22,7 @@ import { todayChanges } from './pain.js';
 import { ICON } from './icons.js';
 import { todaySession } from '../logic/short.js';
 import { timePick, bindTimePick } from './timepick.js';
+import { placePick, bindPlacePick } from './place.js';
 import { dueTests } from '../logic/tests.js';
 import { lagging, status, weekWork, all as targets } from '../logic/targets.js';
 import { weekVolume } from '../logic/volume.js';
@@ -126,7 +127,7 @@ export function render(app) {
     <div class="wrap">
     <section class="hoydet" aria-label="Detalles de hoy">
       <p><b>${esc(p.source)}${p.week != null ? `, semana ${p.week + 1}` : ''}.</b> ${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : p.mod?.adjusted ? p.mod.adjusted.note : s.desc) : off ? 'Descansa: tu racha está a salvo y el plan seguirá donde lo dejaste.' : 'Recuperar también es entrenar.'}</p>
-      ${ts ? timePick(ts) : ''}
+      ${ts ? placePick(ts) + timePick(ts) : ''}
       ${off ? '<a class="btn small" href="#pausa">Cambiar la pausa</a>' : '<a class="btn small" href="#sesiones">Elegir otra sesión</a>'}
     </section>
 
@@ -178,9 +179,10 @@ export function render(app) {
   }
   $('#start', app).onclick = () => startWorkout(s, mod);
   bindBack(app, () => { v.destroy(); render(app); scrollTo(0, 0); });
+  bindPlacePick(app, () => { const y = scrollY; v.destroy(); render(app); scrollTo(0, y); });
   bindTimePick(app, () => { const y = scrollY; v.destroy(); render(app); scrollTo(0, y); });
   $('#resume', app)?.addEventListener('click', () => navigate('entrenar'));
-  $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; startWorkout(w.session, w.mod); });
+  $$('[data-i]', app).forEach(b => b.onclick = () => { const w = week[+b.dataset.i]; if (ts?.home && iso(w.d) === iso(d0)) startWorkout(s, mod); else startWorkout(w.session, w.mod); });
   intakeCard($('#intake', app), () => { const x = $('#hy-intake summary .tx span', app); if (x) x.textContent = intakeLine(); });
   $$('[data-rep]', app).forEach(b => b.onclick = () => { const s = repeatSession(hist[+b.dataset.rep]); if (s) startWorkout(s); });
 }

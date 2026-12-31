@@ -8,6 +8,8 @@ import { totalSecs } from '../logic/workout.js';
 import { specialName } from '../logic/special.js';
 import { mountCanvases, openExercise } from './ui.js';
 import { ICON } from './icons.js';
+import { safety } from '../logic/casa.js';
+import { homeGear } from '../logic/kit.js';
 import { esc, $, $$, fmtMin } from '../util.js';
 
 const nf = n => n.toLocaleString('es-ES');
@@ -24,7 +26,7 @@ function listHTML(items, kgOf, can = []) {
     const st = { now: x.done ? `Ahora · ${x.done} de ${x.of}` : 'Ahora', done: 'Hecho', skip: x.done ? `${x.done} de ${x.of}` : 'Saltado', todo: x.done ? `${x.done} de ${x.of}` : '' }[x.state];
     const go = can.includes(x.group) && !seen.has(x.group); seen.add(x.group);
     out.push(`<li class="plrow ${x.state}"${x.now ? ' aria-current="step"' : ''}><button class="plopen" type="button" data-pl="${x.ex}"><canvas data-ex="${x.ex}" aria-hidden="true"></canvas>
-      <span class="tx"><strong>${esc(EX[x.ex].name)}</strong><span>${esc(dose(x, kgOf(x.ex)))}${x.tech ? ` · ${esc(specialName(x.tech).toLowerCase())}` : ''}</span>${x.painFrom ? `<small>En lugar de ${esc(EX[x.painFrom].name)}, por tu molestia</small>` : ''}</span></button>
+      <span class="tx"><strong>${esc(EX[x.ex].name)}</strong><span>${esc(dose(x, kgOf(x.ex)))}${x.tech ? ` · ${esc(specialName(x.tech).toLowerCase())}` : ''}</span>${x.painFrom ? `<small>En lugar de ${esc(EX[x.painFrom].name)}, por tu molestia</small>` : x.up ? `<small>Subes de nivel: ya dominas ${esc(EX[x.up].name)}</small>` : x.homeFrom ? `<small>En lugar de ${esc(EX[x.homeFrom].name)}</small>` : ''}${x.slow ? '<small>Baja contando tres</small>' : ''}</span></button>
       ${st ? `<span class="plst">${x.state === 'done' ? ICON.check : ''}${st}</span>` : ''}${go ? `<button class="btn small plgo" type="button" data-plgo="${x.group}">Hacer ahora</button>` : ''}</li>`);
   }
   if (block !== null) out.push('</ol></section>');
@@ -35,10 +37,12 @@ const bind = root => $$('[data-pl]', root).forEach(b => b.onclick = () => openEx
 // Pantalla de antes de empezar. Devuelve cómo desmontarla
 export function planIntro(app, { session, steps, kgOf, onStart, onCancel }) {
   const items = overview(steps, 0, [], false), nEx = new Set(items.map(x => x.ex)).size, nSets = items.reduce((t, x) => t + x.of, 0);
-  const kit = [...new Set(items.flatMap(x => EX[x.ex].equip))].filter(q => q !== 'corporal').map(q => EQUIP[q]);
+  const cuida = safety([...new Set(items.map(x => x.ex))], session.home);
+  const kit = [...new Set(items.flatMap(x => session.home ? homeGear(x.ex) : EX[x.ex].equip))].filter(q => q !== 'corporal').map(q => EQUIP[q]);
   app.innerHTML = `<section class="wrap pad plpage icx"><button class="link exback" type="button" id="plback">‹ Volver</button>
     <header class="phead2"><span class="ctype">${fmtMin(totalSecs(steps))}, ${nEx} ${nEx === 1 ? 'ejercicio' : 'ejercicios'} y ${nSets} ${items.every(x => x.round) ? 'intervalos' : 'series'}</span><h1>${esc(session.name)}</h1></header>
     ${kit.length ? `<p class="muted plkit"><b>Necesitas:</b> ${esc(kit.join(', ').toLowerCase())}.</p>` : ''}
+    ${cuida.length ? `<section class="cuida" aria-label="Antes de empezar"><h2>Antes de empezar</h2><ul>${cuida.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
     ${listHTML(items, kgOf)}
     <div class="pldock"><button class="btn primary wide" type="button" id="plgo">Empezar</button></div></section>`;
   const views = mountCanvases(app); bind(app);

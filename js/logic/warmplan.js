@@ -25,7 +25,7 @@ export function warmItems(load) {
 // Cambia el calentamiento fijo de una sesión (bloque warm) por uno a medida de su parte principal
 export function tailorWarm(session) {
   const i = session.blocks.findIndex(b => b.warm);
-  if (i < 0) return session;
+  if (i < 0 || session.blocks[i].fixed) return session;
   const main = session.blocks.filter(b => !b.warm && !b.cool);
   const blocks = session.blocks.slice(); blocks[i] = { ...blocks[i], name: 'Calentamiento a medida', items: warmItems(loadOfSession({ blocks: main })), tailored: true };
   return { ...session, blocks };

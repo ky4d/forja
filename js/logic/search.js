@@ -69,6 +69,10 @@ const ALIAS = {
   'press-banca': 'banca bench press pecho plano', 'sentadilla-barra': 'squat back squat', sentadilla: 'squat air squat', flexiones: 'push up lagartijas', dominadas: 'pull up chin up',
   'peso-muerto': 'deadlift', 'elevacion-talones': 'gemelos pantorrillas calf raise', plancha: 'plank isometrico', crunch: 'abdominales encogimientos', burpees: 'burpi', 'saltar-comba': 'cuerda', 'jalon-pecho': 'polea alta dorsales lat pulldown',
   'elevaciones-laterales': 'vuelos laterales deltoides lateral raise', 'fondos-paralelas': 'dips', zancada: 'lunge lunges estocadas desplantes', 'zancada-mancuernas': 'lunge lunges estocadas desplantes', 'gemelos-maquina': 'pantorrillas calf raise', contractora: 'pec deck peck deck aperturas mariposa fly',
+  'remo-mochila': 'casa espalda libros', 'remo-goma': 'casa banda elastica', 'jalon-goma': 'casa banda elastica puerta dominada', 'aperturas-goma': 'casa banda elastica band pull apart postura', 'remo-mesa': 'casa remo invertido dominada australiana', 'remo-trx': 'casa suspension cintas',
+  'curl-mochila': 'casa libros', 'curl-goma': 'casa banda elastica', 'curl-toalla': 'casa', 'flexiones-pies-alto': 'casa declinadas push up sofa', 'flexiones-manos-alto': 'casa inclinadas push up sofa', 'flexiones-mochila': 'casa lastradas push up', 'press-goma': 'casa banda elastica militar',
+  'laterales-garrafas': 'casa agua vuelos', 'sentadilla-mochila': 'casa squat libros', 'sentadilla-silla': 'casa pistol squat una pierna', 'curl-femoral-toalla': 'casa slider deslizante', 'paso-lateral-banda': 'casa abductores monster walk', 'puente-minibanda': 'casa glute bridge abductores',
+  'gemelo-escalon': 'casa escalera pantorrilla', 'plancha-lateral': 'casa side plank oblicuos', 'rueda-abdominal': 'casa ab wheel', 'plancha-fitball': 'casa pelota suiza', 'paseo-garrafas': 'casa farmer walk granjero agarre',
 };
 const MUSCLE_ALIAS = { piernas: 'pierna cuadriceps muslo', gluteos: 'culo gluteo pierna', isquios: 'femoral isquios pierna', gemelos: 'pantorrilla pierna', espalda: 'dorsal dorsales', lumbares: 'espalda baja', hombros: 'deltoides', biceps: 'brazo brazos', triceps: 'brazo brazos', core: 'abdominales abdomen abs barriga', cardio: 'cardio resistencia' };
 
@@ -79,6 +83,8 @@ export const SECTIONS = [
     ['libre', 'Entreno libre', 'Apunta series, reps y kilos a tu aire', 'dumbbell', 'registro anotar series por mi cuenta'],
     ['cardio', 'Cardio', 'Tiempo, distancia y ritmo', 'heart', 'correr carrera bici remo nadar caminar eliptica patinar senderismo kilometros cronometro cinta'],
     ['intervalos', 'Cardio por intervalos', '6 × 400 m, 8 × 1 min… con pitidos', 'timer', 'series carrera correr hiit cambios de ritmo cinta bici remo fartlek'],
+    ['casa', 'En casa', 'Entrenos rápidos y sesiones con lo que tengas', 'bolt', 'casa hogar sin gimnasio rapido 10 20 30 minutos sin saltos vecinos'],
+    ['casa', 'Mi material de casa', 'Qué tienes y cuánto pesa', 'dumbbell', 'mancuernas gomas mochila garrafas silla equipo peso', '#c-mat'],
     ['formatos', 'Formatos', 'EMOM, AMRAP y Tabata con récord', 'bolt', 'emom amrap tabata contra el reloj crossfit'],
     ['descanso', 'Temporizador de descanso', 'Cuenta atrás con aviso', 'timer', 'cronometro pausa sonido pitido segundos'],
     ['discos', 'Calculadora de discos', 'Qué poner en cada lado de la barra', 'disc', 'pesas placas barra kilos cargar mi gimnasio'],

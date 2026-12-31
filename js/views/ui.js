@@ -20,6 +20,8 @@ import { quiere3D, clave3D } from '../tresd/mapa.js';
 import { falla3D } from '../tresd/figura.js';
 import { navigate } from '../nav.js';
 import { store } from '../logic/store.js';
+import { ladderOf, mastered, step, chosen, choose, safety } from '../logic/casa.js';
+import { canHome } from '../logic/kit.js';
 
 export const typeName = id => TYPES.find(t => t.id === id)?.name ?? id;
 export const levelDots = n => `<span class="lvl" title="${LEVELS[n]}" aria-label="Nivel ${LEVELS[n]}">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -64,6 +66,14 @@ function altHTML(ex) {
     <div class="ilist dalts">${alts.map(a => `<button class="irow2" type="button" data-alt="${a.ex.id}"><span class="tx"><strong>${esc(a.ex.name)}</strong><span>${esc(a.why)} · ${esc(equipText(a.ex))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : '';
 }
 
+// Niveles del mismo movimiento, del más fácil al más difícil
+function nivHTML(ex) {
+  const l = ladderOf(ex.id), up = mastered(ex.id) && step(ex.id, 1), mio = chosen(ex.id);
+  return `<p class="small muted">${up ? `Ya lo dominas: prueba ${esc(EX[up].name)}.` : 'Cuando hagas 15 repeticiones o 45 segundos en todas las series dos días seguidos, en casa subirás al siguiente.'}</p>
+    <ol class="nivs">${l.map(id => `<li${id === ex.id ? ' aria-current="step"' : ''}><button type="button" ${id === ex.id ? 'disabled' : `data-alt="${id}"`}><strong>${esc(EX[id].name)}</strong><span>${id === ex.id ? 'Estás aquí' : esc(equipText(EX[id]))}${id === mio ? ', el que has elegido' : ''}</span></button></li>`).join('')}</ol>
+    ${canHome(ex.id) ? `<button class="btn small" type="button" id="dniv" aria-pressed="${mio === ex.id}">${mio === ex.id ? 'Quitar como mi nivel' : 'Usar este nivel en casa'}</button>` : ''}`;
+}
+
 // plain: solo consultar (desde la lista del entreno en curso), sin el botón de practicarlo
 export function openExercise(ex, { plain = false } = {}) {
   const dlg = $('#dlg'); dlg.closingFx?.();
@@ -85,6 +95,7 @@ export function openExercise(ex, { plain = false } = {}) {
       </div>
       <div class="fi-info">
         ${hurts(ex.id) ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[hurts(ex.id)].de)} y este ejercicio la carga: en tus sesiones se cambia por una alternativa.</p>` : ''}
+        ${safety([ex.id]).map(t => `<p class="cuida1">${esc(t)}</p>`).join('')}
         ${row('como', 'Cómo se hace', `<p class="lead">${esc(ex.desc)}</p><ol class="fi-steps">${ex.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol><p class="muted"><b>Respiración.</b> ${esc(ex.breath)}</p>`)}
         ${row('errores', 'Consejos y errores', `<ul class="marks ok">${ex.tips.map(s => `<li>${ICON.check}<span>${esc(s)}</span></li>`).join('')}</ul><h3>Evita esto</h3><ul class="marks no">${ex.mistakes.map((s, i) => fallos[i] ? `<li><button type="button" class="fi-ver" data-fallo="${i}">${ICON.x}<span>${esc(s)}</span><em>Ver</em></button></li>` : `<li>${ICON.x}<span>${esc(s)}</span></li>`).join('')}</ul>`, fallos.some(Boolean) ? 'Míralos en la figura' : '')}
         ${row('ritmo', 'Velocidad y ritmo', `<p class="small muted">Velocidad de la figura</p><div class="seg dspeed" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}">${speedName(s)}</button>`).join('')}</div>
@@ -97,6 +108,7 @@ export function openExercise(ex, { plain = false } = {}) {
           ${tile('Nivel', esc(LEVELS[ex.level]))}
           ${tile('Recomendado', `${prescription(d)}, descanso de ${d.rest} s`)}
         </dl>`)}
+        ${ladderOf(ex.id) ? row('niv', 'Más fácil o más difícil', nivHTML(ex), `Nivel ${ladderOf(ex.id).indexOf(ex.id) + 1} de ${ladderOf(ex.id).length}`) : ''}
         ${row('nota', 'Tu nota', '<div id="dnote" class="notebox"></div>')}
         ${alts ? row('alt', 'Alternativas', alts) : ''}
         <button class="lrow" type="button" id="dhist"><span class="tx"><strong>Tu historial</strong></span><span class="fi-n">${n ? `${n} ${n === 1 ? 'sesión' : 'sesiones'}` : 'Aún nada'}</span><span class="chev" aria-hidden="true">›</span></button>
@@ -154,6 +166,7 @@ export function openExercise(ex, { plain = false } = {}) {
   dlg.onclick = e => { if (e.target === dlg) slide(); };
   dlg.onclose = () => v.destroy();
   if (plain) $('#dback', dlg).onclick = slide; else $('#dtrain', dlg).onclick = () => { close(); startWorkout(exerciseSession(ex)); };
+  const niv = $('#dniv', dlg); if (niv) niv.onclick = () => { choose(ex.id); const m = chosen(ex.id) === ex.id; niv.textContent = m ? 'Quitar como mi nivel' : 'Usar este nivel en casa'; niv.setAttribute('aria-pressed', m); };
   $$('[data-alt]', dlg).forEach(x => x.onclick = () => { v.destroy(); openExercise(EX[x.dataset.alt], { plain }); });
   if (!dlg.open) dlg.showModal();
 }

@@ -136,6 +136,7 @@ export function compile(anim) {
     if (pr.type === 'cable') { if (pr.px != null) grow([pr.px, pr.y]); grow([pr.x - .05, 0]); grow([pr.x + .05, Math.max(pr.y, pr.top ?? pr.y) + .06]); }
     if (pr.type === 'rower') { grow([-.75, 0]); grow([1.12, .64]); }
     if (pr.type === 'bike') { grow([-.3, 0]); grow([.85, 1.2]); }
+    if (pr.type === 'ball') { grow([pr.x + pr.r, 0]); }
     if (pr.type === 'treadmill') { grow([-.8, 0]); grow([1.08, 1.3]); }
   }
   clip.bbox = b;
@@ -186,6 +187,7 @@ export function drawScene(ctx, W, H, clip, pose, pal, room) {
   for (const pr of clip.props) {
     if (pr.type === 'mat') rect(pr.x0, 0, pr.x1, .025, pal.mat);
     if (pr.type === 'box' || pr.type === 'wall') rect(pr.x0, 0, pr.x1, pr.h, pal.prop);
+    if (pr.type === 'ball') dot([pr.x, pr.r], pr.r, pal.prop);
     if (pr.type === 'bench') {
       rect(pr.x0, pr.h - .07, pr.x1, pr.h, pal.prop);
       rect(pr.x0 + .06, 0, pr.x0 + .1, pr.h - .07, pal.prop);

@@ -563,6 +563,7 @@ html.inlive #subnav{display:none!important}
   .subnav:has(a + a) a,.subnav:has(a + a) a[aria-current]{font-size:14.5px;padding:10px 0}
   .timepick button,.todaymini .timepick button,.todaymini.config .timepick button{padding:0 9px;font-size:13.5px;min-width:0;white-space:nowrap;flex:1 1 auto;padding:0 5px;font-size:13px}
   .todaymini.config{padding:20px 16px}
+  .todaymini.config canvas{width:160px;height:160px;right:-26px}
 }
 
 /* ---------- Figura: vistas, ficha del músculo, errores y mapa ---------- */
@@ -604,3 +605,35 @@ canvas.fig3d.cerca{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 
 #pr-mapa .seg{display:grid;grid-template-columns:repeat(3,1fr)}
 #pr-mapa .seg button{padding:0 2px;font-size:clamp(13px,3.8vw,15px)}
 @media(min-width:821px){.fi-foco{height:calc(min(860px,100dvh - 40px) - 86px);align-self:start}.mu-foco{height:min(860px,100dvh - 40px);position:sticky;top:0;align-self:start}}
+
+/* ---------- En casa ---------- */
+.casapage .timepick p{color:var(--mute);font-size:15px}
+.placepick p a{color:var(--ink);font-weight:600;white-space:nowrap}
+.casapage>section{margin:0 0 34px}
+.casapage h2{margin:0 0 12px}
+.casapage h3{margin:20px 0 10px;font-size:16px;font-weight:600;color:var(--mute)}
+.casapage .chips{display:flex;flex-wrap:wrap;gap:8px}
+.casapage p.muted{margin:0 0 14px;font-size:16px;line-height:1.45}
+.casapage .csw{margin-top:8px;cursor:pointer}
+.casapage .csw input,.casapage .cload input{flex:none}
+.clist{margin:6px 0 18px;font-size:16px;line-height:1.5;color:var(--mute);min-height:4.5em}
+.clist b{color:var(--ink);font-weight:600}
+.cact{display:flex;flex-wrap:wrap;gap:10px}
+.cload{display:flex;align-items:center;gap:14px;min-height:68px;border-top:1px solid var(--line)}
+.cload .tx{flex:1;min-width:0;display:grid;gap:2px}
+.cload .tx strong{font-size:18px;font-weight:600;letter-spacing:-.015em}
+.cload .tx span{font-size:15px;color:var(--mute);line-height:1.35}
+.cload .cnum{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.cload input{width:76px;min-height:46px;border:0;border-radius:14px;background:var(--panel2);color:var(--ink);font:600 18px/1 var(--font);text-align:center}
+#ccount{margin-top:18px}
+.cuida{margin:18px 0 8px;padding:0 0 4px;border-bottom:1px solid var(--line)}
+.cuida h2{font-size:20px;margin:0 0 8px}
+.cuida ul{margin:0;padding:0;list-style:none}
+.cuida li,.cuida1{font-size:16px;line-height:1.45;margin:0 0 12px;padding-left:14px;border-left:3px solid var(--fuego)}
+.nivs{list-style:none;margin:0 0 14px;padding:0}
+.nivs li+li{border-top:1px solid var(--line)}
+.nivs button{display:grid;gap:2px;width:100%;min-height:58px;align-content:center;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.nivs button:disabled{cursor:default;opacity:1}
+.nivs strong{font-size:17px;font-weight:600}
+.nivs span{font-size:15px;color:var(--mute)}
+.nivs [aria-current] strong{color:var(--red)}

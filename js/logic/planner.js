@@ -4,6 +4,7 @@
 import { EX } from '../data/exercises.js';
 import { isWeighted } from './stats.js';
 import { store } from './store.js';
+import { configured, kitSet, kitKey } from './kit.js';
 import { srcOf } from './moves.js';
 import { pausedOn, shiftAt, shiftTotal, toPlan } from './pause.js';
 import { addDays, dayIndex, iso, mondayOf, parseISO } from '../util.js';
@@ -55,24 +56,25 @@ export function goalInfo(p) {
 export const WEEK_OPTIONS = [4, 8, 12, 16, 20, 24];
 export const EQUIP_SETS = {
   gimnasio: { name: 'Gimnasio', desc: 'Barras, mancuernas, banco, kettlebell, barra de dominadas, paralelas, cajón, poleas, máquinas, comba y cuerdas de batalla.', set: ['corporal', 'barra', 'mancuernas', 'banco', 'dominadas', 'kettlebell', 'esterilla', 'cajon', 'polea', 'maquina', 'paralelas', 'comba', 'cuerdas'] },
-  casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell, esterilla y comba.', set: ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla', 'comba'] },
+  // Con «Mi material» rellenado, el plan de casa usa lo que tienes de verdad
+  casa: { name: 'En casa con material', desc: 'Mancuernas, banco, kettlebell, esterilla y comba, o lo que marques en «Mi material de casa».', get set() { return configured() ? [...kitSet()] : ['corporal', 'mancuernas', 'banco', 'kettlebell', 'esterilla', 'comba']; } },
   nada: { name: 'Sin material', desc: 'Solo tu cuerpo y una esterilla.', set: ['corporal', 'esterilla'] },
 };
 
 // Patrones de movimiento: ejercicios candidatos por orden de preferencia
 export const SLOTS = {
-  squat: ['sentadilla-barra', 'sentadilla-goblet', 'sentadilla-bulgara', 'sentadilla'],
-  hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'puente-una-pierna', 'puente-gluteos'],
-  glute: ['hip-thrust', 'puente-una-pierna', 'patada-gluteo', 'puente-gluteos'],
+  squat: ['sentadilla-barra', 'sentadilla-goblet', 'sentadilla-mochila', 'sentadilla-bulgara', 'sentadilla', 'sentadilla-silla'],
+  hinge: ['peso-muerto', 'peso-muerto-rumano', 'kettlebell-swing', 'curl-femoral-toalla', 'puente-una-pierna', 'puente-gluteos'],
+  glute: ['hip-thrust', 'puente-minibanda', 'paso-lateral-banda', 'puente-una-pierna', 'patada-gluteo', 'puente-gluteos'],
   lunge: ['sentadilla-bulgara', 'zancada'],
-  hpush: ['press-banca', 'press-banca-mancuernas', 'flexiones', 'flexiones-rodillas'],
-  hpull: ['remo-barra', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
-  vpull: ['dominadas', 'remo-invertido', 'remo-mancuerna', 'elevaciones-y', 'superman'],
-  vpush: ['press-militar', 'flexiones-pica', 'flexiones', 'flexiones-rodillas'],
+  hpush: ['press-banca', 'press-banca-mancuernas', 'flexiones-mochila', 'flexiones', 'flexiones-pies-alto', 'flexiones-manos-alto', 'flexiones-rodillas'],
+  hpull: ['remo-barra', 'remo-mancuerna', 'remo-invertido', 'remo-mochila', 'remo-trx', 'remo-goma', 'remo-mesa', 'aperturas-goma', 'elevaciones-y', 'superman'],
+  vpull: ['dominadas', 'jalon-goma', 'remo-invertido', 'remo-mancuerna', 'remo-trx', 'remo-mesa', 'remo-mochila', 'remo-goma', 'elevaciones-y', 'superman'],
+  vpush: ['press-militar', 'press-goma', 'laterales-garrafas', 'flexiones-pica', 'flexiones', 'flexiones-rodillas'],
   tri: ['extension-triceps', 'fondos-banco', 'flexiones-diamante', 'fondos-suelo', 'flexiones-rodillas'],
-  bi: ['curl-biceps', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
-  calves: ['elevacion-talones'],
-  core: ['plancha', 'dead-bug', 'crunch', 'hollow', 'bird-dog', 'toques-hombro', 'elevacion-piernas', 'mountain-climbers', 'superman'],
+  bi: ['curl-biceps', 'curl-mochila', 'curl-goma', 'curl-toalla', 'remo-mancuerna', 'remo-invertido', 'elevaciones-y', 'superman'],
+  calves: ['elevacion-talones', 'gemelo-escalon'],
+  core: ['plancha', 'dead-bug', 'crunch', 'hollow', 'bird-dog', 'toques-hombro', 'elevacion-piernas', 'mountain-climbers', 'superman', 'plancha-lateral', 'paseo-garrafas', 'plancha-fitball', 'rueda-abdominal'],
   cardio: ['burpees', 'sentadilla-salto', 'mountain-climbers', 'zancada-salto', 'rodillas-altas', 'saltos-cajon', 'kettlebell-swing', 'toques-hombro',
     'saltar-comba', 'saltos-tijera', 'boxeo-sombra', 'talones-gluteo', 'cuerdas-batalla', 'sprawl', 'saltos-rodillas-pecho'],
 };
@@ -201,7 +203,7 @@ const FIXED = {
 const cache = new Map();
 // Sesión generada para una plantilla y un bloque (el bloque cambia los accesorios)
 export function sessionFor(p, key, block) {
-  const ck = JSON.stringify([gkey(p), persKey(p), p.level, p.equip, key, block]);
+  const ck = JSON.stringify([gkey(p), persKey(p), p.level, p.equip, p.equip === 'casa' ? kitKey() : '', key, block]);
   if (cache.has(ck)) return cache.get(ck);
   const tpl = key.endsWith('+') ? withFinisher(key.slice(0, -1)) : T[key];
   const ctx = ctxOf(p), used = new Set();

@@ -21,16 +21,20 @@ const M = {
   'estiramiento-gluteo': 'mGluteo', 'rodillas-pecho': 'mRodillas', cobra: 'mCobra', 'balanceo-piernas': 'mBalanceo', gusano: 'mGusano',
   'sentadilla-salto': 'jSentadilla', burpees: 'jBurpee', 'rodillas-altas': 'jRodillas', 'talones-gluteo': 'jTalones', 'zancada-salto': 'jZancada', 'saltos-tijera': 'jTijera',
   'boxeo-sombra': 'jBoxeo', 'saltos-rodillas-pecho': 'jPecho', sprawl: 'jSprawl', 'saltos-cajon': 'jCajon', 'kettlebell-swing': 'jSwing',
-  'saltar-comba': 'jComba', 'cuerdas-batalla': 'jCuerdas', 'remo-ergometro': 'jRemo', 'bici-estatica': 'jBici', 'cinta-correr': 'jCinta', cuerpo: 'cuerpo',
+  'saltar-comba': 'jComba', 'cuerdas-batalla': 'jCuerdas', 'remo-ergometro': 'jRemo', 'bici-estatica': 'jBici', 'cinta-correr': 'jCinta',
+  'remo-mochila': 'hRemoMochila', 'remo-goma': 'hRemoGoma', 'jalon-goma': 'hJalonGoma', 'aperturas-goma': 'hAperturas', 'remo-mesa': 'hRemoMesa', 'remo-trx': 'hRemoTrx',
+  'curl-mochila': 'hCurlMochila', 'curl-goma': 'hCurlGoma', 'curl-toalla': 'hCurlToalla', 'flexiones-pies-alto': 'hPiesAlto', 'flexiones-manos-alto': 'hManosAlto', 'flexiones-mochila': 'hFlexMochila',
+  'press-goma': 'hPressGoma', 'laterales-garrafas': 'hLaterales', 'sentadilla-mochila': 'hSentadillaMochila', 'sentadilla-silla': 'hSentadillaSilla', 'curl-femoral-toalla': 'hFemoralToalla', 'paso-lateral-banda': 'hPasoLateral',
+  'puente-minibanda': 'hPuenteMini', 'gemelo-escalon': 'hGemeloEscalon', 'plancha-lateral': 'hPlanchaLateral', 'rueda-abdominal': 'hRueda', 'plancha-fitball': 'hFitball', 'paseo-garrafas': 'hPaseo', cuerpo: 'cuerpo',
 };
 // Punto del recorrido (0 inicio, 1 final, −1 final con el otro lado) al empezar cada fase. Lo normal es ir y volver
-const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5],
+const PASOS = { plancha: [1, 1], 'plancha-lateral': [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5],
   // con null no se para en esa fase: sigue de largo hasta la siguiente
   'sentadilla-salto': [0, .5, 1, .6], burpees: [0, 1, 2, 1, -1, .35], 'rodillas-altas': [1, -1], 'talones-gluteo': [1, -1], 'zancada-salto': [1, null, -1, null], 'boxeo-sombra': [0, 1, 0, -1],
   'saltos-rodillas-pecho': [0, 1, null, .14], sprawl: [0, 1, 2, 1], 'saltos-cajon': [0, 1, null, 2, 3], 'remo-ergometro': [0, null, 2, null] };
 const FIN = { 'saltos-cajon': 4 }; // la última fase no vuelve por donde vino
-const GIRA = new Set(['circulos-brazos', 'saltar-comba', 'cuerdas-batalla', 'bici-estatica', 'cinta-correr']); // da la vuelta entera a ritmo constante, sin ir y volver
-const ALTERNA = new Set(['zancada', 'zancada-atras', 'zancada-mancuernas']); // cada repetición, una pierna
+const GIRA = new Set(['circulos-brazos', 'saltar-comba', 'cuerdas-batalla', 'bici-estatica', 'cinta-correr', 'paseo-garrafas']); // da la vuelta entera a ritmo constante, sin ir y volver
+const ALTERNA = new Set(['zancada', 'zancada-atras', 'zancada-mancuernas', 'paso-lateral-banda']); // cada repetición, una pierna
 
 export const quiere3D = () => store.get().figure !== '2d';
 export const clave3D = id => M[id] || null;
