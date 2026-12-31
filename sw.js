@@ -1,10 +1,10 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'dae9dce7ce';
+const VERSION = '840bf126ad';
 const FILES = {
   "./": "bf626a8732 6669",
-  "css/foco.css": "fb0a88b919 50299",
+  "css/foco.css": "3d4eecbe64 51872",
   "css/styles.css": "b83d3ec1ec 145993",
   "fonts/fonts.css": "8b3441b1df 247",
   "fonts/hanken-var.woff2": "d13336905b 35724",
@@ -250,6 +250,9 @@ const FILES = {
   "js/anim/motion.js": "ee4ef3a963 8327",
   "js/anim/skeleton.js": "5de967f7c3 15824",
   "js/anim/view.js": "9c48cf306c 8908",
+  "js/cuenta/api.js": "b3e7826cc2 5441",
+  "js/cuenta/mezcla.js": "2324313881 3770",
+  "js/cuenta/sync.js": "3434b46d2a 7270",
   "js/data/catalog.js": "4227e357ab 1609",
   "js/data/exercises-body.js": "d3a504b82b 16616",
   "js/data/exercises-cardio.js": "f7c78d1002 15049",
@@ -262,7 +265,7 @@ const FILES = {
   "js/data/routines.js": "b56dc04535 11796",
   "js/logic/achievements.js": "5c0ff4f67b 22774",
   "js/logic/adapt.js": "35627e0326 12212",
-  "js/logic/backup.js": "f3ebe6afc1 3523",
+  "js/logic/backup.js": "e9c566fbed 3624",
   "js/logic/cardio.js": "f9fd94cbcc 5858",
   "js/logic/casa.js": "0cbb8623ec 12516",
   "js/logic/compare.js": "42de06b37b 3501",
@@ -295,7 +298,7 @@ const FILES = {
   "js/logic/short.js": "0fcc9868ee 6060",
   "js/logic/special.js": "f10f1df10b 1975",
   "js/logic/stats.js": "0e6666f50e 6697",
-  "js/logic/store.js": "9dfdcf79ba 2134",
+  "js/logic/store.js": "6c80b1a9c8 2235",
   "js/logic/stretch.js": "8a8b9ee5d5 4019",
   "js/logic/swap.js": "bc83b3b7c1 3647",
   "js/logic/targets.js": "2ce609981b 7209",
@@ -306,7 +309,7 @@ const FILES = {
   "js/logic/warmplan.js": "61f85b0f9e 2173",
   "js/logic/workout.js": "09ad8f12fc 7987",
   "js/logic/year.js": "43fe3f0bf7 4296",
-  "js/main.js": "70be50074f 9444",
+  "js/main.js": "a695b16afd 9926",
   "js/nav.js": "0187fbb442 1515",
   "js/splash.js": "672be102f2 977",
   "js/theme.js": "46742d85ad 2105",
@@ -333,7 +336,7 @@ const FILES = {
   "js/vendor/qrcode.js": "fd8291680a 56562",
   "js/version.js": "7f3e09e59d 6891",
   "js/views/achievements.js": "76777d98db 10993",
-  "js/views/backup.js": "17b7c96f47 6314",
+  "js/views/backup.js": "49f456d5a3 6639",
   "js/views/bodymap.js": "ddf9140847 8230",
   "js/views/builder.js": "b266be5fa2 21753",
   "js/views/card.js": "021001884b 10356",
@@ -341,6 +344,7 @@ const FILES = {
   "js/views/casa.js": "d62bdc08b9 4874",
   "js/views/charts.js": "ab878cf6d8 9203",
   "js/views/compare.js": "a29a2ecf44 9524",
+  "js/views/cuenta.js": "a0a6eefb25 10934",
   "js/views/diary.js": "fe0c7359f2 1775",
   "js/views/exercise.js": "3036352f6f 7657",
   "js/views/fav.js": "bc17bf6f29 1116",
@@ -350,7 +354,7 @@ const FILES = {
   "js/views/gloss.js": "9fc5ef2d9b 3092",
   "js/views/goal.js": "076c82158f 26093",
   "js/views/history.js": "1106c90ad6 15591",
-  "js/views/home.js": "e283dfceb2 24064",
+  "js/views/home.js": "e39a969ba2 24127",
   "js/views/icons.js": "46b3b062e7 4858",
   "js/views/intake.js": "0157ce40a9 5295",
   "js/views/intervals.js": "7c3c6435d3 18172",
@@ -367,7 +371,7 @@ const FILES = {
   "js/views/plans.js": "980b98971a 7955",
   "js/views/plates.js": "cff9a5fd9a 3766",
   "js/views/player.js": "029e8bab7a 46704",
-  "js/views/profile.js": "57c5880c37 16045",
+  "js/views/profile.js": "6bf4b224e6 16243",
   "js/views/progress.js": "edc5dda88c 14652",
   "js/views/rest.js": "af0efd60f0 4561",
   "js/views/routines.js": "b18a5c066b 5770",
@@ -383,7 +387,8 @@ const FILES = {
   "js/views/warmup.js": "3b9e227be5 2717",
   "js/views/week.js": "7a6392ddfa 5449",
   "js/views/year.js": "8c68532165 9214",
-  "manifest.webmanifest": "67d081a276 666"
+  "manifest.webmanifest": "67d081a276 666",
+  "supabase/correo.html": "a1b5d9527d 241"
 };
 const CACHE = 'forja-' + VERSION;
 const APARTE = f => f.startsWith('img/figuras/'); // si faltan, la app funciona igual: se completan después

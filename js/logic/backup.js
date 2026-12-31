@@ -11,7 +11,7 @@ export const backupName = () => `forja-copia-${iso(today())}.json`;
 
 // photos: lista { id, b64 } de exportPhotos() para incluir las imágenes
 export function backupText(photos = null) {
-  const { lastBackup, ...data } = store.get();
+  const { lastBackup, enCuenta, ...data } = store.get();
   return JSON.stringify({ app: APP, format: FORMAT, exported: new Date().toISOString(), data, ...(photos?.length ? { photos } : {}) }, null, photos?.length ? 0 : 1);
 }
 
@@ -60,7 +60,7 @@ export function parseBackup(text) {
 
 // Con photos (de la copia), sustituye también las imágenes guardadas
 export async function restore(data, photos = null) {
-  store.replace({ ...data, lastBackup: iso(today()) });
+  store.replace({ ...data, lastBackup: iso(today()), enCuenta: store.get().enCuenta }); // con cuenta, la copia también sustituye lo de la cuenta
   syncCustom();
   if (photos) {
     try { await importPhotos(photos); }

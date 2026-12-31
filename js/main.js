@@ -13,7 +13,7 @@ import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
 import { espera3D } from './tresd/figura.js';
 import { vigilaVersion } from './version.js';
-import { initTheme } from './theme.js';
+import { initTheme, applyTheme } from './theme.js';
 import { render as rest } from './views/rest.js';
 import { render as free, freeActive } from './views/free.js';
 import { restState, restActive } from './logic/rest.js';
@@ -40,6 +40,8 @@ import { render as glosario, initGloss } from './views/gloss.js';
 import { render as mas, MORE } from './views/more.js';
 import { render as intervalos } from './views/intervals.js';
 import { render as casa } from './views/casa.js';
+import { render as cuenta } from './views/cuenta.js';
+import { arrancaCuenta } from './cuenta/sync.js';
 import { slidePill, enterScreen } from './anim/motion.js';
 import { forgetCharts } from './views/charts.js';
 import { syncAchievements, unseenCount } from './logic/achievements.js';
@@ -47,7 +49,7 @@ import { syncAchievements, unseenCount } from './logic/achievements.js';
 const ROUTES = {
   inicio: home, objetivo: goal, perfil: profile, ejercicios: library, sesiones: renderSessions, circuitos: renderCircuits,
   semanal: renderWeekly, mensual: renderMonthly, crear: builder, progreso: progress, entrenar: player, descanso: rest, libre: free, logros: achievements, resumen: month, fotos: photos, discos: plates, cardio, molestias: pain, importar, semana: week, ejercicio: exercise, formatos: formats, tests,
-  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos, mas, casa,
+  historial, metas: targets, series: volume, ano: year, buscar, pausa, comparar, glosario, intervalos, mas, casa, cuenta,
 };
 
 // Barra inferior: cada pantalla pertenece a una de las cinco pestañas, y algunas pestañas
@@ -59,7 +61,7 @@ const GROUPS = {
   entrenar: { routes: ['entrenar', 'libre', 'descanso', 'discos', 'formatos', 'intervalos', 'casa'], sub: [['entrenar', '‹ Entrenar']] },
   progreso: { routes: ['progreso', 'cardio', 'resumen', 'logros', 'tests', 'ejercicio', 'historial', 'metas', 'series', 'ano', 'comparar', 'mas'],
     sub: [['progreso', 'Resumen'], ['cardio', 'Cardio'], ['historial', 'Historial'], ['mas', 'Más']] },
-  perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos', 'pausa', 'glosario'],
+  perfil: { routes: ['perfil', 'objetivo', 'molestias', 'fotos', 'pausa', 'glosario', 'cuenta'],
     sub: [['perfil', '‹ Yo']] }, // «Yo» es una lista: desde cada apartado se vuelve a ella
 };
 // Lugar de cada pantalla en la barra, para saber hacia qué lado se mueve la siguiente
@@ -158,5 +160,10 @@ try {
   }
 } catch {}
 espera3D(splash(mirada));
+// Datos que llegan de la cuenta: se repinta la pantalla, salvo que se esté escribiendo en ella
+arrancaCuenta({ libre, alCambiar() {
+  syncCustom(); applyTheme(); try { syncAchievements(); } catch {}
+  if (route && route !== 'cuenta' && !document.activeElement?.matches('input,textarea,select')) { const y = scrollY; go(); scrollTo(0, y); }
+} });
 hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

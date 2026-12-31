@@ -687,3 +687,22 @@ canvas.fig3d.cerca{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 
 .nivs strong{font-size:17px;font-weight:600}
 .nivs span{font-size:15px;color:var(--mute)}
 .nivs [aria-current] strong{color:var(--red)}
+
+/* Cuenta */
+.cuenta{max-width:560px}
+.cuenta h1{margin-bottom:6px}
+.cu-lead{font-size:18px;color:var(--mute);margin:0 0 26px;line-height:1.4}.cu-lead b{color:var(--ink);overflow-wrap:anywhere}
+.cuenta form{display:grid;gap:12px}
+.cuenta .fl input{min-height:58px;border-radius:18px;padding:12px 18px;font-size:18px}
+.cuenta .fl .cu-cod{font-size:30px;font-weight:700;letter-spacing:.24em;text-align:center;font-variant-numeric:tabular-nums}
+.cuenta>.btn,.cuenta form>.btn{width:100%;min-height:60px;font-size:18px;margin-top:10px}
+.cu-msg{margin:0;color:var(--red);font-weight:600}.cu-msg:empty{display:none}
+.cu-nota{color:var(--mute);font-size:15px;margin-top:20px}
+.cu-dos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:14px}.cu-dos .link{min-height:44px}.cu-dos .link:disabled{color:var(--mute);text-decoration:none}
+.cu-ok{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-block:1px solid var(--line);margin:18px 0 10px;cursor:pointer}
+.cu-ok input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--fuego)}
+.cu-par{margin:18px 0 20px}.cu-par div{padding:14px 0;border-top:1px solid var(--line)}.cu-par div:last-child{border-bottom:1px solid var(--line)}
+.cu-par dt{font-weight:650;font-size:18px}.cu-par dd{margin:2px 0 0;color:var(--mute)}
+.cu-estado{padding:18px 0;border-block:1px solid var(--line);display:grid;gap:2px;margin-bottom:8px}
+.cu-estado strong{font-size:22px;letter-spacing:-.02em}.cu-estado span{color:var(--mute)}.cu-estado.mal strong{color:var(--red)}
+.cuenta .folds{margin-top:26px}

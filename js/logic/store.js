@@ -10,8 +10,9 @@ function load() {
   catch { return { ...DEFAULTS }; }
 }
 let st = load();
+let oye = null; // avisa a la cuenta de que hay algo que subir
 let failed = false; // el navegador no ha podido guardar (memoria llena o bloqueada)
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); failed = false; } catch { failed = true; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); failed = false; } catch { failed = true; } oye?.(); };
 // Pone un entreno en su sitio por fecha (el historial va del más reciente al más antiguo)
 const place = (list, e) => { const h = [...list], i = h.findIndex(x => x.date <= e.date); h.splice(i < 0 ? h.length : i, 0, e); return h; };
 
@@ -30,4 +31,5 @@ export const store = {
     save(); return true;
   },
   saveFailed: () => failed,
+  alGuardar(f) { oye = f; },
 };

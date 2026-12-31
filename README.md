@@ -93,3 +93,14 @@ Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes 
 `css/styles.css` define los colores (`--bg`, `--panel`, `--ink`, `--red`, `--grad`…) para claro y oscuro y, al final, el bloque «Diseño 2» con las tarjetas, la barra de pestañas flotante y las pantallas rediseñadas. `js/views/icons.js` reúne los iconos de línea que usan Inicio, Entrenar, Biblioteca, Progreso y Perfil.
 
 El entreno guiado tiene una barra superior compacta (salir sin terminar, tiempo, Terminar), «Ver ejercicios» y «Opciones» (sonido, voz, avance automático, modo gimnasio y ritmo) en una línea, una tarjeta con la serie y un anillo de progreso (repeticiones, tiempo o descanso) y, en el móvil, una barra fija de controles abajo; mientras dura se oculta la barra de pestañas (clase `inlive`). La ficha de ejercicio es una hoja con cabecera, datos en mosaicos, pasos numerados, consejos y errores marcados, alternativas en lista y el botón «Practicar ahora» siempre visible.
+
+## Cuentas (opcionales)
+
+Sin cuenta, todo se queda en el dispositivo. Con cuenta, los datos se guardan también en Supabase (proyecto «Forja», París) y se juntan entre dispositivos.
+
+- `js/cuenta/api.js`: entrar con un código por correo y leer o guardar los datos. La clave que lleva es pública; protegen los datos las reglas de `supabase/migrations`.
+- `js/cuenta/sync.js`: cuándo se sube y se baja. Primero se guarda siempre en el dispositivo.
+- `js/cuenta/mezcla.js`: cómo se juntan los cambios de dos dispositivos.
+- `supabase/correo.html`: texto del correo con el código, para las plantillas «Confirm sign up» y «Magic link or OTP». En el plan gratuito hace falta un SMTP propio para poder cambiarlas.
+
+No se suben las fotos de progreso ni el entreno a medias.

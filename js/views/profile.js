@@ -19,6 +19,8 @@ import { THEMES, themePref, setTheme } from '../theme.js';
 import { savedSwaps, removeSwap } from '../logic/swap.js';
 import { EX } from '../data/exercises.js';
 import { esc, $, $$, iso, parseISO, today } from '../util.js';
+import { hayCuentas } from '../cuenta/api.js';
+import { lineaCuenta } from './cuenta.js';
 
 let sel = 'peso', msg = '', pmsg = '';
 // Al pie: qué versión hay guardada, si está completa y, si el 3D ha fallado, por qué
@@ -67,6 +69,7 @@ function draw(app) {
 
     <h2>Mis datos</h2>
     <div class="folds">
+      ${hayCuentas ? linkRow('cuenta', { icon: ICON.shield, title: 'Cuenta', sub: esc(lineaCuenta()) }) : ''}
       ${fold('pf-datos', { icon: ICON.user, title: 'Datos personales', sub: 'Nombre, nacimiento, altura y sexo', body: `
       <form id="pform">
         <div class="pfgrid">
@@ -104,7 +107,7 @@ function draw(app) {
         <tbody>${dates.map(d => `<tr><td>${esc(dshort(parseISO(d)))}</td>${METRICS.map(m => { const e = series(m.id).find(x => x.date === d); return `<td>${e ? `${nf(e.v)} ${m.unit}` : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
       </details>`
       : '<p class="empty">Aún no has registrado ninguna medida. Empieza por tu peso: es la más fácil de seguir.</p>'}` })}
-      ${fold('pf-copia', { icon: ICON.shield, title: 'Copia de seguridad', sub: bk == null ? 'Aún no has hecho ninguna' : bk === 0 ? 'La última, hoy' : bk === 1 ? 'La última, ayer' : `La última, hace ${bk} días`, body: backupHTML() })}
+      ${fold('pf-copia', { icon: ICON.down, title: 'Copia de seguridad', sub: bk == null ? 'Aún no has hecho ninguna' : bk === 0 ? 'La última, hoy' : bk === 1 ? 'La última, ayer' : `La última, hace ${bk} días`, body: backupHTML() })}
     </div>
 
     <h2>Ajustes</h2>

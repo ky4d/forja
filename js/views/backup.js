@@ -1,6 +1,7 @@
 // Sección «Copia de seguridad»: guardar todos los datos en un archivo (o como texto)
 // y restaurarlos, por ejemplo al cambiar de móvil.
 import { store } from '../logic/store.js';
+import { conCuenta } from '../cuenta/sync.js';
 import { backupText, backupName, markBackup, summary, summaryText, parseBackup, restore, daysSinceBackup } from '../logic/backup.js';
 import { esc, $ } from '../util.js';
 import { exportPhotos, photosBytes } from '../logic/photos.js';
@@ -11,7 +12,8 @@ export const resetBackup = () => { pending = null; msg = ''; showText = false; }
 const fmtDay = s => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function statusLine() {
-  const d = daysSinceBackup(), has = summary(store.get()).workouts + summary(store.get()).measures > 0;
+  if (conCuenta() && daysSinceBackup() == null) return { warn: false, text: 'Aún no has hecho ninguna copia.' };
+  const d = daysSinceBackup(), has = !conCuenta() && summary(store.get()).workouts + summary(store.get()).measures > 0;
   if (d == null) return { warn: has, text: has ? 'Aún no has hecho ninguna copia. Si borras la app o cambias de móvil, perderás tus datos.' : 'Aún no has hecho ninguna copia.' };
   const when = d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
   return { warn: d > 30 && has, text: `Última copia: ${when}.${d > 30 && has ? ' Te recomiendo hacer una nueva.' : ''}` };
@@ -21,7 +23,7 @@ export function backupHTML() {
   const st = store.get(), s = statusLine();
   return `<section class="panel backup" id="copia">
     <h3>Copia de seguridad</h3>
-    <p class="muted">Tus datos solo están en este dispositivo: ${esc(summaryText(summary(st)))}. Guarda una copia en Archivos, iCloud o donde quieras, y restáurala si cambias de móvil o borras la app.</p>
+    <p class="muted">${conCuenta() ? 'Tus datos ya están en tu cuenta, menos las fotos' : 'Tus datos solo están en este dispositivo'}: ${esc(summaryText(summary(st)))}. Guarda una copia en Archivos, iCloud o donde quieras, y restáurala si cambias de móvil o borras la app.</p>
     <p class="bkstate${s.warn ? ' late' : ''}">${esc(s.text)}</p>
     ${st.photos?.length ? `<label class="fauto bkph"><input type="checkbox" id="bkphotos" ${withPhotos ? 'checked' : ''}> Incluir las fotos de progreso (${st.photos.length}, ${photosBytes() * 1.37 < 1e6 ? 'menos de 1 MB' : `unos ${Math.round(photosBytes() * 1.37 / 1e6)} MB`}). «Copiar como texto» no las incluye.</label>` : ''}
     <div class="actions">
@@ -36,7 +38,7 @@ export function backupHTML() {
     </details>
     ${pending ? `<div class="bkconfirm" role="alert">
       <p><strong>Copia${pending.exported ? ` del ${esc(fmtDay(pending.exported))}` : ''}</strong><br>${esc(summaryText(summary(pending.data)))}${summary(pending.data).name ? ` · perfil de ${esc(summary(pending.data).name)}` : ''}</p>
-      <p class="small">Sustituirá todos tus datos actuales (${esc(summaryText(summary(st)))}). Si quieres conservarlos, guarda antes una copia.</p>
+      <p class="small">Sustituirá todos tus datos actuales (${esc(summaryText(summary(st)))})${conCuenta() ? ', también en tu cuenta y en tus otros dispositivos' : ''}. Si quieres conservarlos, guarda antes una copia.</p>
       <div class="actions"><button class="btn primary" id="bkdo" type="button">Reemplazar mis datos</button><button class="btn" id="bkno" type="button">Cancelar</button></div>
     </div>` : ''}
     <p class="small bkmsg" id="bkmsg" role="status">${esc(msg)}</p>
