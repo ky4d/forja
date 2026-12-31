@@ -471,8 +471,26 @@ section.fin{padding-bottom:90px}
 .bajando{background:radial-gradient(80% 48% at 50% 44%,var(--luz1),var(--luz2) 50%,transparent),var(--bg);color:var(--ink);text-align:left;align-items:stretch}
 .bajando .sp-brand{position:absolute;top:calc(18px + env(safe-area-inset-top));left:24px;margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .bajando .sp-brand svg{display:none}
-.splash{background:var(--bg);color:var(--ink);cursor:default;transition:opacity .25s ease,visibility 0s .25s}
-.splash p{margin:0;font-size:44px;font-weight:700;letter-spacing:-.05em;line-height:1}
+/* Carga: las letras salen al rojo y se enfrían, se cargan los discos y la barra hace una repetición al entrar */
+.splash{background:var(--bg);color:var(--ink);cursor:default;overflow:hidden;transition:opacity .3s .16s ease,visibility 0s .46s}
+.splash::before{content:"";position:absolute;inset:0;background:radial-gradient(85% 42% at 50% 50%,var(--luz1),var(--luz2) 52%,transparent);animation:sp-luz 1s ease-out backwards}
+.sp{position:relative;width:min(62vw,270px);display:grid;gap:14px;animation:sp-golpe .34s .98s ease-out;transition:transform .46s cubic-bezier(.5,0,.2,1)}
+.sp p{display:flex;justify-content:center;margin:0;font-size:min(25vw,108px);font-weight:750;letter-spacing:-.055em;line-height:1.16;overflow:hidden}
+.sp b{font-weight:inherit;animation:sp-letra .62s cubic-bezier(.16,.9,.25,1) backwards,sp-frio .95s .2s ease-in-out backwards}
+.sp b:nth-child(2){animation-delay:.05s,.27s}.sp b:nth-child(3){animation-delay:.1s,.34s}.sp b:nth-child(4){animation-delay:.15s,.41s}.sp b:nth-child(5){animation-delay:.2s,.48s}
+.sp svg{display:block;width:100%;overflow:visible;fill:var(--fuego)}
+.sp-eje{fill:var(--ink);transform-box:fill-box;transform-origin:50% 50%;animation:sp-eje .5s .28s cubic-bezier(.2,.8,.2,1) backwards}
+.sp-iz,.sp-de{animation:sp-iz .36s .62s cubic-bezier(.3,.7,.3,1) backwards}
+.sp-de{animation-name:sp-de}.sp .dos{animation-delay:.76s}
+.splash.out .sp{transform:translateY(-34px)}
+@keyframes sp-luz{from{opacity:0}}
+@keyframes sp-letra{from{transform:translateY(105%)}}
+@keyframes sp-frio{from{color:var(--fuego)}}
+@keyframes sp-eje{from{transform:scaleX(0)}}
+@keyframes sp-iz{from{transform:translateX(-60px);opacity:0}}
+@keyframes sp-de{from{transform:translateX(60px);opacity:0}}
+@keyframes sp-golpe{35%{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.splash::before,.sp,.sp b,.sp svg *{animation:none}.splash.out .sp{transform:none}}
 .bajando{justify-content:flex-end;gap:0;padding-inline:24px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 .bajando h1{color:var(--ink);font-size:34px;font-weight:650;letter-spacing:-.045em;line-height:1.02}
 .bajando .bj-n{margin:0 0 26px -.03em;font-size:min(38vw,170px);font-weight:750;letter-spacing:-.065em;line-height:.84;color:var(--fuego);font-variant-numeric:tabular-nums;text-align:left}

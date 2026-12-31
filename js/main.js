@@ -11,6 +11,7 @@ import { render as progress } from './views/progress.js';
 import { render as goal } from './views/goal.js';
 import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
+import { espera3D } from './tresd/figura.js';
 import { vigilaVersion } from './version.js';
 import { initTheme } from './theme.js';
 import { render as rest } from './views/rest.js';
@@ -156,6 +157,6 @@ try {
     navigator.storage?.persist?.().catch(() => {});
   }
 } catch {}
-splash(mirada);
+espera3D(splash(mirada));
 hot?.snapshot?.(() => ({ workout: snapshot(), draft: draftSnap() }));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

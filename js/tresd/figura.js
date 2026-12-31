@@ -8,7 +8,7 @@ const avisa = () => { for (const v of [...cola]) v.redraw3d(); };
 
 function carga() {
   if (escena || cargando || roto) return;
-  cargando = import('./escena.js').then(m => m.crear({ alCaer: () => { roto = true; suelta(); avisa(); }, alVolver: () => { roto = false; avisa(); } }))
+  cargando = turno.then(() => import('./escena.js')).then(m => m.crear({ alCaer: () => { roto = true; suelta(); avisa(); }, alVolver: () => { roto = false; avisa(); } }))
     .then(e => { escena = e; avisa(); }, e => { console.warn('Sin figura 3D:', e); roto = true; motivo = String(e?.message || e).slice(0, 160); avisa(); })
     .finally(() => { cargando = null; });
 }
@@ -17,6 +17,9 @@ let duena = null;
 const vale = v => v.c.isConnected && v.c.clientWidth && clave3D(v.ex.id);
 const encima = () => cola.find(v => v.primero && vale(v)) || cola.findLast(vale); // la bienvenida tapa todo lo demás
 
+// Montar la figura bloquea un momento la pantalla: espera a que termine la animación de entrada
+let turno = Promise.resolve();
+export const espera3D = p => { turno = p; };
 export const falla3D = () => roto;
 export const motivo3D = () => (roto ? motivo || 'El navegador ha cerrado el 3D' : '');
 export function pide(v) { if (!cola.includes(v)) cola.push(v); carga(); }

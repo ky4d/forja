@@ -1,10 +1,10 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'bf3474195e';
+const VERSION = 'dae9dce7ce';
 const FILES = {
-  "./": "3053b9aa1d 6198",
-  "css/foco.css": "ac08128601 48600",
+  "./": "bf626a8732 6669",
+  "css/foco.css": "fb0a88b919 50299",
   "css/styles.css": "b83d3ec1ec 145993",
   "fonts/fonts.css": "8b3441b1df 247",
   "fonts/hanken-var.woff2": "d13336905b 35724",
@@ -246,7 +246,7 @@ const FILES = {
   "img/figuras/oscuro/zancada-mancuernas.webp": "c752318cf4 9932",
   "img/figuras/oscuro/zancada-salto.webp": "1b7deb7d35 14064",
   "img/figuras/oscuro/zancada.webp": "c767c46d3c 10174",
-  "index.html": "3053b9aa1d 6198",
+  "index.html": "bf626a8732 6669",
   "js/anim/motion.js": "ee4ef3a963 8327",
   "js/anim/skeleton.js": "5de967f7c3 15824",
   "js/anim/view.js": "9c48cf306c 8908",
@@ -306,9 +306,9 @@ const FILES = {
   "js/logic/warmplan.js": "61f85b0f9e 2173",
   "js/logic/workout.js": "09ad8f12fc 7987",
   "js/logic/year.js": "43fe3f0bf7 4296",
-  "js/main.js": "958aedf529 9388",
+  "js/main.js": "70be50074f 9444",
   "js/nav.js": "0187fbb442 1515",
-  "js/splash.js": "d54b9a69eb 819",
+  "js/splash.js": "672be102f2 977",
   "js/theme.js": "46742d85ad 2105",
   "js/tresd/agarre.js": "bf2720a673 1081",
   "js/tresd/cardio.js": "c69292b869 25970",
@@ -319,7 +319,7 @@ const FILES = {
   "js/tresd/ejercicios.js": "67707a08e1 82353",
   "js/tresd/errores.js": "cffb164562 19150",
   "js/tresd/escena.js": "8ba0767fe9 15191",
-  "js/tresd/figura.js": "40cd791792 6060",
+  "js/tresd/figura.js": "314882b6a4 6252",
   "js/tresd/grupos.js": "6f734e79e2 334",
   "js/tresd/mapa.js": "4bf89593a5 6948",
   "js/tresd/material.js": "0145181dde 21175",
