@@ -85,7 +85,7 @@ Forja es una app web instalable (PWA). `sw.js` guarda en el dispositivo todos lo
 
 Tus datos (perfil, medidas, historial) se guardan solo en ese dispositivo.
 
-Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes de subir la app. Actualiza la lista y la versión de `sw.js`, y el móvil descarga la versión nueva la próxima vez que abras Forja con conexión.
+Después de cambiar cualquier archivo, ejecuta `python3 tools/offline.py` antes de subir la app. Actualiza la lista y la versión de `sw.js`, y el móvil descarga la versión nueva la próxima vez que abras Forja con conexión. Solo baja los archivos que cambian; si se corta, conserva lo descargado y sigue la próxima vez. Al terminar, la app avisa con «Actualizar» (`js/version.js`), y al pie de Yo se ve la versión instalada.
 
 ## Diseño
 

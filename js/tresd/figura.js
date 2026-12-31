@@ -2,14 +2,14 @@
 // al lienzo que esté encima y avisa si no se puede usar (entonces se ve la figura de siempre).
 import { clave3D } from './mapa.js';
 
-let escena = null, cargando = null, roto = false;
+let escena = null, cargando = null, roto = false, motivo = '';
 const cola = []; // vistas que quieren la figura; la última que se ve es la que la tiene
 const avisa = () => { for (const v of [...cola]) v.redraw3d(); };
 
 function carga() {
   if (escena || cargando || roto) return;
   cargando = import('./escena.js').then(m => m.crear({ alCaer: () => { roto = true; suelta(); avisa(); }, alVolver: () => { roto = false; avisa(); } }))
-    .then(e => { escena = e; avisa(); }, e => { console.warn('Sin figura 3D:', e); roto = true; avisa(); })
+    .then(e => { escena = e; avisa(); }, e => { console.warn('Sin figura 3D:', e); roto = true; motivo = String(e?.message || e).slice(0, 160); avisa(); })
     .finally(() => { cargando = null; });
 }
 function suelta() { escena?.el.remove(); document.querySelectorAll('.has3d').forEach(x => x.classList.remove('has3d')); document.querySelectorAll('.t3ui').forEach(x => x.remove()); duena = null; }
@@ -18,6 +18,7 @@ const vale = v => v.c.isConnected && v.c.clientWidth && clave3D(v.ex.id);
 const encima = () => cola.find(v => v.primero && vale(v)) || cola.findLast(vale); // la bienvenida tapa todo lo demás
 
 export const falla3D = () => roto;
+export const motivo3D = () => (roto ? motivo || 'El navegador ha cerrado el 3D' : '');
 export function pide(v) { if (!cola.includes(v)) cola.push(v); carga(); }
 export function deja(v) {
   const i = cola.indexOf(v); if (i >= 0) cola.splice(i, 1);

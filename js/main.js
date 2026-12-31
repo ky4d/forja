@@ -11,6 +11,7 @@ import { render as progress } from './views/progress.js';
 import { render as goal } from './views/goal.js';
 import { render as profile } from './views/profile.js';
 import { splash } from './splash.js';
+import { vigilaVersion } from './version.js';
 import { initTheme } from './theme.js';
 import { render as rest } from './views/rest.js';
 import { render as free, freeActive } from './views/free.js';
@@ -148,7 +149,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 // (en sitios donde no se permite, como una vista incrustada, simplemente no se activa).
 try {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    vigilaVersion({ libre: () => !activeWorkout() && !freeActive() });
     navigator.storage?.persist?.().catch(() => {});
   }
 } catch {}

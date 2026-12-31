@@ -13,12 +13,25 @@ import { store } from '../logic/store.js';
 import { METRICS, METRIC, series, saveMeasures, deleteEntry, measureDates, age, bmi, bmiLabel } from '../logic/profile.js';
 import { lineChart } from './charts.js';
 import { backupHTML, bindBackup, resetBackup } from './backup.js';
+import { estado, busca } from '../version.js';
+import { motivo3D } from '../tresd/figura.js';
 import { THEMES, themePref, setTheme } from '../theme.js';
 import { savedSwaps, removeSwap } from '../logic/swap.js';
 import { EX } from '../data/exercises.js';
 import { esc, $, $$, iso, parseISO, today } from '../util.js';
 
 let sel = 'peso', msg = '', pmsg = '';
+// Al pie: qué versión hay guardada, si está completa y, si el 3D ha fallado, por qué
+function version(caja) {
+  const p = $('p', caja), b = $('button', caja); if (!navigator.serviceWorker) { caja.hidden = true; return; }
+  const di = s => { const m = motivo3D(); p.textContent = s + (m ? ` La figura 3D ha fallado: ${m}` : ''); };
+  di('Mirando la versión…');
+  estado().then(e => di(!e ? 'Esta copia aún no está guardada en el móvil.' : `Versión ${e.version.slice(0, 6)}. ${e.faltan ? `Faltan ${e.faltan} archivos por guardar: abre Forja con conexión.` : 'Guardada entera para usarla sin conexión.'}`));
+  b.onclick = async () => {
+    b.disabled = true; di('Buscando…'); const r = await busca(); b.disabled = false;
+    di({ nueva: 'Hay una versión nueva. Deja Forja abierta: te avisará cuando esté descargada.', igual: 'Ya tienes la última versión.', sin: 'No se ha podido buscar. Comprueba la conexión.' }[r]);
+  };
+}
 const nf = (n, d = 1) => (+n).toLocaleString('es-ES', { maximumFractionDigits: d });
 const dshort = d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: d.getFullYear() !== today().getFullYear() ? 'numeric' : undefined });
 const signed = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n), d);
@@ -110,8 +123,9 @@ function draw(app) {
       <ul class="swaplist">${Object.entries(savedSwaps()).filter(([a, b]) => EX[a] && EX[b]).map(([a, b]) => `<li><span><b>${esc(EX[b].name)}</b> en lugar de ${esc(EX[a].name)}</span><button class="btn small" type="button" data-unswap="${a}">Deshacer</button></li>`).join('')}</ul>` }) : ''}
       ${linkRow('glosario', { icon: ICON.list, title: 'Glosario', sub: 'Qué significan RPE, 1RM, descarga…' })}
     </div>
+    <div class="appver" id="appver"><p class="muted small" role="status"></p><button class="btn small" type="button">Buscar versión nueva</button></div>
   </section>`;
-  bind(app);
+  bind(app); version($('#appver', app));
   $$('[data-pin]', app).forEach(b => b.onchange = () => { setPinned(b.dataset.pin, b.checked); const n = HOME_CARDS.filter(([id]) => pinned(id)).length; $('#pf-hoy summary .tx span', app).textContent = n ? `${n} siempre a la vista` : 'Todo recogido'; });
   bindBackup(app, () => { const y = scrollY; draw(app); scrollTo(0, y); });
   $$('[data-unswap]', app).forEach(b => b.onclick = () => { removeSwap(b.dataset.unswap); const y = scrollY; draw(app); scrollTo(0, y); });
