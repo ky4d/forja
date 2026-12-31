@@ -1,0 +1,31 @@
+// Músculos de la figura: cómo se llaman, qué hacen, a qué grupo de la app pertenecen y desde dónde se ven mejor.
+// vista: [giro en grados, altura en metros, distancia]
+export const MUSC = {
+  pecho_sup: { n: 'Pectoral superior', de: 'pecho', q: 'Sube el brazo hacia delante y lo lleva hacia el centro. Es la parte alta del pecho, junto a la clavícula.', dia: 'Al empujar algo hacia delante y arriba.', vista: [18, 1.36, 1.5] },
+  pecho: { n: 'Pectoral', de: 'pecho', q: 'Junta los brazos por delante del cuerpo y empuja hacia el frente.', dia: 'Al empujar una puerta o levantarte del suelo.', vista: [18, 1.28, 1.5] },
+  delt_ant: { n: 'Deltoides anterior', de: 'hombros', q: 'La parte delantera del hombro. Levanta el brazo hacia el frente.', dia: 'Al alcanzar un estante o coger a alguien en brazos.', vista: [38, 1.36, 1.4] },
+  delt_lat: { n: 'Deltoides lateral', de: 'hombros', q: 'La parte de fuera del hombro. Separa el brazo del cuerpo y da anchura.', dia: 'Al llevar bolsas sin que rocen las piernas.', vista: [78, 1.34, 1.4] },
+  delt_post: { n: 'Deltoides posterior', de: 'hombros', q: 'La parte de atrás del hombro. Lleva el brazo hacia atrás y mantiene los hombros en su sitio.', dia: 'Al tirar de algo hacia ti con los codos abiertos.', vista: [140, 1.36, 1.4] },
+  trap_sup: { n: 'Trapecio superior', de: 'espalda', q: 'Sube los hombros y ayuda a sostener la cabeza.', dia: 'Al cargar con una mochila o encoger los hombros.', vista: [160, 1.44, 1.4] },
+  trap_med: { n: 'Trapecio medio e inferior', de: 'espalda', q: 'Junta los omóplatos y los lleva hacia abajo. Es clave para una buena postura.', dia: 'Al sentarte recto y sacar pecho.', vista: [172, 1.28, 1.5] },
+  dorsal: { n: 'Dorsal ancho', de: 'espalda', q: 'Tira del brazo hacia abajo y hacia atrás. Es el músculo más ancho de la espalda.', dia: 'Al subirte a algún sitio o tirar de una cuerda.', vista: [152, 1.16, 1.6] },
+  manguito: { n: 'Manguito rotador', de: 'hombros', q: 'Cuatro músculos pequeños que sujetan el hombro y giran el brazo.', dia: 'En casi cualquier gesto del brazo: evita que el hombro se salga de su sitio.', vista: [150, 1.32, 1.4] },
+  biceps: { n: 'Bíceps y braquial', de: 'biceps', q: 'Doblan el codo y giran la palma hacia arriba.', dia: 'Al levantar una caja o abrir un bote.', vista: [30, 1.16, 1.4] },
+  triceps: { n: 'Tríceps', de: 'triceps', q: 'Estira el codo. Es dos tercios del grosor del brazo.', dia: 'Al empujar o apoyarte para levantarte de una silla.', vista: [128, 1.16, 1.4] },
+  antebrazo: { n: 'Antebrazo', de: '', q: 'Cierra la mano y mueve la muñeca. De él depende la fuerza de agarre.', dia: 'Al sujetar bolsas o abrir una botella.', vista: [48, .96, 1.4] },
+  recto: { n: 'Recto abdominal', de: 'core', q: 'Acerca las costillas a la cadera y evita que la espalda se arquee.', dia: 'Al incorporarte de la cama y al sostener peso.', vista: [8, 1.06, 1.5] },
+  oblicuos: { n: 'Oblicuos', de: 'core', q: 'Giran e inclinan el tronco, y lo mantienen firme de lado.', dia: 'Al llevar peso en una sola mano o girarte.', vista: [52, 1.05, 1.5] },
+  serrato: { n: 'Serrato anterior', de: 'core', q: 'Pega el omóplato a las costillas y lo adelanta al empujar.', dia: 'Al levantar el brazo por encima de la cabeza.', vista: [72, 1.18, 1.4] },
+  lumbares: { n: 'Lumbares', de: 'lumbares', q: 'Mantienen recta la parte baja de la espalda y la estiran al incorporarte. Van por debajo del dorsal, así que en la figura solo asoma su parte baja.', dia: 'Al recoger algo del suelo y al estar de pie.', vista: [176, 1.02, 1.5] },
+  gluteo: { n: 'Glúteo mayor', de: 'gluteos', q: 'Estira la cadera. Es el músculo más grande y fuerte del cuerpo.', dia: 'Al subir escaleras, correr y levantarte.', vista: [150, .88, 1.6] },
+  gluteo_med: { n: 'Glúteo medio', de: 'gluteos', q: 'Separa la pierna y mantiene la cadera nivelada.', dia: 'En cada paso, al apoyarte en una sola pierna.', vista: [108, .94, 1.5] },
+  cuadriceps: { n: 'Cuádriceps', de: 'piernas', q: 'Cuatro músculos que estiran la rodilla.', dia: 'Al levantarte de una silla o bajar escaleras.', vista: [22, .64, 1.7] },
+  aductores: { n: 'Aductores', de: '', q: 'Juntan las piernas y dan estabilidad a la cadera.', dia: 'Al cambiar de dirección o mantener el equilibrio.', vista: [10, .68, 1.6] },
+  isquios: { n: 'Isquiotibiales', de: 'isquios', q: 'Doblan la rodilla y ayudan a estirar la cadera.', dia: 'Al correr y al agacharte con la espalda recta.', vista: [165, .62, 1.7] },
+  gemelos: { n: 'Gemelos', de: 'gemelos', q: 'Te ponen de puntillas y te impulsan en cada zancada.', dia: 'Al andar, saltar y subir cuestas.', vista: [160, .36, 1.5] },
+  soleo: { n: 'Sóleo', de: 'gemelos', q: 'Está debajo del gemelo. Aguanta el tobillo durante mucho tiempo.', dia: 'Al estar de pie y caminar.', vista: [128, .28, 1.5] },
+  tibial: { n: 'Tibial y peroneos', de: '', q: 'Levantan la punta del pie y estabilizan el tobillo.', dia: 'Al caminar sin tropezar.', vista: [48, .3, 1.5] },
+  flexor_cadera: { n: 'Flexores de cadera', de: '', q: 'Suben la rodilla hacia el pecho.', dia: 'Al correr y subir escalones. Se acortan si pasas mucho tiempo sentado.', vista: [28, .92, 1.4] },
+  cuello: { n: 'Cuello', de: '', q: 'Sostiene y mueve la cabeza.', dia: 'Todo el día, sobre todo si miras mucho el móvil.', vista: [40, 1.48, 1.3] },
+};
+export const NOMBRE = Object.fromEntries(Object.entries(MUSC).map(([g, m]) => [g, m.n]));

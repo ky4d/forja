@@ -15,6 +15,9 @@ import { isFav } from '../logic/favs.js';
 import { TEMPOS, tempoPref, setTempoPref, canTempo } from '../logic/tempo.js';
 import { tempoBar } from './tempobar.js';
 import { fold } from './fold.js';
+import { FAULTS } from '../data/faults.js';
+import { quiere3D, clave3D } from '../tresd/mapa.js';
+import { falla3D } from '../tresd/figura.js';
 import { navigate } from '../nav.js';
 import { store } from '../logic/store.js';
 
@@ -67,7 +70,7 @@ export function openExercise(ex, { plain = false } = {}) {
   const d = ex.def;
   const tile = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`, n = store.get().history.filter(h => (h.log || []).some(s => s.ex === ex.id && !s.warm)).length;
   const row = (id, title, body, sub = '') => fold('fi-' + id, { icon: '', title, sub, body });
-  const alts = altHTML(ex);
+  const alts = altHTML(ex), fallos = quiere3D() && clave3D(ex.id) && !falla3D() ? FAULTS[ex.id] || [] : [];
   dlg.innerHTML = `<div class="ficha">
     <div class="fi-bar"><button class="fi-b" id="dclose" type="button" aria-label="Cerrar">${ICON.back}</button>${favButton('ex', ex.id, ex.name)}</div>
     <div class="fi-scroll">
@@ -76,13 +79,14 @@ export function openExercise(ex, { plain = false } = {}) {
         <div class="fo-fig"><canvas id="dcanvas" aria-label="Animación de ${esc(ex.name)}"></canvas>${canTempo(ex) ? '<div class="tempobar" id="dtbar" hidden aria-hidden="true"></div>' : ''}</div>
         <div class="fi-ctl">
           <p class="fi-mus"><span id="dmus">${esc(muscleText(ex.primary))}</span><span id="dphase" hidden></span></p>
+          <div class="fi-fallo" id="dfallo" hidden><p role="status"><span class="fi-fi"></span><b></b></p><div class="fi-ab" role="group" aria-label="Cómo lo hace la figura"><button type="button" data-ab="1">Así no</button><button type="button" data-ab="0">Así sí</button></div><button class="fi-b" type="button" id="dfx" aria-label="Volver al ejercicio">${ICON.x}</button></div>
           <div class="fi-seek"><input type="range" id="dseek" min="0" max="1000" value="0" aria-label="Momento del movimiento"><button class="fi-b" id="dplay" type="button"></button></div>
         </div>
       </div>
       <div class="fi-info">
         ${hurts(ex.id) ? `<p class="sugg down">Marcaste molestia en ${esc(ZONES[hurts(ex.id)].de)} y este ejercicio la carga: en tus sesiones se cambia por una alternativa.</p>` : ''}
         ${row('como', 'Cómo se hace', `<p class="lead">${esc(ex.desc)}</p><ol class="fi-steps">${ex.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol><p class="muted"><b>Respiración.</b> ${esc(ex.breath)}</p>`)}
-        ${row('errores', 'Consejos y errores', `<ul class="marks ok">${ex.tips.map(s => `<li>${ICON.check}<span>${esc(s)}</span></li>`).join('')}</ul><h3>Evita esto</h3><ul class="marks no">${ex.mistakes.map(s => `<li>${ICON.x}<span>${esc(s)}</span></li>`).join('')}</ul>`)}
+        ${row('errores', 'Consejos y errores', `<ul class="marks ok">${ex.tips.map(s => `<li>${ICON.check}<span>${esc(s)}</span></li>`).join('')}</ul><h3>Evita esto</h3><ul class="marks no">${ex.mistakes.map((s, i) => fallos[i] ? `<li><button type="button" class="fi-ver" data-fallo="${i}">${ICON.x}<span>${esc(s)}</span><em>Ver</em></button></li>` : `<li>${ICON.x}<span>${esc(s)}</span></li>`).join('')}</ul>`, fallos.some(Boolean) ? 'Míralos en la figura' : '')}
         ${row('ritmo', 'Velocidad y ritmo', `<p class="small muted">Velocidad de la figura</p><div class="seg dspeed" role="group" aria-label="Velocidad">${SPEEDS.map(s => `<button data-speed="${s}" class="${s === 1 ? 'on' : ''}" aria-pressed="${s === 1}">${speedName(s)}</button>`).join('')}</div>
           <div class="fi-fases"><button class="btn small" id="dprevph" type="button">Fase anterior</button><button class="btn small" id="dnextph" type="button">Fase siguiente</button></div>
           ${canTempo(ex) ? `<p class="small muted">Ritmo de cada repetición</p><div class="seg dspeed" role="group" aria-label="Ritmo de cada repetición">${TEMPOS.map(t => `<button type="button" data-tempo="${t.id}">${t.name}</button>`).join('')}</div><p class="small muted" id="dtdesc"></p>` : ''}`)}
@@ -99,13 +103,26 @@ export function openExercise(ex, { plain = false } = {}) {
       </div>
     </div>
     <div class="fi-foot">${plain ? '<button class="btn primary" id="dback">Volver a la lista</button>' : `<button class="btn primary" id="dtrain">Practicar ${prescription(d)}</button>`}</div></div>`;
+  // Un error en la figura: una repetición mal y otra bien, hasta que se elige una de las dos
+  const caja = $('#dfallo', dlg); let solo = false, cambio = 0;
+  const pinta = () => { const { i, mal } = v.fallo, t = $('b', caja); t.textContent = fallos[i][mal ? 0 : 1]; caja.classList.toggle('bien', !mal); $('.fi-fi', caja).innerHTML = mal ? ICON.x : ICON.check; $$('[data-ab]', caja).forEach(b => { const on = (b.dataset.ab === '1') === mal; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); if (cambio) cambio = performance.now(); };
+  const pon = mal => { v.fallo = { ...v.fallo, mal }; pinta(); v.draw(); };
+  function alterna() { if (v?.fallo && !solo) pon(!v.fallo.mal); }
+  const quita = () => { v.fallo = null; cambio = 0; caja.hidden = true; $('.fi-mus', dlg).hidden = false; v.draw(); };
+  $$('[data-fallo]', dlg).forEach(b => b.onclick = () => {
+    solo = false; v.fallo = { id: ex.id, i: +b.dataset.fallo, mal: true }; v.t = 0; if (!v.playing) { v.playing = true; sync(); }
+    cambio = v.clip.total > 7 ? performance.now() : 0; $('.fi-mus', dlg).hidden = true; caja.hidden = false; pinta(); v.draw();
+    $('.fi-scroll', dlg).scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' }); $('#dfx', dlg).focus({ preventScroll: true });
+  });
+  $$('[data-ab]', caja).forEach(b => b.onclick = () => { solo = true; pon(b.dataset.ab === '1'); });
+  $('#dfx', dlg).onclick = quita;
   const seek = $('#dseek', dlg); let seeking = false;
   const phase = $('#dphase', dlg), mus = $('#dmus', dlg), play = $('#dplay', dlg);
   let tbar = null;
   const v = new AnimationView($('#dcanvas', dlg), ex, {
     autoplay: true, live: true, touch: true, crop: true, room: roomFor(null, $('#dtbar', dlg)),
     onLabel: l => { phase.textContent = l; },
-    onTick: f => { if (!seeking) seek.value = Math.round(f * 1000); seek.style.setProperty('--v', f); tbar?.(); },
+    onRep: () => alterna(), onTick: f => { if (cambio && v.playing && performance.now() - cambio > 4500) alterna(); if (!seeking) seek.value = Math.round(f * 1000); seek.style.setProperty('--v', f); tbar?.(); },
   });
   if (canTempo(ex)) {
     tbar = tempoBar($('#dtbar', dlg), v);

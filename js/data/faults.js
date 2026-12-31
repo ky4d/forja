@@ -1,0 +1,24 @@
+// Errores que la figura sabe hacer: [así no, así sí] para cada fallo escrito en la ficha, en su mismo orden
+// (null: solo se lee). Las posturas están en tresd/errores.js; va aparte para no cargar el 3D antes de tiempo.
+const TALON = ['Talones en el aire', 'Talones pegados al suelo'], VALGO = ['Rodillas hacia dentro', 'Rodillas en línea con los pies'], CURVA = ['Espalda redondeada', 'Espalda recta'],
+  LUMBAR = ['Zona lumbar arqueada', 'Costillas abajo y tronco firme'], CODOS = ['Codos abiertos en cruz', 'Codos a unos 45° del cuerpo'], CERCA = ['Codos hacia fuera', 'Codos apuntando al frente'], ENCOGE = ['Hombros encogidos', 'Hombros lejos de las orejas'],
+  VAIVEN = ['Impulso con el cuerpo', 'Tronco quieto'], ADELANTA = ['Codos adelantados', 'Codos pegados al costado'], CORTO = ['Paso demasiado corto', 'Paso largo, rodilla sobre el pie'], TRONCO = ['Tronco vencido hacia delante', 'Tronco erguido'],
+  PUNTAS = ['Empujas con las puntas', 'Empujas con los talones'], HUNDE = ['Cadera hundida', 'Cuerpo en línea recta'], RODILLAS = ['Rodillas muy dobladas', 'Cadera atrás, rodillas casi quietas'], SUELO = ['Hueco bajo la espalda', 'Zona lumbar pegada al suelo'],
+  RESPALDO = ['Espalda despegada', 'Espalda contra el respaldo'], FONDO = ['Bajas demasiado', 'Codos a unos 90° como mucho'], CUELLO = ['Cuello adelantado', 'Cabeza en línea con la espalda'];
+export const FAULTS = {
+  sentadilla: [TALON, VALGO, CURVA], 'sentadilla-barra': [['La barra se va hacia delante', 'La barra, sobre la mitad del pie'], ['La cadera sube antes', 'Cadera y pecho suben a la vez'], CURVA],
+  'sentadilla-sumo': [VALGO, CURVA], 'sentadilla-goblet': [['La pesa se aleja del cuerpo', 'Pesa pegada al pecho'], TALON], 'sentadilla-pared': [['Rodillas por delante de los pies', 'Rodillas sobre los tobillos']],
+  'sentadilla-bulgara': [['Pie muy cerca del banco', 'Pie adelantado, talón apoyado']], zancada: [CORTO], 'zancada-mancuernas': [CORTO, TRONCO, ['Rodilla hacia dentro', 'Rodilla en línea con el pie']], 'zancada-atras': [CORTO, TRONCO],
+  'subida-cajon': [null, ['Rodilla hacia dentro', 'Rodilla en línea con el pie']],
+  'peso-muerto': [CURVA, ['Barra lejos del cuerpo', 'Barra rozando las piernas'], ['Te echas hacia atrás arriba', 'Arriba, recto y con glúteos firmes']], 'peso-muerto-rumano': [RODILLAS, CURVA], 'buenos-dias': [CURVA, RODILLAS],
+  'puente-gluteos': [LUMBAR, PUNTAS], 'hip-thrust': [LUMBAR, PUNTAS], 'puente-una-pierna': [null, LUMBAR], 'puente-isquios': [null, LUMBAR], 'patada-gluteo': [LUMBAR, ['Cadera girada', 'Cadera mirando al suelo']], 'bird-dog': [LUMBAR],
+  flexiones: [HUNDE, CODOS, ['Solo baja la cabeza', 'Baja el pecho entero']], 'flexiones-rodillas': [['Cadera doblada', 'Recto de rodillas a cabeza'], CODOS], 'flexiones-diamante': [['Codos hacia fuera', 'Codos cerca del cuerpo'], HUNDE],
+  plancha: [['Cadera caída', 'Cuerpo en línea recta'], ['Glúteos demasiado altos', 'Cuerpo en línea recta']], 'mountain-climbers': [['Cadera demasiado alta', 'Cadera a la altura de los hombros']], 'toques-hombro': [['La cadera se balancea', 'Cadera quieta']],
+  crunch: [['Tiras del cuello', 'Suben las costillas, el cuello va suelto']], 'elevacion-piernas': [SUELO], 'dead-bug': [SUELO], hollow: [SUELO], superman: [['Cabeza hacia atrás', 'Mirada al suelo']],
+  'press-banca': [null, ['Cadera fuera del banco', 'Cadera apoyada en el banco'], CODOS], 'press-inclinado-mancuernas': [null, CODOS], 'press-frances': [CERCA], 'press-pecho-maquina': [RESPALDO], contractora: [null, null, RESPALDO],
+  'press-militar': [LUMBAR, ['Impulso con las piernas', 'Piernas firmes']], 'elevaciones-laterales': [VAIVEN, ENCOGE, ['Manos por encima de los codos', 'Codos y manos a la misma altura']], 'elevaciones-frontales': [VAIVEN, ['Brazos por encima de la cabeza', 'Hasta la altura del hombro']],
+  'extension-triceps': [CERCA], 'triceps-polea': [['Codos despegados', 'Codos pegados al costado'], ['Te echas encima', 'Tronco quieto, solo se mueve el codo']], 'curl-biceps': [VAIVEN, ADELANTA], 'curl-martillo': [VAIVEN, ADELANTA], 'curl-polea': [ADELANTA, VAIVEN],
+  'remo-barra': [['Te incorporas al tirar', 'Tronco inclinado y quieto'], CURVA], 'remo-mancuerna': [['Tronco girado', 'Hombros paralelos al suelo'], ENCOGE], 'remo-polea': [['Te balanceas', 'Tronco quieto'], CURVA, ENCOGE], 'jalon-pecho': [['Te echas muy atrás', 'Tronco casi vertical'], null, ENCOGE],
+  'face-pull': [['Codos bajos', 'Codos a la altura del hombro'], ['Te echas hacia atrás', 'Tronco quieto']], dominadas: [['Te balanceas', 'Cuerpo quieto'], ['Media repetición', 'Brazos estirados abajo']], 'remo-invertido': [['Cadera caída', 'Cuerpo en línea recta'], CUELLO],
+  'fondos-paralelas': [FONDO, ENCOGE], 'fondos-banco': [FONDO, ['Codos hacia fuera', 'Codos hacia atrás']], 'fondos-suelo': [null, ENCOGE], 'gemelos-maquina': [null, ['Rodillas dobladas', 'Piernas estiradas']],
+};

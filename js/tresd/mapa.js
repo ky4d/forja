@@ -21,7 +21,7 @@ const M = {
   'estiramiento-gluteo': 'mGluteo', 'rodillas-pecho': 'mRodillas', cobra: 'mCobra', 'balanceo-piernas': 'mBalanceo', gusano: 'mGusano',
   'sentadilla-salto': 'jSentadilla', burpees: 'jBurpee', 'rodillas-altas': 'jRodillas', 'talones-gluteo': 'jTalones', 'zancada-salto': 'jZancada', 'saltos-tijera': 'jTijera',
   'boxeo-sombra': 'jBoxeo', 'saltos-rodillas-pecho': 'jPecho', sprawl: 'jSprawl', 'saltos-cajon': 'jCajon', 'kettlebell-swing': 'jSwing',
-  'saltar-comba': 'jComba', 'cuerdas-batalla': 'jCuerdas', 'remo-ergometro': 'jRemo', 'bici-estatica': 'jBici', 'cinta-correr': 'jCinta',
+  'saltar-comba': 'jComba', 'cuerdas-batalla': 'jCuerdas', 'remo-ergometro': 'jRemo', 'bici-estatica': 'jBici', 'cinta-correr': 'jCinta', cuerpo: 'cuerpo',
 };
 // Punto del recorrido (0 inicio, 1 final, −1 final con el otro lado) al empezar cada fase. Lo normal es ir y volver
 const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5],
@@ -35,6 +35,12 @@ const ALTERNA = new Set(['zancada', 'zancada-atras', 'zancada-mancuernas']); // 
 export const quiere3D = () => store.get().figure !== '2d';
 export const clave3D = id => M[id] || null;
 export const TODOS_3D = Object.keys(M);
+
+// El cuerpo de pie, para el mapa y las fichas de los músculos: se comporta como un ejercicio que no se mueve
+export const CUERPO = { id: 'cuerpo', name: 'Tu cuerpo', equip: [], primary: [], secondary: [], anim: null };
+// Músculos de la figura que forman cada grupo de la app, y colores del mapa según el nivel (0–4) de cada grupo
+export const ZONA = { pecho: ['pecho_sup', 'pecho'], hombros: ['delt_ant', 'delt_lat', 'delt_post', 'manguito'], espalda: ['trap_sup', 'trap_med', 'dorsal'], biceps: ['biceps'], triceps: ['triceps'], core: ['recto', 'oblicuos', 'serrato'], lumbares: ['lumbares'], piernas: ['cuadriceps'], gluteos: ['gluteo', 'gluteo_med'], isquios: ['isquios'], gemelos: ['gemelos', 'soleo'] };
+export const tinte = niveles => ({ mapa: true, m: Object.fromEntries(Object.entries(niveles).flatMap(([k, n]) => (ZONA[k] || []).map(g => [g, n / 4]))) });
 
 // Punto del recorrido en un instante de la animación. dir: hacia dónde va (para la intensidad del músculo)
 export function recorrido(id, clip, t, reps = 0) {

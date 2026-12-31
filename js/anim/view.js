@@ -1,13 +1,14 @@
 // Vista de animación sobre <canvas>. Un único bucle requestAnimationFrame
 // anima todas las vistas visibles; las que salen del DOM se liberan solas.
 import { compile, sample, drawScene } from './skeleton.js';
+import { EX } from '../data/exercises.js';
 import { phasesOf, retime, phaseAt } from '../logic/tempo.js';
 import { quiere3D, clave3D, recorrido, imagen3D } from '../tresd/mapa.js';
 import { pide, deja, dibuja3D, falla3D } from '../tresd/figura.js';
 
 const clips = new Map();
 export function clipOf(ex) {
-  if (!clips.has(ex.id)) clips.set(ex.id, compile(ex.anim));
+  if (!clips.has(ex.id)) clips.set(ex.id, compile(ex.anim || EX.plancha.anim)); // el cuerpo de pie no se mueve: cualquier recorrido le vale
   return clips.get(ex.id);
 }
 // Segundos que dura una repetición guiada
@@ -96,6 +97,7 @@ export class AnimationView {
     this.tone = opts.tone; this.primero = !!opts.first; // tono fijo de la figura 3D (si no, el del tema) y si va por delante de las demás
     this.live = !!opts.live; this.toca = !!opts.touch; // figura 3D en movimiento, y si se puede girar con el dedo
     this.tempo = opts.tempo || '';
+    Object.assign(this, opts.mas); // tinta, enfoque… de la figura 3D (ver tresd/figura.js)
     this.set(ex, opts.at);
     views.add(this); io.observe(canvas); ro.observe(canvas);
     ensureLoop();
@@ -154,6 +156,7 @@ export class AnimationView {
       if (this.live && dibuja3D(this, recorrido(this.ex.id, this.clip, this.t, this.reps), this.tone || themeTone(), dt)) { if (!this.blank) { ctx.clearRect(0, 0, c.width, c.height); this.blank = true; } return; }
       this.blank = false;
       const x = still(this.ex.id, this.tone);
+      if (this.ex.id === 'cuerpo' && (x.bad || falla3D())) { this.sin3d?.(); ctx.clearRect(0, 0, c.width, c.height); return; }
       if (!x.bad && !(this.live && falla3D())) { if (x.ok) drawStill(ctx, c.width, c.height, x.img, this.gap); else ctx.clearRect(0, 0, c.width, c.height); return; }
     }
     drawScene(ctx, c.width, c.height, this.clip, s.pose, this.palette || themePalette(), this.gap);

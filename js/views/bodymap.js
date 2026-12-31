@@ -3,6 +3,10 @@
 // rojo, de claro (poco) a oscuro (mucho), con la misma escala que «Constancia».
 import { MUSCLES } from '../data/catalog.js';
 import { muscleLoad, lastTrained } from '../logic/stats.js';
+import { AnimationView } from '../anim/view.js';
+import { CUERPO, tinte, quiere3D } from '../tresd/mapa.js';
+import { falla3D, escena3D } from '../tresd/figura.js';
+import { MUSC } from '../tresd/nombres.js';
 import { esc, $, $$, parseISO, today } from '../util.js';
 
 const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
@@ -33,7 +37,7 @@ export const BASE = `<g class="bmbase"><circle cx="60" cy="22" r="14"/><rect x="
 
 export const MODES = {
   semana: { name: 'Esta semana' },
-  media: { name: 'Media 4 semanas' },
+  media: { name: '4 semanas' },
   recup: { name: 'Recuperación' },
 };
 const SERIES_BINS = [[0, 'Ninguna'], [1, '1–4'], [5, '5–9'], [10, '10–19'], [20, '20 o más']];
@@ -71,8 +75,10 @@ function figure(shapes, data, title) {
   </svg><figcaption>${title}</figcaption></figure>`;
 }
 
+let ultimos = null; // lo que enseña el mapa ahora
+const planas = data => figure(FRONT, data, 'Delante') + figure(BACK, data, 'Detrás');
 export function bodyMapHTML(hist, mode) {
-  const data = bodyData(hist, mode);
+  const data = ultimos = bodyData(hist, mode);
   const legend = mode === 'recup'
     ? RECUP_BINS.map((l, i) => `<span><i class="h${i}"></i>${l}</span>`).join('')
     : SERIES_BINS.map(([, l], i) => `<span><i class="h${i}"></i>${l}</span>`).join('');
@@ -89,7 +95,7 @@ export function bodyMapHTML(hist, mode) {
       : low.length ? `Por debajo de 10 series a la semana: ${low.join(', ')}.` : 'Todos los músculos en 10 series o más a la semana.';
   }
   return `<div class="bodymap" data-mode="${mode}">
-    <div class="bmfigs">${figure(FRONT, data, 'Delante')}${figure(BACK, data, 'Detrás')}</div>
+    ${quiere3D() && !falla3D() ? '<div class="bm3 fo-fig"><canvas id="bmcv" role="img" aria-label="Tu cuerpo, con cada músculo coloreado. Los mismos datos están en la tabla."></canvas></div>' : `<div class="bmfigs">${planas(data)}</div>`}
     <p class="bminfo" id="bminfo" aria-live="polite">${esc(hint)}</p>
     <div class="hleg bmleg"><span class="t">${mode === 'recup' ? 'Último entreno:' : 'Series por semana:'}</span>${legend}</div>
     <details class="tview"><summary>Ver como tabla</summary><div class="scroll"><table>
@@ -98,9 +104,22 @@ export function bodyMapHTML(hist, mode) {
   </div>`;
 }
 
+// Al cambiar de semana a recuperación, la figura sigue girada como estaba
+let giro = null;
+export const guardaGiro = () => { if ($('.bm3 .fig3d')) giro = escena3D()?.angulo() ?? null; };
+
 // Tocar o pasar por encima de un músculo muestra su detalle
 export function bindBodyMap(root) {
   const box = $('.bodymap', root); if (!box) return;
+  const cv = $('#bmcv', box);
+  if (cv) { // la figura se carga al abrir el apartado, no antes
+    const data = ultimos, f = box.closest('details'), abre = () => {
+      if (f && !f.open || cv.__av || !cv.isConnected) return;
+      const v = new AnimationView(cv, CUERPO, { autoplay: false, live: true, touch: true, mas: { tinta: tinte(Object.fromEntries(Object.entries(data).map(([m, d]) => [m, d.lvl]))), giro, papel: g => MUSC[g].de ? data[MUSC[g].de].text : 'No se cuenta aparte',
+        sin3d() { this.destroy(); const d = Object.assign(document.createElement('div'), { className: 'bmfigs', innerHTML: planas(data) }); cv.parentElement.replaceWith(d); bindBodyMap(root); } } });
+    };
+    abre(); f?.addEventListener('toggle', abre); return;
+  }
   const info = $('#bminfo', box), def = info.textContent;
   const show = g => {
     $$('.bm.sel', box).forEach(x => x.classList.toggle('sel', x.dataset.m === g?.dataset.m));

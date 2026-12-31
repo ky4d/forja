@@ -6,7 +6,7 @@ import { store } from '../logic/store.js';
 import { demoData } from '../logic/demo.js';
 import { weekly, dayMinutes, weekStreaks, totals, exerciseSeries, loggedExercises, records, metricOf, isWeighted } from '../logic/stats.js';
 import { barChart, lineChart, heatmap } from './charts.js';
-import { bodyMapHTML, bindBodyMap, MODES as BMODES } from './bodymap.js';
+import { bodyMapHTML, bindBodyMap, MODES as BMODES, guardaGiro } from './bodymap.js';
 import { plateaus, plateauText, ACTIONS as PL_ACTIONS, choosePlateau } from '../logic/plateau.js';
 import { navigate, aim } from '../nav.js';
 import { gl } from './gloss.js';
@@ -117,7 +117,7 @@ function draw(app) {
       ` })}
       ${fold('pr-mapa', { icon: ICON.user, title: 'Mapa del cuerpo', sub: 'Qué has trabajado y qué descansa', body: `
         <div class="seg mini" role="group" aria-label="Qué muestra el mapa">${Object.entries(BMODES).map(([k, v]) => `<button data-bmode="${k}" class="${k === bmode ? 'on' : ''}" aria-pressed="${k === bmode}">${v.name}</button>`).join('')}</div>
-        <p class="muted small">${bmode === 'recup' ? 'Días desde que cada músculo trabajó como principal. Más oscuro: más reciente, aún recuperando.' : 'Series por músculo (las de músculo secundario cuentan la mitad). Más oscuro: más trabajo.'} Toca un músculo para ver el detalle.</p>
+        <p class="muted small">${bmode === 'recup' ? 'Días desde que cada músculo trabajó como principal. Más rojo: más reciente, aún recuperando.' : 'Series por músculo (las de músculo secundario cuentan la mitad). Más rojo: más trabajo.'} Gira la figura y toca un músculo para ver el detalle.</p>
         ${bodyMapHTML(hist, bmode)}
       ` })}
       ${fold('pr-peso', { icon: ICON.scale, title: 'Peso corporal', sub: lastBw ? `${nf(lastBw.kg)} kg · ${esc(dshort(parseISO(lastBw.date)))}` : 'Anótalo para ver la tendencia', body: `
@@ -146,7 +146,7 @@ function draw(app) {
   $('#real', app)?.addEventListener('click', () => { demo = false; draw(app); });
   $$('[data-metric]', app).forEach(b => b.onclick = () => { metric = b.dataset.metric; draw(app); });
   $$('[data-plact]', app).forEach(b => b.onclick = () => { msg = choosePlateau(b.closest('[data-pl]').dataset.pl, b.dataset.plact); draw(app); scrollTo({ top: 0, behavior: 'smooth' }); });
-  $$('[data-bmode]', app).forEach(b => b.onclick = () => { bmode = b.dataset.bmode; draw(app); $(`[data-bmode="${bmode}"]`, app)?.focus(); });
+  $$('[data-bmode]', app).forEach(b => b.onclick = () => { guardaGiro(); bmode = b.dataset.bmode; draw(app); $(`[data-bmode="${bmode}"]`, app)?.focus(); });
   bindBodyMap(app);
   $('#exsel', app)?.addEventListener('change', e => { exSel = e.target.value; draw(app); });
   $$('[data-ex]', app).forEach(b => b.onclick = () => { exSel = b.dataset.ex; draw(app); $('#pr-ex', app).open = true; $('#exsel', app)?.scrollIntoView({ block: 'center' }); });
