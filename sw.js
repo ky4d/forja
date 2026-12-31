@@ -1,11 +1,11 @@
 // Service worker de Forja: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = '47edb7fe4e';
+const VERSION = 'bf3474195e';
 const FILES = {
-  "./": "c5e9e887fc 6550",
-  "css/foco.css": "e367ec8c88 47357",
-  "css/styles.css": "c396a3ffc1 146274",
+  "./": "3053b9aa1d 6198",
+  "css/foco.css": "ac08128601 48600",
+  "css/styles.css": "b83d3ec1ec 145993",
   "fonts/fonts.css": "8b3441b1df 247",
   "fonts/hanken-var.woff2": "d13336905b 35724",
   "icons/apple-touch-icon.png": "5c96d69da1 2051",
@@ -246,7 +246,7 @@ const FILES = {
   "img/figuras/oscuro/zancada-mancuernas.webp": "c752318cf4 9932",
   "img/figuras/oscuro/zancada-salto.webp": "1b7deb7d35 14064",
   "img/figuras/oscuro/zancada.webp": "c767c46d3c 10174",
-  "index.html": "c5e9e887fc 6550",
+  "index.html": "3053b9aa1d 6198",
   "js/anim/motion.js": "ee4ef3a963 8327",
   "js/anim/skeleton.js": "5de967f7c3 15824",
   "js/anim/view.js": "9c48cf306c 8908",
@@ -308,7 +308,7 @@ const FILES = {
   "js/logic/year.js": "43fe3f0bf7 4296",
   "js/main.js": "958aedf529 9388",
   "js/nav.js": "0187fbb442 1515",
-  "js/splash.js": "c53050138f 4916",
+  "js/splash.js": "d54b9a69eb 819",
   "js/theme.js": "46742d85ad 2105",
   "js/tresd/agarre.js": "bf2720a673 1081",
   "js/tresd/cardio.js": "c69292b869 25970",
@@ -350,7 +350,7 @@ const FILES = {
   "js/views/gloss.js": "9fc5ef2d9b 3092",
   "js/views/goal.js": "076c82158f 26093",
   "js/views/history.js": "1106c90ad6 15591",
-  "js/views/home.js": "47f481b8cb 20047",
+  "js/views/home.js": "e283dfceb2 24064",
   "js/views/icons.js": "46b3b062e7 4858",
   "js/views/intake.js": "0157ce40a9 5295",
   "js/views/intervals.js": "7c3c6435d3 18172",

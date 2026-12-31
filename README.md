@@ -65,7 +65,7 @@ Web app sin compilación (HTML + módulos JS). Para probarla en local:
 - `js/logic/year.js` y `js/views/year.js` (#ano, #ano=2025): resumen del año en pantallas que se pasan una a una.
 - `js/views/card.js`: imagen de 1080 × 1350 para compartir un entreno, un formato o el año; se dibuja en el móvil.
 - `js/theme.js`: modo claro, oscuro o automático (el del sistema). Botón en la cabecera y opción «Apariencia» en Mi perfil; se guarda con tus datos y se aplica antes de pintar la página.
-- `js/splash.js`: pantalla de bienvenida al abrir la app (logo, figura animada, saludo y lo que toca hoy). Dura unos 3 segundos, sale una vez por apertura y se salta tocándola.
+- `js/splash.js`: pantalla de carga, solo con el nombre; se quita en cuanto la app está lista.
 - `js/logic/profile.js`: perfil personal y medidas corporales con fecha (peso, grasa, masa muscular, perímetros) e IMC.
 - `js/logic/store.js`: plan activo e historial (localStorage).
 - `js/views/`: pantallas (inicio, biblioteca, sesiones y circuitos, planes, reproductor).
