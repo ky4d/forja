@@ -36,7 +36,8 @@ export function render(app) {
   const ts = p.session ? todaySession(p) : null; // recortada si hoy tienes menos tiempo
   const s = ts ? ts.session : SESS['movilidad'], mod = ts ? ts.mod : p.mod;
   const steps = buildSteps(s, mod);
-  const ids = exercisesOf(s).filter(id => EX[id].type !== 'movilidad' || !p.session);
+  const princ = s.blocks?.filter(b => !b.warm) || []; // la figura enseña la parte principal, no el calentamiento
+  const ids = exercisesOf(princ.some(b => b.items.some(i => EX[i.ex]?.type === 'fuerza')) ? { ...s, blocks: princ } : s).filter(id => EX[id].type !== 'movilidad' || !p.session);
   const live = activeWorkout();
 
   const mon = mondayOf(d0);
