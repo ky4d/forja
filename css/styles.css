@@ -1,28 +1,33 @@
 :root{
   color-scheme:light dark;
-  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   /* Fondo de la app y superficies (tarjetas) */
-  --bg:light-dark(#f2f3f6,#09090b);
-  --panel:light-dark(#ffffff,#141519);
-  --panel2:light-dark(#eceef2,#1d1f25);
-  --ink:light-dark(#0d0f14,#f5f6f8);
-  --mute:light-dark(#646b78,#8d93a0);
-  --line:light-dark(#e3e5ea,#24262d);
-  /* Acento: rojo fuego, con degradado para lo importante */
-  --red:light-dark(#f2401f,#ff5533);
-  --red-deep:#ec3a1e;
+  --bg:light-dark(#f4f2ef,#0b0b0d);
+  --panel:light-dark(#ffffff,#17171a);
+  --panel2:light-dark(#e8e5e0,#232327);
+  --ink:light-dark(#141210,#f4f2ef);
+  --mute:light-dark(#68635e,#a9a5a0);
+  --line:light-dark(#ddd9d3,#2b2b30);
+  /* Acento: un solo naranja, sin degradados. Encima va texto casi negro (--on) */
+  --red:light-dark(#d63a0f,#ff5a30);
+  --red-deep:#e8431a;
   --red-soft:light-dark(#ffc4b5,#6b2a1d);
-  --grad:linear-gradient(135deg,#ff7a2f 0%,#f2401f 48%,#e0234a 100%);
+  --fuego:#ff4b1f;
+  --on:#130502;
+  --grad:linear-gradient(var(--fuego),var(--fuego));
+  /* Luz detrás de la figura */
+  --luz1:light-dark(#ffffff,#4a4643);
+  --luz2:light-dark(#faf8f6,#24221f);
   --fig:light-dark(#0d0f14,#eef0f4);
   --fig-far:light-dark(#b4b8c2,#4a4e58);
   --plate:light-dark(#2b2e36,#5a5f6a);
-  --hub:light-dark(#ffffff,#141519);
+  --hub:light-dark(#ffffff,#17171a);
   --prop:light-dark(#9aa0ad,#5d626d);
   --mat:light-dark(#dfe2e8,#262931);
   --shadow:light-dark(rgba(16,24,40,.08),rgba(0,0,0,.45));
   --elev:light-dark(0 1px 2px rgba(16,24,40,.05),0 0 0 transparent);
   --elev2:light-dark(0 2px 6px rgba(16,24,40,.06),0 0 0 transparent);
-  --stroke:light-dark(transparent,#22242b);
+  --stroke:transparent;
   --r:20px;
 }
 :root[data-theme=light],:root.theme-light{color-scheme:light!important}

@@ -51,6 +51,6 @@ export function dibuja3D(v, q, tono, dt) {
   if (v.toca) { const p = c.parentElement, s = p.style; s.setProperty('--t3l', c.offsetLeft + 'px'); s.setProperty('--t3r', p.clientWidth - c.offsetLeft - c.offsetWidth + 'px'); s.setProperty('--t3b', p.clientHeight - c.offsetTop - c.offsetHeight + 'px'); }
   escena.viste(tono);
   escena.pon(k, v.ex.name, v.toca ? m => v.di3d?.(m) : null);
-  escena.mide(c.clientWidth, c.clientHeight, v.gap && { top: v.gap.top / d, bottom: v.gap.bottom / d });
+  escena.mide(c.clientWidth, c.clientHeight, { top: (v.gap?.top || 0) / d, bottom: (v.gap?.bottom || 0) / d, corta: v.crop });
   return escena.dibuja(q, dt);
 }

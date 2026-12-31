@@ -35,11 +35,11 @@ export async function crear({ alCaer, alVolver }) {
   Object.assign(orb, { enablePan: false, enableDamping: true, dampingFactor: .1, minDistance: .8, maxDistance: 9, maxPolarAngle: Math.PI * .56, rotateSpeed: .8 });
   el.style.touchAction = 'pan-y'; // arrastrar de lado gira la figura; arriba y abajo desplaza la página
 
-  let ej = null, clave = '', W = 0, H = 0, hueco = { top: 0, bottom: 0 }, viaje = null, sucio = 0, girado = false, fuerza = 1, ultimo = null, tono = null, alTocar = null;
+  let ej = null, clave = '', W = 0, H = 0, hueco = { top: 0, bottom: 0, corta: false }, viaje = null, sucio = 0, girado = false, fuerza = 1, ultimo = null, tono = null, alTocar = null;
   const libre = () => Math.max(.45, (H - hueco.top - hueco.bottom - 14) / H);
   const lejos = () => { // que quepa entera, dejando sitio a los textos
     const [h, w] = ej.cuadro, k = Math.tan(cam.fov * RAD / 2) * 2;
-    return Math.max(h * 1.02 / (k * libre()), w * 1.06 / (k * cam.aspect));
+    return Math.max(h * 1.02 / (k * libre()), w * (hueco.corta && ej.material === 'barra' ? .84 : 1.06) / (k * cam.aspect));
   };
   const punto = (az, elv, d) => new T.Vector3(Math.sin(az) * Math.cos(elv), Math.sin(elv), Math.cos(az) * Math.cos(elv)).multiplyScalar(d).add(orb.target);
   const ir = (g, elv, ya) => {
@@ -102,8 +102,8 @@ export async function crear({ alCaer, alVolver }) {
     },
     // Tamaño del lienzo y sitio que ocupan los textos de encima, en píxeles de pantalla
     mide(w, h, gap) {
-      gap = gap || { top: 0, bottom: 0 };
-      if (w === W && h === H && gap.top === hueco.top && gap.bottom === hueco.bottom) return;
+      gap = { top: 0, bottom: 0, corta: false, ...gap };
+      if (w === W && h === H && gap.top === hueco.top && gap.bottom === hueco.bottom && gap.corta === hueco.corta) return;
       if (w !== W || h !== H) r.setSize(w, h, false);
       W = w; H = h; hueco = { ...gap }; encuadra();
       if (ej && !girado) ir(ej.camara[0], ej.camara[1], true); sucio = 4;

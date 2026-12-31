@@ -1,18 +1,19 @@
-// Apariencia: automática (la del sistema), clara u oscura.
+// Apariencia: oscura (la del diseño), clara o la del sistema.
 // El script del <head> ya aplica la elección guardada antes de pintar, para que no parpadee.
 import { store } from './logic/store.js';
 
-export const THEMES = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']];
+export const THEMES = [['dark', 'Oscuro'], ['light', 'Claro'], ['sistema', 'Automático']];
 const root = document.documentElement;
 const host = window.__forjaHostTheme ?? null; // tema que puso quien muestra la página (p. ej. Claude)
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 
-export const themePref = () => (['light', 'dark'].includes(store.get().theme) ? store.get().theme : 'auto');
+// Sin elegir nada (o con el «auto» de versiones anteriores), oscuro
+export const themePref = () => (['light', 'sistema'].includes(store.get().theme) ? store.get().theme : 'dark');
 
 // Tema que se ve ahora mismo
 export function effectiveTheme() {
   const p = themePref();
-  if (p !== 'auto') return p;
+  if (p !== 'sistema') return p;
   const t = root.getAttribute('data-theme');
   return t === 'light' || t === 'dark' ? t : sysDark.matches ? 'dark' : 'light';
 }
@@ -23,6 +24,7 @@ export function applyTheme(pref = themePref()) {
   else root.removeAttribute('data-theme');
   root.classList.toggle('theme-light', pref === 'light');
   root.classList.toggle('theme-dark', pref === 'dark');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', effectiveTheme() === 'dark' ? '#0b0b0d' : '#f4f2ef');
   const btn = document.getElementById('themebtn');
   if (btn) {
     const dark = effectiveTheme() === 'dark';

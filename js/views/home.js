@@ -2,7 +2,7 @@
 import { an, pop, drawPath, whenSeen, seen, TICK } from '../anim/motion.js';
 import { EX } from '../data/exercises.js';
 import { SESS } from '../data/routines.js';
-import { AnimationView, roomFor, ON_RED } from '../anim/view.js';
+import { AnimationView } from '../anim/view.js';
 import { quiere3D, clave3D } from '../tresd/mapa.js';
 import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
@@ -61,8 +61,6 @@ export function render(app) {
 
   // Próximas sesiones de la semana (de hoy en adelante, sin hacer)
   const next = week.map((w, i) => ({ ...w, i })).filter(w => w.session && iso(w.d) >= iso(d0) && !doneKeys.has(iso(w.d) + '|' + w.session.id)).slice(0, 3);
-  const name = st.profile?.name?.trim().split(/\s+/)[0] || '';
-  const h0 = new Date().getHours(), hi = h0 < 6 ? 'Buenas noches' : h0 < 14 ? 'Buenos días' : h0 < 21 ? 'Buenas tardes' : 'Buenas noches';
 
   // Avisos, del más importante al menos. Los fijos salen siempre; de los demás, solo el primero
   // si no hay ninguno fijo, y el resto se pliega (o salen todos, si así se elige en Yo)
@@ -84,7 +82,7 @@ export function render(app) {
   const rings = `        <div class="rings">
           <svg viewBox="0 0 120 120" aria-hidden="true">${ring(52, 'r1', pct(doneS, goalS))}${ring(39, 'r2', pct(doneMin, goalMin))}${ring(26, 'r3', pct(Math.min(streak, 7), 7))}</svg>
           <div class="rlegend">
-            <div><i style="background:#f2401f"></i><b>${doneS}<small> / ${goalS}</small></b><span>sesiones esta semana</span></div>
+            <div><i style="background:#ff4b1f"></i><b>${doneS}<small> / ${goalS}</small></b><span>sesiones esta semana</span></div>
             <div><i style="background:#ff9f1c"></i><b>${doneMin}<small> / ${goalMin} min</small></b><span>minutos entrenados</span></div>
             <div><i style="background:#7c5cff"></i><b>${streak}<small> ${streak === 1 ? 'día' : 'días'}</small></b><span>seguidos entrenando</span></div>
           </div>
@@ -107,28 +105,30 @@ export function render(app) {
       row: fold('hy-last', { icon: ICON.list, title: 'Últimos entrenamientos', sub: h1 ? `${esc(h1.name)} · ${esc(new Date(h1.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}` : 'Aún no hay ninguno', body: `${last}${h1 ? '<a class="btn small" href="#historial">Ver todo ›</a>' : ''}` }) },
   ];
 
-  app.innerHTML = `<section class="wrap home">
-    <header class="hello">
-      <div><span class="ctype">${esc(fmtDate(d0))}</span><h1>${esc(hi)}${name ? `, ${esc(name)}` : ''}</h1></div>
-      <a class="avatar" href="#perfil" aria-label="Mi perfil">${name ? esc(name[0].toUpperCase()) : ICON.user}</a>
-    </header>
-
-    <article class="todaycard" aria-label="Sesión de hoy">
-      <span class="tc-tag"><i></i>Hoy · ${esc(p.source)}${p.week != null ? ` · semana ${p.week + 1}` : ''}</span>
-      <figure class="tc-stage"><canvas id="hcanvas" aria-label="Animación del ejercicio"></canvas><figcaption id="hcap"></figcaption></figure>
-      <div class="tc-text">
-        <h2>${p.session ? esc(s.name) + (p.optional ? ' <small>(opcional)</small>' : '') : off ? 'Plan en pausa' : 'Hoy toca descanso'}</h2>
-        <p>${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : p.mod?.adjusted ? p.mod.adjusted.note : s.desc) : off ? `${esc(pauseText(off))}. Descansa: tu racha está a salvo y el plan seguirá donde lo dejaste.` : 'Recuperar también es entrenar. Si te apetece moverte, prueba la sesión de movilidad.'}</p>
-        <div class="tc-meta"><span>${ICON.clock}${fmtMin(ts ? ts.secs : totalSecs(steps))}</span><span>${ICON.list}${exercisesOf(s).length} ejercicios</span><span>${ICON.layers}${steps.filter(x => x.kind === 'work').length} series</span></div>
-        ${ts ? timePick(ts) : ''}
-      </div>
-      <div class="tc-actions">
-        ${live ? `<button class="btn light" id="resume">${ICON.play}Continuar «${esc(live.session.name)}»</button>` : ''}
-        ${off ? `<button class="btn light" type="button" data-back>${ICON.check}Ya estoy de vuelta</button>` : ''}
-        <button class="btn ${live || off ? 'ghost' : 'light'}" id="start">${live ? '' : ICON.play}${p.session ? 'Empezar sesión' : 'Hacer movilidad'}</button>
-        ${off ? '<a class="btn ghost" href="#pausa">Cambiar la pausa</a>' : '<a class="btn ghost" href="#sesiones" aria-label="Ver todas las sesiones">Sesiones</a>'}
+  // Portada: la figura, qué toca y un botón. Lo demás empieza justo debajo
+  const mins = fmtMin(ts ? ts.secs : totalSecs(steps)), nEx = exercisesOf(s).length, resumen = `${mins}, ${nEx} ${nEx === 1 ? 'ejercicio' : 'ejercicios'}`;
+  const sub = off ? pauseText(off) : !p.session ? `Si te apetece moverte: movilidad, ${mins}` : p.makeup ? `La que te faltó el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. ${resumen}` : p.optional ? `Opcional. ${resumen}` : resumen;
+  $('#topdate').textContent = d0.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).replace(/,/g, '').replace(/^./, c => c.toUpperCase());
+  app.innerHTML = `<section class="home">
+    <article class="foco fo-hoy" aria-label="Sesión de hoy">
+      <div class="fo-fig"><canvas id="hcanvas" aria-label="Animación del ejercicio"></canvas></div>
+      <div class="wrap fo-txt">
+        <h1>${p.session ? esc(s.name) : off ? 'Plan en pausa' : 'Hoy descansas'}</h1>
+        <p class="fo-sub">${esc(sub)}</p>
+        <div class="fo-act">
+          ${live ? `<button class="btn primary" id="resume">Continuar «${esc(live.session.name)}»</button>` : ''}
+          ${off ? '<button class="btn primary" type="button" data-back>Ya estoy de vuelta</button>' : ''}
+          <button class="btn ${live || off ? '' : 'primary'}" id="start">${p.session ? live ? 'Empezar la de hoy' : 'Empezar' : 'Hacer movilidad'}</button>
+        </div>
       </div>
     </article>
+
+    <div class="wrap">
+    <section class="hoydet" aria-label="Detalles de hoy">
+      <p><b>${esc(p.source)}${p.week != null ? `, semana ${p.week + 1}` : ''}.</b> ${p.session ? esc(p.goal ? (p.makeup ? `Te saltaste esta sesión el ${parseISO(p.makeup.from).toLocaleDateString('es-ES', { weekday: 'long' })}. Hoy tienes el día libre: buen momento para recuperarla.` : p.optional ? 'Hoy es día de descanso. Si te apetece, haz esta sesión suave de 15 minutos para recuperar mejor.' : `${s.focus}. ${p.mod.note}`) : p.mod?.adjusted ? p.mod.adjusted.note : s.desc) : off ? 'Descansa: tu racha está a salvo y el plan seguirá donde lo dejaste.' : 'Recuperar también es entrenar.'}</p>
+      ${ts ? timePick(ts) : ''}
+      ${off ? '<a class="btn small" href="#pausa">Cambiar la pausa</a>' : '<a class="btn small" href="#sesiones">Elegir otra sesión</a>'}
+    </section>
 
     ${show.length ? `<div class="notes2">${show.join('')}${rest.length ? `<details class="fold morenotes" id="hy-notes"><summary>Ver ${rest.length} ${rest.length === 1 ? 'aviso' : 'avisos'} más<span class="chev" aria-hidden="true">›</span></summary><div class="notes2">${rest.join('')}</div></details>` : ''}</div>` : ''}
 
@@ -158,19 +158,18 @@ export function render(app) {
         </div>
       </div>
     </div>
+    </div>
   </section>`;
 
   // Animación de la portada: recorre los ejercicios de la sesión de hoy
   let k = 0;
-  const cap = $('#hcap', app);
   // En la portada salen los que tienen figura 3D; si no hay ninguno, todos con la sencilla
-  const con3d = quiere3D() ? ids.filter(clave3D) : [], lista = con3d.length ? con3d : ids;
-  const label = () => { cap.textContent = EX[lista[k]].name + (lista === ids ? ` · ${k + 1} de ${ids.length}` : ''); };
+  const fuerza = ids.filter(id => EX[id].type === 'fuerza'), base = fuerza.length ? fuerza : ids;
+  const con3d = quiere3D() ? base.filter(clave3D) : [], lista = con3d.length ? con3d : base;
   const v = new AnimationView($('#hcanvas', app), EX[lista[0]], {
-    palette: ON_RED, live: true, tone: 'blanco', room: roomFor(null, cap),
-    onRep: n => { if (n % 2 === 0) { k = (k + 1) % lista.length; v.set(EX[lista[k]]); label(); } },
+    live: true, crop: true,
+    onRep: n => { if (n % 2 === 0) { k = (k + 1) % lista.length; v.set(EX[lista[k]]); } },
   });
-  label();
 
   // Al volver de entrenar, el día de hoy se marca delante de ti
   if (justDone) {

@@ -44,7 +44,7 @@ export function cardOfEntry(h, prs = null) {
       : prs.length ? { label: prs.length === 1 ? 'Nuevo récord' : `${prs.length} récords nuevos`, val: `${EX[prs[0].id].name}: ${nf(prs[0].value)} ${prs[0].metric.unit}${prs[0].metric.key === 'rm' ? ' (1RM est.)' : ''}` } : null };
 }
 
-const font = (w, s) => `${w} ${s}px "Plus Jakarta Sans", system-ui, sans-serif`;
+const font = (w, s) => `${w} ${s}px "Hanken Grotesk", system-ui, sans-serif`;
 // Recorta con «…» lo que no quepa
 function fit(g, t, max) { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }

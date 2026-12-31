@@ -99,7 +99,7 @@ function go() {
   const name = ROUTES[rn] ? rn : 'inicio';
   cleanup?.(); cleanup = null;
   document.getElementById('navlive').hidden = !activeWorkout() || name === 'entrenar';
-  const was = route; route = name; tabs(name); restBar(); achBadge();
+  const was = route; route = name; tabs(name); document.documentElement.classList.toggle('hoy', name === 'inicio'); restBar(); achBadge();
   document.getElementById('navfree').hidden = !freeActive() || name === 'libre';
   app.innerHTML = '';
   app.onclick = app.oninput = null;

@@ -202,7 +202,7 @@ function renderSummary(app, fresh = false) {
     <div><b>${done}</b><span>series hechas</span></div>
     <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>${new Set(W.log.map(s => s.ex)).size === 1 ? 'ejercicio' : 'ejercicios'}</span></div>
     ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
-    ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value} ${p.metric.unit}${p.metric.key === 'rm' ? ' (1RM est.)' : ''}, antes ${p.prev}</span>`).join('')}</div>` : ''}
+    ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value.toLocaleString("es-ES")} ${p.metric.unit}${p.metric.key === "rm" ? " (1RM est.)" : ""}, antes ${p.prev.toLocaleString("es-ES")}</span>`).join('')}</div>` : ''}
     ${W.goals?.length ? `<div class="prs"><strong>¡Meta conseguida!</strong>${W.goals.map(t => `<span>${esc(EX[t.ex].name)}: ${esc(goalText(t))}</span>`).join('')}</div>` : ''}
     ${celebrateHTML(W.ach)}
     ${W.xp ? levelGainHTML(W.xp[0], W.xp[1]) : ''}
@@ -238,65 +238,53 @@ function renderSummary(app, fresh = false) {
 let optsOpen = false; // «Opciones» abiertas durante el entreno
 function renderLive(app) {
   const tog = (id, ic, label) => `<button class="ptog" id="${id}" type="button" aria-pressed="false" aria-label="${label}" title="${label}">${ICON[ic]}<span>${label}</span></button>`;
-  app.innerHTML = `<section class="play live2">
-    <div class="wrap">
-      <div class="ptop">
-        <button class="pround" id="pmin" type="button" aria-label="Salir sin terminar (el entreno queda guardado)" title="Salir sin terminar">${ICON.down}</button>
-        <div class="ptitle"><span class="ctype" id="pblock"></span><strong>${esc(W.session.name)}</strong></div>
-        <span class="clock" id="pclock" title="Tiempo total"></span>
-        <button class="btn small pendbtn" id="pend" type="button">Terminar</button>
+  app.innerHTML = `<section class="vivo"><div class="wrap">
+    <div class="foco vi-foco">
+      <div class="vi-top">
+        <button class="fi-b" id="pmin" type="button" aria-label="Salir sin terminar (el entreno queda guardado)" title="Salir sin terminar">${ICON.down}</button>
+        <span class="vi-set" id="pset"></span>
+        <span class="vi-clock" id="pclock" title="Tiempo total"></span>
+        <button class="fi-b" id="popt" type="button" aria-label="Opciones del entreno" title="Opciones" aria-expanded="${optsOpen}" aria-controls="popts">${ICON.sliders}</button>
       </div>
-      <div class="pbar" aria-hidden="true"><i id="pprog"></i></div>
-      <div class="ptools">
-        <button class="plbtn" id="plist" type="button" aria-haspopup="dialog">${ICON.list}<span class="pltx"><strong>Ver ejercicios</strong><span class="pstep" id="pstep"></span></span></button>
-        <button class="plbtn poptbtn" id="popt" type="button" aria-expanded="${optsOpen}" aria-controls="popts">${ICON.sliders}<strong>Opciones</strong></button>
-      </div>
+      <div class="vi-bar" aria-hidden="true"><i id="pprog"></i></div>
       <div class="popts" id="popts" role="group" aria-label="Opciones del entreno"${optsOpen ? '' : ' hidden'}>
         ${tog('psound', 'sound', 'Sonido')}${tog('pvoice', 'mic', 'Voz')}${tog('pauto', 'auto', 'Avance auto')}${tog('pgym', 'bolt', 'Modo gimnasio')}<button class="ptog ptempo" id="ptempo" type="button" aria-pressed="false">${ICON.gauge}<span></span></button>
+        <button class="ptog" id="pprev" type="button">${ICON.prev}<span>Paso anterior</span></button><button class="ptog" id="pskip" type="button">${ICON.next}<span>Saltar sin guardar</span></button><button class="ptog" id="pend" type="button">${ICON.check}<span>Terminar entreno</span></button>
       </div>
-      <div class="pgrid">
-        <div class="stage big" id="pstage"><canvas id="pcanvas"></canvas><p class="phase" id="pphase" aria-live="polite"></p><span class="tag" id="ptag"></span><div class="tempobar" id="ptbar" hidden aria-hidden="true"></div></div>
-        <div class="pside">
-          <div class="pcard">
-            <div class="pmain">
-              <p class="pset" id="pset"></p>
-              <div class="psets" id="psets" aria-hidden="true"></div>
-              <h1 id="pname"></h1>
-              <div class="pswapline" id="pswapline"></div>
-            </div>
-            <div class="pring" id="pring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rv" id="pringv" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="count" id="pcount" aria-live="polite"></div></div>
-          </div>
-          <div class="pswap panel" id="pswap" hidden></div>
-          <div class="logrow" id="plog"></div>
-          <div id="prec"></div>
-          <div id="pghost"></div>
-          <p class="hint" id="phint"></p>
-          <div class="notebox" id="pnote"></div>
-          <div class="upnext" id="pup"></div>
-          <div class="pdock">
-            <button class="btn primary wide" id="pextra"></button>
-            <div class="ctrls">
-              <button class="pround big" id="pprev" type="button" aria-label="Paso anterior">${ICON.prev}</button>
-              <button class="pplay" id="pplay" type="button"></button>
-              <button class="pround big" id="pnext" type="button" aria-label="Siguiente paso">${ICON.next}</button>
-            </div>
-          </div>
-        </div>
+      <div class="fo-fig" id="pstage"><div class="vi-num" id="pcount" aria-live="polite"></div><canvas id="pcanvas"></canvas><div class="tempobar" id="ptbar" hidden aria-hidden="true"></div></div>
+      <div class="vi-txt" id="ptxt">
+        <h1 id="pname"></h1>
+        <p class="fo-sub" id="psub"></p>
+        <button class="fo-sub vi-edit" id="pedit" type="button" aria-controls="plog"><span></span>${ICON.pencil}</button>
+        <div id="pnew"></div>
+        <div class="logrow" id="plog" hidden></div>
       </div>
     </div>
-  </section>`;
+    <div class="vi-mas">
+      <div class="pswap panel" id="pswap" hidden></div>
+      <div id="prec"></div>
+      <div id="pghost"></div>
+      <p class="vi-hint" id="phint"></p>
+      <p class="vi-hint" id="pup"></p>
+      <div class="notebox" id="pnote"></div>
+    </div>
+    <div class="pdock vi-dock">
+      <button class="btn primary" id="pextra"></button>
+      <div class="vi-row"><button id="pplay" type="button"></button><button id="pnext" type="button"></button><button id="plist" type="button" aria-haspopup="dialog">Lista</button></div>
+    </div>
+  </div></section>`;
   document.documentElement.classList.add('inlive');
 
   const el = id => $('#' + id, app);
   const recs = {}; // mejor serie de cada ejercicio (se recalcula al apuntar otra)
   let shown = -1; // paso que se ve ahora (-1: aún ninguno)
   let beaten = null, recNow = ''; // récord recién batido, a la vista durante el descanso
-  const setRec = h => { if (recNow !== h) { recNow = h; el('prec').innerHTML = h; if (h && h === beaten?.html) playRecord(el('prec')); } };
+  // El récord recién batido va a la vista; la marca a superar, en los detalles
+  const setRec = h => { if (recNow !== h) { recNow = h; const nuevo = h && h === beaten?.html; el('pnew').innerHTML = nuevo ? h : ''; el('prec').innerHTML = nuevo ? '' : h; if (nuevo) playRecord(el('pnew')); } };
   const ghosts = {}; // «hace un mes» de cada ejercicio, calculado una vez
   let tbar = null;
   const view = new AnimationView(el('pcanvas'), EX[W.steps.find(s => s.kind === 'work').ex], {
-    autoplay: true, live: true, touch: true, room: roomFor(el('pphase'), el('ptbar')), onTick: () => tbar?.(),
-    onLabel: l => { el('pphase').textContent = l; },
+    autoplay: true, live: true, touch: true, crop: true, room: roomFor(null, el('ptbar')), onTick: () => tbar?.(),
     onRep: n => {
       const s = W.steps[W.idx];
       if (s.kind !== 'work' || s.mode !== 'reps') return;
@@ -318,16 +306,9 @@ function renderLive(app) {
     view.restart();
     view.speed = s.kind === 'rest' ? .6 : 1;
     el('pstage').classList.toggle('resting', s.kind === 'rest');
-    el('ptag').textContent = s.kind === 'rest' ? 'Siguiente' : '';
-    const orig = s.kind === 'work' ? origOf(s.ex) : null;
-    el('pswapline').innerHTML = s.kind === 'work' && !s.round && !s.mini
-      ? `<button class="btn small swapbtn" id="pswapbtn" type="button">${ICON.swap}Cambiar ejercicio</button>${techable(s) ? ` <button class="btn small swapbtn techbtn${techOf(s.ex) ? ' on' : ''}" id="ptechbtn" type="button">${ICON.bolt}${techOf(s.ex) ? esc(specialName(techOf(s.ex))) : 'Serie especial'}</button>` : ''}${orig && orig !== s.ex ? ` <small class="swapped">en lugar de ${esc(EX[orig].name)}</small>` : s.painFrom ? ` <small class="swapped">en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}</small>` : ''}` : '';
-    if (pending(W.steps, W.idx)) el('pswapline').insertAdjacentHTML('beforeend', ` <button class="btn small swapbtn" id="pordbtn" type="button">${ICON.list}Cambiar el orden</button>`);
-    $('#pordbtn', app)?.addEventListener('click', openOrder);
     el('pswap').hidden = true;
     if (exId) noteWidget(el('pnote'), exId); else el('pnote').innerHTML = '';
-    $('#pswapbtn', app)?.addEventListener('click', openSwap);
-    $('#ptechbtn', app)?.addEventListener('click', openTech);
+    anota(!!(W.cur && (s.mini || s.amap))); // en las series al fallo hay que apuntar cuántas
     el('plog').innerHTML = W.cur ? `<div class="stepper"><span>Reps hechas</span><button class="icon sm" data-adj="reps" data-d="-1" aria-label="Una rep menos">−</button><b id="lreps"></b><button class="icon sm" data-adj="reps" data-d="1" aria-label="Una rep más">+</button></div>
       ${W.cur.kg != null ? `<div class="stepper"><span>Peso</span><button class="icon sm" data-adj="kg" data-d="-1" aria-label="Menos peso">−</button><b id="lkg"></b><button class="icon sm" data-adj="kg" data-d="1" aria-label="Más peso">+</button></div>` : ''}
       ${W.cur.kg != null && usesBar(s.ex) ? '<div id="pplates"></div>' : ''}
@@ -336,18 +317,22 @@ function renderLive(app) {
       ${s.set === 1 && !s.mini && W.sugg[s.ex]?.dir !== -1 && (W.plats ??= plateaus(store.get().history)).some(p => p.id === s.ex) ? `<p class="sugg">Llevas ${W.plats.find(p => p.id === s.ex).n} sesiones sin superar tu marca aquí. En Progreso tienes ideas para desatascarte.</p>` : ''}
       ${W.cur.kg && s.set === 1 && !s.mini ? warmupHTML(s.ex, W.cur.kg, s.reps) : ''}` : '';
     $$('[data-warm]', app).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'Hecha ✓' : 'Hecha'; });
-    sets(); paint();
+    paint();
     // Cada paso entra desde su lado: el siguiente por la derecha, el anterior por la izquierda
-    if (from >= 0 && from !== shown) an($('.pcard', app), [{ transform: `translateX(${from < shown ? 44 : -44}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 300);
+    if (from >= 0 && from !== shown) an(el('ptxt'), [{ transform: `translateX(${from < shown ? 44 : -44}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 300);
   }
 
-  // Una rayita por serie del ejercicio; la que acabas de guardar se rellena
-  function sets(just) {
-    let i = W.idx; while (i >= 0 && (W.steps[i].kind !== 'work' || W.steps[i].mini)) i--;
-    const r = W.steps[i], all = !r ? [] : W.steps.map((x, k) => [x, k]).filter(([x]) => x.kind === 'work' && !x.mini && x.ex === r.ex && x.block === r.block && x.of === r.of);
-    el('psets').hidden = all.length < 2 || all.length > 10;
-    el('psets').innerHTML = all.map(([, k]) => `<i class="${W.marks ? W.marks.includes(markOf(W.steps, k)) ? 'on' : '' : k < W.idx ? 'on' : ''}${k === W.idx ? ' now' : ''}"><i></i></i>`).join('');
-    if (just) { const k = all.findIndex(([, k]) => k === just.at); an(el('psets').children[k]?.firstChild, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 380, { delay: 100 }); }
+  // Repeticiones y peso de la serie: se abren al tocar «8 repeticiones con 62,5 kg»
+  function anota(on) { el('plog').hidden = !on || !W.cur; el('pedit').setAttribute('aria-expanded', !el('plog').hidden); }
+
+  // Lo que se puede cambiar en este paso
+  const canSwap = s => s.kind === 'work' && !s.round && !s.mini;
+  const otras = (s, now) => { const b = [canSwap(s) && ['swap', 'Otro ejercicio'], canSwap(s) && techable(s) && ['tech', techOf(s.ex) ? specialName(techOf(s.ex)) : 'Serie especial'], pending(W.steps, W.idx) && ['ord', 'El orden']].filter(Boolean); return b.length > 1 ? `<div class="vi-otras" role="group" aria-label="Qué cambiar">${b.map(([k, t]) => `<button type="button" data-otra="${k}" aria-pressed="${k === now}">${esc(t)}</button>`).join('')}</div>` : ''; };
+  const ABRE = { swap: () => openSwap(), tech: () => openTech(), ord: () => openOrder() };
+  function abreCaja(box) {
+    box.hidden = false; box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    $('#pswapno', box).onclick = () => { box.hidden = true; scrollTo(0, 0); };
+    $$('[data-otra]', box).forEach(b => b.onclick = () => ABRE[b.dataset.otra]());
   }
 
   // Serie especial en la última serie del ejercicio actual (solo para hoy)
@@ -357,17 +342,15 @@ function renderLive(app) {
   function openTech() {
     const s = W.steps[W.idx], box = el('pswap'), now = techOf(s.ex);
     W.running = false; paint();
-    box.innerHTML = `<div class="fpickhead"><strong>Última serie de ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+    box.innerHTML = `${otras(s, 'tech')}<div class="fpickhead"><strong>Última serie de ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
       <p class="small muted">Para exprimir la última serie. Con una por ejercicio basta, y mejor no a diario. ¿Qué es cada una? ${['drop', 'fail', 'pause'].filter(k => canSpecial(s.ex, k)).map(k => gl({ drop: 'descendente', fail: 'fallo', pause: 'descansopausa' }[k])).join(' · ')}.${needsSpotter(s.ex) ? ' Con barra, usa los topes de seguridad o pide que te ayuden.' : ''}</p>
       <div class="list">${[['', { name: 'Normal', desc: 'Las repeticiones previstas y listo.' }], ...Object.entries(SPECIAL).filter(([k]) => canSpecial(s.ex, k))].map(([k, t]) => `<button class="row${k === now ? ' on' : ''}" type="button" data-tech="${k}" aria-pressed="${k === now}"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></button>`).join('')}</div>`;
-    box.hidden = false;
-    box.scrollIntoView({ block: 'nearest' });
-    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    abreCaja(box);
     $$('[data-tech]', box).forEach(b => b.onclick = () => {
       const cur = W.cur;
       W.techs = { ...W.techs, [s.ex]: b.dataset.tech };
       W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
-      enter(W.idx); if (cur) W.cur = cur; show();
+      enter(W.idx); if (cur) W.cur = cur; show(); scrollTo(0, 0);
     });
   }
   // Cambiar el orden: adelantar otro ejercicio o dejar este para el final
@@ -375,13 +358,11 @@ function renderLive(app) {
     const s = W.steps[W.idx], p = pending(W.steps, W.idx), box = el('pswap'); if (!p) return;
     const nm = g => g.rounds ? 'Circuito' : g.exs.map(id => EX[id].name).join(' + '), left = g => g.rounds ? `${g.left} ${g.left === 1 ? 'vuelta' : 'vueltas'}` : `${g.left} ${g.left === 1 ? 'serie' : 'series'}`;
     if (s.kind === 'work') { W.running = false; paint(); }
-    box.innerHTML = `<div class="fpickhead"><strong>¿Qué haces ${s.kind === 'rest' ? 'después del descanso' : 'ahora'}?</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+    box.innerHTML = `${otras(s, 'ord')}<div class="fpickhead"><strong>¿Qué haces ${s.kind === 'rest' ? 'después del descanso' : 'ahora'}?</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
       <p class="small muted">Si la máquina está ocupada, haz otro ejercicio antes. ${esc(nm(p.now))} se queda para después: no pierdes ninguna serie.</p>
       <div class="list">${p.list.map(g => `<button class="row" type="button" data-ord="${g.key}"><strong>${esc(nm(g))}</strong><span>${left(g)}</span></button>`).join('')}
       <button class="row" type="button" data-ord="last"><strong>Dejar ${esc(nm(p.now))} para el final</strong><span>${left(p.now)}${p.now.left < 2 ? '' : ' pendientes'}</span></button></div>`;
-    box.hidden = false;
-    box.scrollIntoView({ block: 'nearest' });
-    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    abreCaja(box);
     $$('[data-ord]', box).forEach(b => b.onclick = () => {
       reorder(b.dataset.ord === 'last' ? doLast(W.steps, W.idx) : doNow(W.steps, W.idx, b.dataset.ord));
     });
@@ -391,7 +372,7 @@ function renderLive(app) {
     W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
     const rem = W.remaining; enter(W.idx);
     if (W.steps[W.idx].kind === 'rest') W.remaining = rem; // el descanso sigue por donde iba
-    persist(); show(); announce();
+    persist(); show(); announce(); scrollTo(0, 0);
   }
   // Todos los ejercicios, en cualquier momento. El descanso sigue contando; la serie se pausa
   let plan = null;
@@ -413,7 +394,9 @@ function renderLive(app) {
     });
   }
   el('plist').onclick = openPlan;
-  el('popt').onclick = () => { optsOpen = !optsOpen; el('popts').hidden = !optsOpen; el('popt').setAttribute('aria-expanded', optsOpen); if (optsOpen) [...el('popts').children].filter(x => !x.hidden).forEach((x, i) => rise(x, i * 25, -8)); };
+  const cierra = () => { optsOpen = false; el('popts').hidden = true; el('popt').setAttribute('aria-expanded', false); };
+  el('popt').onclick = () => { if (optsOpen) return cierra(); optsOpen = true; el('popts').hidden = false; el('popt').setAttribute('aria-expanded', true); an(el('popts'), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 180); };
+  $('.vivo', app).addEventListener('click', e => { if (optsOpen && !e.target.closest('#popts,#popt')) cierra(); });
   // Ejercicio previsto en la sesión, si hoy lo has cambiado por otro
   function origOf(id) {
     const back = Object.fromEntries(Object.entries(W.swaps || {}).map(([a, b]) => [b, a]));
@@ -425,13 +408,13 @@ function renderLive(app) {
   function openSwap() {
     const s = W.steps[W.idx], box = el('pswap'), alts = alternatives(s.ex, 6);
     W.running = false; paint();
-    box.innerHTML = `<div class="fpickhead"><strong>Cambiar ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+    const orig = origOf(s.ex);
+    box.innerHTML = `${otras(s, 'swap')}<div class="fpickhead"><strong>Cambiar ${esc(EX[s.ex].name)}</strong><button class="btn small" id="pswapno" type="button">Cancelar</button></div>
+      ${orig && orig !== s.ex ? `<p class="small muted">Hoy lo haces en lugar de ${esc(EX[orig].name)}.</p>` : s.painFrom ? `<p class="small muted">Va en lugar de ${esc(EX[s.painFrom].name)}, por tu molestia en ${esc(ZONES[s.painZone].de)}.</p>` : ''}
       <p class="small muted">Si la máquina está ocupada o no tienes el material. Se cambia en todas las series que quedan de este ejercicio.</p>
       <div class="list">${alts.map(a => `<button class="row" type="button" data-swap="${a.ex.id}"><strong>${esc(a.ex.name)}</strong><span>${esc(a.why)} · ${esc(equipText(a.ex))}</span></button>`).join('')}</div>
       <label class="fauto"><input type="checkbox" id="pswapall"><span>Usarlo siempre en lugar de ${esc(EX[s.ex].name)}, en todas mis sesiones</span></label>`;
-    box.hidden = false;
-    box.scrollIntoView({ block: 'nearest' });
-    $('#pswapno', box).onclick = () => { box.hidden = true; };
+    abreCaja(box);
     $$('[data-swap]', box).forEach(b => b.onclick = () => {
       const to = b.dataset.swap, from = s.ex;
       W.swaps = { ...W.swaps, [from]: to };
@@ -444,7 +427,7 @@ function renderLive(app) {
         W.kg[to] = Math.max(stp, Math.round(kg0 * f / stp) * stp);
       }
       W.steps = buildSteps(W.session, W.mod, W.swaps, W.techs, W.order);
-      enter(W.idx); show();
+      enter(W.idx); show(); scrollTo(0, 0);
     });
   }
 
@@ -462,31 +445,37 @@ function renderLive(app) {
     say(`${ex.name}. ${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? `, ${s.superset.label.toLowerCase()}` : ''}. ${what}`);
   }
 
-  function ring(f) { el('pringv').style.strokeDasharray = `${Math.max(0, Math.min(1, f)) * 100} 100`; }
+  // El número gigante de detrás de la figura: repeticiones o segundos
+  let dicho = '';
+  const numero = x => { x = String(x); if (dicho === x) return; dicho = x; el('pcount').innerHTML = `<b style="--n:${x.length}">${x}</b>`; };
+  const cuenta = s => { const t = Math.max(0, Math.ceil(s)); return t < 60 ? t : fmtTime(t); };
 
   function paint() {
     const s = W.steps[W.idx], ex = EX[s.kind === 'work' ? s.ex : s.next];
     view.playing = W.running;
-    el('pblock').textContent = s.block;
     el('pprog').style.width = (W.idx / W.steps.length * 100) + '%';
     el('pclock').textContent = fmtTime(W.elapsed);
     const press = (id, on) => { el(id).setAttribute('aria-pressed', !!on); el(id).classList.toggle('on', !!on); };
     press('psound', store.get().sound); press('pauto', W.auto); press('pgym', gymPref());
     el('pvoice').hidden = !voiceSupported(); press('pvoice', voiceOn());
     { const t = tempoPref(), can = s.kind !== 'work' || (s.mode === 'reps' && canTempo(ex)), b = el('ptempo'); press('ptempo', t && can); b.hidden = !can; b.lastChild.textContent = t || 'Ritmo'; b.setAttribute('aria-label', `Ritmo de las repeticiones: ${t || 'normal'}. Toca para cambiar`); b.title = 'Ritmo de las repeticiones: frenar, aguantar y hacer fuerza'; }
-    el('pstep').textContent = `Paso ${W.idx + 1} de ${W.steps.length}`;
-    el('pplay').innerHTML = W.running ? `${ICON.pause}<span>Pausa</span>` : `${ICON.play}<span>Seguir</span>`;
+    el('pplay').textContent = W.running ? 'Pausa' : 'Seguir';
+    const cambia = canSwap(s) || !!pending(W.steps, W.idx);
+    el('pnext').textContent = s.kind === 'rest' ? 'Saltar' : cambia ? 'Cambiar' : 'Saltar'; el('pnext').dataset.k = s.kind === 'rest' || !cambia ? 'salta' : 'cambia';
+    el('pskip').hidden = s.kind === 'rest'; el('pstage').classList.toggle('parado', !W.running);
     el('pplay').classList.toggle('paused', !W.running);
     el('pprev').disabled = W.idx === 0;
     if (W.cur) { $('#lreps', app).textContent = W.cur.reps; const k = $('#lkg', app); if (k) k.textContent = `${W.cur.kg.toLocaleString('es-ES')} kg`; const pp = $('#pplates', app); if (pp) pp.innerHTML = plateHTML(W.cur.kg); }
     if (s.kind === 'rest') {
-      el('pset').textContent = s.mini ? 'Descanso-pausa' : 'Descanso';
-      el('pname').textContent = 'Recupera';
-      el('pcount').innerHTML = `<b class="t">${fmtTime(W.remaining)}</b><span>de descanso</span>`;
-      ring(W.remaining / s.secs);
-      el('phint').textContent = ex ? `Prepárate: ${ex.name}` : '';
-      el('pextra').innerHTML = `${ICON.plus}15 s de descanso`;
-      el('pextra').className = 'btn light wide';
+      const nx = W.steps[W.idx + 1];
+      el('pset').textContent = nx && !nx.mini && nx.set > 1 ? `Viene la ${nx.round ? 'vuelta' : 'serie'} ${nx.set} de ${nx.of}` : 'Siguiente ejercicio';
+      el('pname').textContent = s.mini ? 'Descanso-pausa' : 'Descansa';
+      el('psub').textContent = ex && nx ? `Después, ${ex.name}: ${nx.mode === 'reps' ? `${nx.reps} repeticiones` : `${nx.secs} segundos`}` : '';
+      el('pedit').hidden = true; el('psub').hidden = false;
+      numero(cuenta(W.remaining));
+      el('phint').textContent = ''; el('pup').textContent = '';
+      el('pextra').textContent = '15 s más';
+      el('pextra').className = 'btn';
       el('pghost').innerHTML = ''; setRec(beaten?.at === W.idx ? beaten.html : '');
     } else {
       const rk = s.ex + W.log.length, now = W.cur ? { reps: W.cur.reps, kg: W.cur.kg } : { secs: s.secs };
@@ -496,20 +485,23 @@ function renderLive(app) {
       if (el('pghost').innerHTML !== gh) el('pghost').innerHTML = gh;
       el('pset').textContent = s.mini ? `${SPECIAL[s.tech].part} ${s.set} de ${s.of} · ${specialName(s.tech)}` : `${s.round ? 'Vuelta' : 'Serie'} ${s.set} de ${s.of}${s.superset ? ` · ${s.superset.label}, ejercicio ${s.superset.k + 1} de ${s.superset.n}` : ''}${s.tech ? ` · ${specialName(s.tech)}` : ''}`;
       el('pname').textContent = ex.name;
-      el('pcount').innerHTML = s.mode === 'reps' ? `<b>${W.reps}</b><span>${s.amap ? `reps · ${s.reps} o más` : `de ${s.reps} reps`}</span>` : `<b class="t">${fmtTime(W.remaining)}</b><span>restante</span>`;
-      ring(s.mode === 'reps' ? W.reps / s.reps : W.remaining / s.secs);
+      numero(s.mode === 'reps' ? W.reps : cuenta(W.remaining));
+      el('pedit').hidden = !W.cur; el('psub').hidden = !!W.cur;
+      if (W.cur) el('pedit').firstElementChild.textContent = `${W.cur.reps}${s.amap ? ' o más' : ''} ${W.cur.reps === 1 && !s.amap ? 'repetición' : 'repeticiones'}${W.cur.kg ? ` con ${W.cur.kg.toLocaleString('es-ES')} kg` : ''}`;
+      else el('psub').textContent = `${s.secs} segundos`;
       el('phint').textContent = ex.tips[0] || '';
-      el('pextra').innerHTML = s.mode === 'reps' ? `${ICON.check}Serie hecha y guardar` : `${ICON.check}Terminar intervalo`;
-      el('pextra').className = 'btn primary wide';
+      el('pextra').innerHTML = s.mode === 'reps' ? 'Serie hecha' : 'Terminar ya';
+      el('pextra').className = 'btn primary';
     }
-    const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work');
-    const direct = s.kind === 'work' && W.steps[W.idx + 1]?.kind === 'work' && !W.steps[W.idx + 1].round;
-    const upTxt = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name}${up.mini ? ` (${SPECIAL[up.tech].part.toLowerCase()} ${up.set})` : ''} · ${up.mode === 'reps' ? up.reps + ' reps' : up.secs + ' s'}` : 'Último paso de la sesión';
-    if (el('pup').dataset.t !== upTxt) { el('pup').dataset.t = upTxt; el('pup').innerHTML = `<span class="ic">${up ? ICON.next : ICON.check}</span><span>${esc(upTxt)}</span>`; }
+    if (s.kind === 'work') {
+      const up = W.steps.slice(W.idx + 1).find(x => x.kind === 'work'), direct = W.steps[W.idx + 1]?.kind === 'work' && !W.steps[W.idx + 1].round;
+      const upTxt = up ? `${direct ? 'Sin descanso, después' : 'Después'}: ${EX[up.ex].name}${up.mini ? ` (${SPECIAL[up.tech].part.toLowerCase()} ${up.set})` : ''}, ${up.mode === 'reps' ? up.reps + ' repeticiones' : up.secs + ' segundos'}` : 'Es el último paso de la sesión';
+      if (el('pup').textContent !== upTxt) el('pup').textContent = upTxt;
+    }
   }
 
   function next(log = true, timeUp = false) {
-    const s = W.steps[W.idx], at = W.idx, saved = log && s.kind === 'work', best = saved && !s.round && !s.mini ? bestSet(s.ex, W.log) : null, n = W.log.length;
+    const s = W.steps[W.idx], saved = log && s.kind === 'work', best = saved && !s.round && !s.mini ? bestSet(s.ex, W.log) : null, n = W.log.length;
     if (log) record();
     if (W.idx >= W.steps.length - 1) return finish();
     enter(W.idx + 1);
@@ -517,22 +509,19 @@ function renderLive(app) {
     beaten = html ? { at: W.idx, html } : null;
     beep(W.steps[W.idx].kind === 'work' ? 990 : 660, .18);
     show(); announce();
-    if (saved) doneFx(at);
+    if (saved) doneFx();
     else if (timeUp) goFx();
   }
-  // Serie guardada: marca de hecho sobre el botón, el aro se cierra y se rellena su rayita
-  function doneFx(at) {
+  // Serie guardada: marca de hecho sobre el botón
+  function doneFx() {
     const b = el('pextra'), f = flash($('.pdock', app), 'okfx', TICK, 380);
     if (f) { f.style.cssText = `left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`; drawPath($('.tick path', f), 260); }
     an(b, [{ transform: 'none' }, { transform: 'scale(.95)' }, { transform: 'none' }], 240);
-    const r = flash(el('pring'), 'ringfx', '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/></svg>', 200);
-    an(r, [{ transform: 'none' }, { transform: 'scale(1.18)' }], 450);
-    sets({ at });
   }
-  // Se acaba el descanso: la tarjeta se enciende un momento para verla desde lejos
+  // Se acaba el descanso: el texto se enciende un momento para verla desde lejos
   function goFx() {
     const s = W.steps[W.idx]; if (s.kind !== 'work') return;
-    const f = flash($('.pcard', app), 'gofx', `<strong>${s.mini ? '¡Sigue!' : s.round ? `¡A por la vuelta ${s.set}!` : s.set === 1 ? `¡Vamos con ${esc(EX[s.ex].name)}!` : `¡A por la serie ${s.set}!`}</strong>`, 900);
+    const f = flash(el('ptxt'), 'gofx', `<strong>${s.mini ? '¡Sigue!' : s.round ? `¡A por la vuelta ${s.set}!` : s.set === 1 ? `¡Vamos con ${esc(EX[s.ex].name)}!` : `¡A por la serie ${s.set}!`}</strong>`, 900);
     an(f?.firstChild, [{ transform: 'scale(.8)' }, { transform: 'none' }], 380, { easing: POP });
   }
   function finish() {
@@ -557,7 +546,9 @@ function renderLive(app) {
   }
 
   el('pplay').onclick = () => { W.running = !W.running; paint(); };
-  el('pnext').onclick = () => next(false);
+  el('pnext').onclick = () => { if (el('pnext').dataset.k === 'salta') next(false); else if (!el('pswap').hidden) { el('pswap').hidden = true; scrollTo(0, 0); } else ABRE[canSwap(W.steps[W.idx]) ? 'swap' : 'ord'](); };
+  el('pskip').onclick = () => { cierra(); next(false); };
+  el('pedit').onclick = () => { anota(el('plog').hidden); if (!el('plog').hidden) rise(el('plog'), 0, 8); };
   el('plog').onclick = e => {
     const b = e.target.closest('[data-adj]'); if (!b || !W.cur) return;
     const d = +b.dataset.d;
@@ -569,7 +560,7 @@ function renderLive(app) {
     }
     paint();
   };
-  el('pprev').onclick = () => { enter(W.idx - 1); show(); announce(); };
+  el('pprev').onclick = () => { cierra(); enter(W.idx - 1); show(); announce(); };
   el('pend').onclick = finish;
   el('ptempo').onclick = () => { setTempoPref(nextTempo(tempoPref())); const s = W.steps[W.idx]; if (s.kind === 'work') view.setTempo(tempoPref()); paint(); };
   el('pmin').onclick = () => { W.running = false; persist(); navigate('inicio'); };

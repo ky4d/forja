@@ -35,6 +35,8 @@ export const ICON = {
   prev: sv('<path d="M6 5v14M18.5 5.5 9 12l9.5 6.5z"/>'),
   next: sv('<path d="M18 5v14M5.5 5.5 15 12l-9.5 6.5z"/>'),
   x: sv('<path d="M6 6l12 12M18 6 6 18"/>'),
+  pencil: sv('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'),
+  back: sv('<path d="m15 5-7 7 7 7"/>'),
   down: sv('<path d="m6 9 6 6 6-6"/>'),
   check: sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   swap: sv('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>'),

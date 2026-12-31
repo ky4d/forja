@@ -91,7 +91,7 @@ export class AnimationView {
     this.playing = opts.autoplay ?? !reducedMotion;
     this.palette = opts.palette || null;
     this.onRep = opts.onRep; this.onLabel = opts.onLabel; this.onTick = opts.onTick;
-    this.room = opts.room; this.gap = null;
+    this.room = opts.room; this.gap = null; this.crop = !!opts.crop; // crop: la barra puede salirse por los lados, para ver la figura más grande
     this.visible = true;
     this.tone = opts.tone; this.primero = !!opts.first; // tono fijo de la figura 3D (si no, el del tema) y si va por delante de las demás
     this.live = !!opts.live; this.toca = !!opts.touch; // figura 3D en movimiento, y si se puede girar con el dedo
