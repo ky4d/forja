@@ -15,9 +15,13 @@ const M = {
   'prensa-piernas': 'prensa', 'extension-cuadriceps': 'extension', 'curl-femoral': 'femoral', 'press-pecho-maquina': 'pressMaquina',
   'press-inclinado-mancuernas': 'inclinado', 'curl-martillo': 'martillo', 'subida-cajon': 'cajon', 'press-frances': 'frances',
   'zancada-atras': 'zancadaAtras', 'sentadilla-sumo': 'sumo', 'buenos-dias': 'buenos', 'puente-isquios': 'puenteIsquios',
+  'estiramiento-isquios': 'mIsquios', 'estiramiento-cuadriceps': 'mCuadriceps', 'circulos-brazos': 'mCirculos', 'postura-nino': 'mNino', 'estiramiento-flexores': 'mFlexores',
+  'estiramiento-pecho': 'mPecho', 'estiramiento-hombro': 'mHombro', 'estiramiento-triceps': 'mTriceps', 'estiramiento-dorsal': 'mDorsal', 'estiramiento-gemelos': 'mGemelos',
+  'estiramiento-gluteo': 'mGluteo', 'rodillas-pecho': 'mRodillas', cobra: 'mCobra', 'balanceo-piernas': 'mBalanceo', gusano: 'mGusano',
 };
 // Punto del recorrido (0 inicio, 1 final, −1 final con el otro lado) al empezar cada fase. Lo normal es ir y volver
-const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1] };
+const PASOS = { plancha: [1, 1], 'sentadilla-pared': [1, 1], hollow: [1, 1], 'bird-dog': [0, 1, 0, 1], 'dead-bug': [0, 1, 0, -1], 'toques-hombro': [0, 1, 0, -1], gusano: [0, .5, 1, .5] };
+const GIRA = new Set(['circulos-brazos']); // da la vuelta entera a ritmo constante, sin ir y volver
 const ALTERNA = new Set(['zancada', 'zancada-atras']); // cada repetición, una pierna
 
 export const quiere3D = () => store.get().figure !== '2d';
@@ -28,6 +32,7 @@ export const TODOS_3D = Object.keys(M);
 export function recorrido(id, clip, t, reps = 0) {
   const fr = clip.frames, n = fr.length, P = PASOS[id] || [0, 1];
   let i = n - 1; while (i > 0 && fr[i].t0 > t) i--;
+  if (GIRA.has(id)) return { t: t / (fr[n - 1].t0 + fr[n - 1].hold + fr[n - 1].d), a: 0, b: 1, quieto: false, i };
   const u = t - fr[i].t0, a = P[i % P.length], b = P[(i + 1) % n % P.length], k = u < fr[i].hold ? 0 : Math.min(1, (u - fr[i].hold) / fr[i].d);
   const s = ALTERNA.has(id) && reps % 2 ? -1 : 1;
   return { t: (a + (b - a) * (.5 - .5 * Math.cos(Math.PI * k))) * s, a, b, quieto: a === b, i };

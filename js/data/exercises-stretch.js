@@ -152,8 +152,8 @@ export const STRETCH = [
     anim: {
       hl: ['torso', 'thigh'], props: [MAT], frames: [
         { p: { anchor: ['toeN', .15, .05], torso: 0, arms: [4, 4], legs: [0, 0] }, hold: .2, d: 1, l: 'Inclínate y apoya las manos' },
-        { p: { anchor: ['toeN', .15, .05], torso: 128, head: 10, arms: { ik: [.48, .04], bend: [1, 0] }, legs: [6, -6] }, hold: .2, d: 1.3, l: 'Camina con las manos hasta la plancha' },
-        { p: { anchor: ['toeN', .15, .05], torso: 76, arms: [0, 0], legs: [-76, -76, 30] }, hold: .5, d: 1.3, l: 'Vuelve caminando con las manos' },
+        { p: { anchor: ['toeN', .15, .05], torso: 128, head: 10, arms: { ik: [.48, .04], bend: [1, 0] }, legs: [6, -6] }, hold: .2, d: 2.2, l: 'Camina con las manos hasta la plancha' },
+        { p: { anchor: ['toeN', .15, .05], torso: 76, arms: [0, 0], legs: [-76, -76, 30] }, hold: .5, d: 2.2, l: 'Vuelve caminando con las manos' },
         { p: { anchor: ['toeN', .15, .05], torso: 128, head: 10, arms: { ik: [.48, .04], bend: [1, 0] }, legs: [6, -6] }, hold: .2, d: 1, l: 'Sube despacio' },
       ],
     },

@@ -8,7 +8,7 @@ export const eul = (x = 0, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x * rad
 const base = (d, h) => { const y = d.clone().normalize(), z = h.clone().addScaledVector(y, -h.dot(y)).normalize(), x = V().crossVectors(y, z); return new T.Matrix4().makeBasis(x, y, z); };
 const giro = (d0, h0, d1, h1) => Q().setFromRotationMatrix(base(d1, h1).multiply(base(d0, h0).transpose()));
 // Dos segmentos: punto intermedio según hacia dónde apunta la articulación (polo)
-function ik(A, T1, a, b, polo) {
+export function ik(A, T1, a, b, polo) {
   const d = V().subVectors(T1, A), L = Math.min(d.length(), (a + b) * .9995), u = d.normalize(), c = (a * a + L * L - b * b) / (2 * a * L), s = Math.sqrt(Math.max(0, 1 - c * c));
   const p = polo.clone().addScaledVector(u, -polo.dot(u)).normalize();
   return { M: A.clone().addScaledVector(u, a * c).addScaledVector(p, a * s), F: A.clone().addScaledVector(u, L), p, u };

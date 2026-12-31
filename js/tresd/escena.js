@@ -2,12 +2,14 @@
 // y, al cerrarse, vuelve al anterior (p. ej. la ficha abierta encima del entreno).
 import * as T from './three.js';
 import { cargar, Cuerpo } from './cuerpo.js';
-import { EJ } from './ejercicios.js';
+import { EJ as FUERZA } from './ejercicios.js';
+import { MOVILIDAD } from './movilidad.js';
 import { materiales, USA } from './material.js';
 import { material } from './piel.js';
 import { GRUPOS } from './grupos.js';
 
 const NOMBRE = { pecho_sup: 'Pectoral superior', pecho: 'Pectoral', delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior', trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', manguito: 'Manguito rotador', biceps: 'Bíceps y braquial', triceps: 'Tríceps', antebrazo: 'Antebrazo', recto: 'Recto abdominal', oblicuos: 'Oblicuos', serrato: 'Serrato anterior', lumbares: 'Lumbares', gluteo: 'Glúteo mayor', gluteo_med: 'Glúteo medio', cuadriceps: 'Cuádriceps', aductores: 'Aductores', isquios: 'Isquiotibiales', gemelos: 'Gemelos', soleo: 'Sóleo', tibial: 'Tibial y peroneos', flexor_cadera: 'Flexores de cadera', cuello: 'Cuello' };
+const EJ = { ...FUERZA, ...MOVILIDAD };
 const RAD = Math.PI / 180;
 const base = new URL('.', import.meta.url).href;
 const baja = async u => { const r = await fetch(base + u); if (!r.ok) throw Error(u); return r; };
@@ -57,7 +59,7 @@ export async function crear({ alCaer, alVolver }) {
     C.mesh.computeBoundingSphere(); C.mesh.computeBoundingBox();
     const h = ray.intersectObject(C.mesh)[0]; if (!h) return alTocar(null);
     const g = GRUPOS[mapa.getImageData(Math.floor(h.uv.x * ib.width), Math.floor(h.uv.y * ib.height), 1, 1).data[0] & 31], x = ej.musculos[g] || 0;
-    alTocar(NOMBRE[g] ? { nombre: NOMBRE[g], papel: x >= .9 ? 'Músculo principal' : x ? 'Ayuda en este ejercicio' : 'Apenas trabaja aquí' } : null);
+    alTocar(NOMBRE[g] ? { nombre: NOMBRE[g], papel: ej.estira ? (x >= .9 ? 'Es el que más se estira' : x ? 'También se estira' : 'Aquí no se estira') : x >= .9 ? 'Músculo principal' : x ? 'Ayuda en este ejercicio' : 'Apenas trabaja aquí' } : null);
   });
 
   // El móvil puede cerrar el 3D para ahorrar memoria (sobre todo al cambiar de aplicación)

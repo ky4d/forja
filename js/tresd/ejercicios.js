@@ -49,6 +49,7 @@ const cuatro = () => ({ giro: eul(77), pelvis: V(0, .485 + SUELO, -.25), tronco:
 const manoSuelo = (c, p, s) => { const k = s === 'L' ? 1 : -1, h = hombro(c, p, s); return { en: V(k * .185, .058 + SUELO, h.z - .02), dedos: V(k * .06, 0, 1), palma: V(0, -1, 0), polo: V(k * .5, .1, -1), puno: .06 }; };
 // Pierna a partir de la cadera: a = muslo hacia atrás desde la vertical, b = espinilla, f = pie
 const atras = (c, s, a, b, f) => { const k = s === 'L' ? 1 : -1, h = c.arrastra('pelvis', 'cadera', s), u = V(0, -Math.cos(a * D), -Math.sin(a * D)), v = V(0, -Math.cos(b * D), -Math.sin(b * D)); return { en: h.clone().addScaledVector(u, c.L.muslo).addScaledVector(v, c.L.pierna), polo: u.clone().sub(v).add(V(0, -.02, .02)), giro: eul(f) }; };
+export { agarre, V, mix, lados, D, sua, mueve, hombro, largo, talon, llano, recto, alta, SUELO, boca, sueltos, alto, estirada, cuatro, manoSuelo, atras };
 export const EJ = {
   sentadilla: { grupo: 'Pierna', cuadro: [1.95, 1.25], nombre: 'Sentadilla con barra', musculos: { cuadriceps: 1, gluteo: 1, aductores: .45, isquios: .35, lumbares: .45, gluteo_med: .4, recto: .2, soleo: .25 }, material: 'barra', camara: [35, 8, 2.75, .82], fuerza: [.25, .55, .8, 1],
     fases: [[.5, 0, 'Arriba'], [1.7, 1, 'Baja controlando, rodillas afuera'], [.3, 1, 'Aguanta'], [1.2, 0, 'Sube con fuerza, pecho alto']],
