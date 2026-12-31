@@ -39,7 +39,7 @@ export function render(app) {
   function list() {
     const fs = allFormats().filter(f => kind === 'todos' || f.kind === kind);
     app.innerHTML = `<section class="wrap pad formats">
-      <header class="phead2"><span class="ctype">Contra el reloj</span><h1>Formatos</h1></header>
+      <header class="phead2"><h1>Formatos</h1></header>
       <div class="seg fkinds" role="group" aria-label="Formato">${[['todos', 'Todos'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>
       ${kind === 'todos' ? '<p class="lead">Entrenos cortos con marca: cada vez que repites uno, intentas superar la tuya. ¿Qué es ' + ['emom', 'amrap', 'tabata'].map(k => gl(k)).join(', ') + '?</p>' : `<p class="lead"><b>${esc(KINDS[kind].full)}.</b> ${esc(KINDS[kind].desc)}</p>`}
       <div class="fmgrid">${fs.map(f => { const b = best(f.id), n = attempts(f.id).length; return `<article class="card2 fmcard">
@@ -47,7 +47,7 @@ export function render(app) {
         <p class="muted small">${esc(KINDS[f.kind].full)}</p>
         <ul class="fmitems">${f.items.map(i => `<li>${esc(itemText(f, i))}</li>`).join('')}</ul>
         <p class="fmbest">${b ? `${ICON.trend}<span>Tu récord: <b>${esc(scoreText(f.kind, b.fmt.score, b.fmt.per))}</b> · ${n} ${n === 1 ? 'vez' : 'veces'}</span>` : '<span class="muted">Aún sin marca</span>'}</p>
-        <div class="actions"><button class="btn primary" type="button" data-start="${esc(f.id)}">${ICON.play}Empezar</button>${f.custom ? `<button class="btn" type="button" data-del="${esc(f.id)}">Borrar</button>` : ''}</div></article>`; }).join('')}
+        <div class="actions"><button class="btn primary" type="button" data-start="${esc(f.id)}">Empezar</button>${f.custom ? `<button class="btn" type="button" data-del="${esc(f.id)}">Borrar</button>` : ''}</div></article>`; }).join('')}
         <button class="newcard" type="button" id="fmnew"><strong>Crear el tuyo</strong><span>Elige formato, minutos y ejercicios.</span></button></div></section>`;
     $$('[data-kind]', app).forEach(b => b.onclick = () => { kind = b.dataset.kind; draw(); });
     $$('[data-start]', app).forEach(b => b.onclick = () => begin(formatById(b.dataset.start)));
@@ -91,21 +91,19 @@ export function render(app) {
 
   function live() {
     const f = R.f, per = perOf(f), rec = best(f.id);
-    app.innerHTML = `<section class="play live2 fmlive"><div class="wrap">
-      <div class="ptop"><button class="pround" id="fmq" type="button" aria-label="Salir sin terminar (queda en pausa)">${ICON.down}</button>
-        <div class="ptitle"><span class="ctype">${KINDS[f.kind].name}</span><strong>${esc(f.name)}</strong></div>
-        <span class="clock" id="fmtot" title="Tiempo restante"></span><button class="btn small pendbtn" id="fmend" type="button">Terminar</button></div>
-      <div class="pbar" aria-hidden="true"><i id="fmprog"></i></div>
-      ${f.changed ? '<p class="sugg down">Hemos cambiado ejercicios que cargan la zona con molestias.</p>' : ''}
-      <div class="pgrid"><div class="stage big" id="fmstage"><canvas id="fmcv"></canvas></div>
-      <div class="pside"><div class="pcard"><div class="pmain"><p class="pset" id="fmset"></p><h1 id="fmname"></h1><p class="muted fmnext" id="fmnext"></p></div>
-        <div class="pring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rv" id="fmring" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="count" id="fmcount"></div></div></div>
+    app.innerHTML = `<section class="vivo fmlive"><div class="wrap"><div class="foco vi-foco">
+      <div class="vi-bar" aria-hidden="true"><i id="fmprog"></i></div>
+      <div class="vi-top"><button class="fi-b" id="fmq" type="button" aria-label="Salir sin terminar (queda en pausa)">${ICON.down}</button>
+        <span class="vi-set" id="fmset"></span><span class="vi-clock" id="fmtot" title="Tiempo restante"></span></div>
+      <div class="fo-fig" id="fmstage"><div class="vi-num" id="fmcount"></div><canvas id="fmcv"></canvas></div>
+      <div class="vi-txt"><h1 id="fmname"></h1><p class="fo-sub" id="fmnext"></p>
         ${f.kind === 'amrap' ? `<ul class="fmlist" id="fmlist">${f.items.map(i => `<li>${esc(itemText(f, i))}</li>`).join('')}</ul>` : ''}
         ${f.kind === 'tabata' ? `<div class="logrow"><div class="stepper"><span id="fmrl">Reps de esta ronda</span><button class="icon sm" type="button" data-r="-1" aria-label="Una menos">−</button><b id="fmr">0</b><button class="icon sm" type="button" data-r="1" aria-label="Una más">+</button></div></div>` : ''}
-        ${rec ? `<p class="hint">Tu récord: ${esc(scoreText(f.kind, rec.fmt.score, rec.fmt.per))}</p>` : ''}
-        <div class="pdock">${f.kind === 'tabata' ? '' : '<button class="btn primary wide" id="fmgo" type="button"></button>'}
-          <div class="ctrls">${f.kind === 'amrap' ? `<button class="pround big" id="fmback" type="button" aria-label="Deshacer el último">${ICON.prev}</button>` : ''}<button class="pplay" id="fmplay" type="button"></button></div></div>
-      </div></div></div></section>`;
+      </div></div>
+      <div class="vi-mas">${f.changed ? '<p class="vi-hint">Hemos cambiado ejercicios que cargan la zona con molestias.</p>' : ''}
+        ${rec ? `<p class="vi-hint">Tu récord: ${esc(scoreText(f.kind, rec.fmt.score, rec.fmt.per))}</p>` : ''}</div>
+      </div><div class="pdock vi-dock">${f.kind === 'tabata' ? '' : '<button class="btn primary wide" id="fmgo" type="button"></button>'}
+        <div class="vi-row"><button id="fmplay" type="button"></button>${f.kind === 'amrap' ? '<button id="fmback" type="button" aria-label="Deshacer el último">Deshacer</button>' : ''}<button id="fmend" type="button">Terminar</button></div></div></section>`;
     const $i = id => $('#' + id, app), n = f.items.length;
     const view = new AnimationView($i('fmcv'), EX[f.items[0].ex], { autoplay: true, live: true, touch: true });
     let slot = 0;
@@ -116,20 +114,18 @@ export function render(app) {
       const it = f.kind === 'amrap' ? f.items[R.idx % n] : s.item, playing = !!R.t0;
       if (view.ex.id !== it.ex) view.set(EX[it.ex]);
       view.playing = playing && !prep && s.work;
-      $i('fmstage').classList.toggle('resting', !s.work);
+      $i('fmstage').classList.toggle('resting', prep || !s.work);
       $i('fmtot').textContent = fmtTime(s.total - Math.max(0, e));
       $i('fmprog').style.width = Math.max(0, e) / s.total * 100 + '%';
-      $i('fmplay').innerHTML = playing ? `${ICON.pause}<span>Pausa</span>` : `${ICON.play}<span>Seguir</span>`;
-      $i('fmplay').classList.toggle('paused', !playing);
-      const left = prep ? -e : s.left, big = f.kind === 'amrap' && !prep ? `<b>${Math.floor(R.idx / n)}</b><span>${Math.floor(R.idx / n) === 1 ? 'ronda' : 'rondas'}</span>` : `<b class="t">${fmtTime(left)}</b><span>${prep ? 'empieza en' : s.work ? (f.kind === 'emom' ? 'del minuto' : 'a tope') : 'pausa'}</span>`;
+      $i('fmplay').textContent = playing ? 'Pausa' : 'Seguir';
+      const left = prep ? -e : s.left, num = f.kind === 'amrap' && !prep ? String(Math.floor(R.idx / n)) : left < 60 ? String(Math.ceil(left)) : fmtTime(left), big = `<b style="--n:${num.length}">${num}</b>`;
       if ($i('fmcount').innerHTML !== big) $i('fmcount').innerHTML = big;
-      $i('fmring').style.strokeDasharray = `${Math.max(0, Math.min(1, prep ? left / PREP : left / s.span)) * 100} 100`;
-      $i('fmset').textContent = prep ? 'Prepárate' : f.kind === 'emom' ? `Minuto ${s.k + 1} de ${s.of}` : f.kind === 'tabata' ? `${s.work ? 'Intervalo' : 'Pausa'} ${s.k + 1} de ${s.of}` : `Ronda ${Math.floor(R.idx / n) + 1}`;
+      $i('fmset').textContent = prep ? 'Prepárate' : f.kind === 'emom' ? `Minuto ${s.k + 1} de ${s.of}` : f.kind === 'tabata' ? `${s.work ? 'Intervalo' : 'Pausa'} ${s.k + 1} de ${s.of}` : `Ronda ${Math.floor(R.idx / n) + 1}, ${Math.floor(R.idx / n) === 1 ? 'una hecha' : `${Math.floor(R.idx / n)} hechas`}`;
       $i('fmname').textContent = itemText(f, it);
       const nx = f.kind === 'amrap' ? f.items[(R.idx + 1) % n] : s.next;
-      $i('fmnext').textContent = nx && (n > 1 || !s.work) ? `Después: ${itemText(f, nx)}` : '';
-      if (f.kind === 'emom') { const bad = R.fails.includes(s.k); $i('fmgo').disabled = prep; $i('fmgo').className = `btn wide ${bad ? 'primary' : 'light'}`; $i('fmgo').innerHTML = bad ? `${ICON.check}Sí, he llegado` : 'No he llegado en este minuto'; }
-      if (f.kind === 'amrap') { $i('fmgo').disabled = prep; $i('fmgo').innerHTML = `${ICON.check}Hecho: ${esc(itemText(f, it))}`; $i('fmback').disabled = !R.idx;
+      $i('fmnext').textContent = nx && (n > 1 || !s.work) ? `Después, ${itemText(f, nx)}` : '';
+      if (f.kind === 'emom') { const bad = R.fails.includes(s.k); $i('fmgo').disabled = prep; $i('fmgo').className = `btn wide ${bad ? 'primary' : 'light'}`; $i('fmgo').textContent = bad ? 'Sí, he llegado' : 'No he llegado en este minuto'; }
+      if (f.kind === 'amrap') { $i('fmgo').disabled = prep; $i('fmgo').textContent = 'Hecho'; $i('fmback').disabled = !R.idx;
         [...$i('fmlist').children].forEach((li, k) => { li.className = k < R.idx % n ? 'ok' : k === R.idx % n ? 'on' : ''; }); }
       if (f.kind === 'tabata') { slot = s.k; $i('fmr').textContent = R.reps[slot] ?? 0; $i('fmrl').textContent = `Reps del intervalo ${s.k + 1}`; }
       // Avisos: 3-2-1 y cambio de tramo

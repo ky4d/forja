@@ -56,8 +56,7 @@ function draw(app) {
 
   app.innerHTML = `<section class="wrap pad profile">
     <article class="pfhero">
-      <span class="pfava" aria-hidden="true">${p.name ? esc(p.name.trim()[0].toUpperCase()) : ICON.user}</span>
-      <div class="pfwho"><span class="ctype">Yo</span><h1>${p.name ? esc(p.name) : 'Tu perfil'}</h1><p>${[yrs != null ? `${yrs} años` : '', p.height ? `${nf(p.height, 0)} cm` : '', kg ? `${nf(kg)} kg` : ''].filter(Boolean).join(' · ') || 'Añade tus datos para personalizar tus planes'}</p></div>
+      <div class="pfwho"><h1>${p.name ? esc(p.name) : 'Yo'}</h1><p>${[yrs != null ? `${yrs} años` : '', p.height ? `${nf(p.height, 0)} cm` : '', kg ? `${nf(kg)} kg` : ''].filter(Boolean).join(', ') || 'Añade tus datos para personalizar tus planes'}</p></div>
     </article>
     <div class="folds">
       ${linkRow('objetivo', { icon: ICON.target, title: 'Mi objetivo', sub: st.goal ? esc(goalInfo(st.goal).name) : 'Elige uno y te creamos el plan' })}

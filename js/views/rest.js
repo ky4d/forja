@@ -1,4 +1,4 @@
-// Pantalla «Temporizador de descanso»: un anillo grande con la cuenta atrás,
+// Pantalla «Temporizador de descanso»: la cuenta atrás en grande,
 // tiempos rápidos, ±15 s y un contador de series.
 import { an, pulse, POP } from '../anim/motion.js';
 import { store } from '../logic/store.js';
@@ -7,17 +7,15 @@ import { $, $$, fmtTime } from '../util.js';
 import { voiceOn, setVoice, voiceSupported } from '../logic/voice.js';
 
 const label = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
-const R0 = 46, C = 2 * Math.PI * R0;
 
 export function render(app) {
   app.innerHTML = `<section class="wrap pad rest">
     <h1>Descanso</h1>
-    <p class="lead">Para cuando entrenas por tu cuenta: al acabar cada serie, pulsa «Empezar descanso». Te avisa con pitidos cuando toca la siguiente.</p>
+    <p class="lead">Al acabar la serie, empieza la cuenta. Te avisa con pitidos.</p>
     <div class="restbox" id="rbox">
-      <div class="ring" id="rring">
-        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="${R0}"/><circle class="arc" id="rarc" cx="50" cy="50" r="${R0}" stroke-dasharray="${C}" transform="rotate(-90 50 50)"/></svg>
-        <div class="ringtxt"><span class="rstate" id="rstate"></span><b id="rtime" role="timer" aria-live="off"></b><span class="rsets" id="rsets"></span></div>
-      </div>
+      <b class="rnum" id="rtime" role="timer" aria-live="off"></b>
+      <div class="rline" aria-hidden="true"><i id="rarc"></i></div>
+      <span class="rstate" id="rstate"></span><span class="rsets" id="rsets"></span>
       <div class="rctl">
         <button class="btn round" id="rminus" type="button" aria-label="Quitar 15 segundos">−15</button>
         <button class="btn primary big" id="rmain" type="button"></button>
@@ -46,7 +44,7 @@ export function render(app) {
     $('#rtime', app).textContent = fmtTime(sec);
     $('#rstate', app).textContent = s.done ? '¡A por la siguiente serie!' : s.running ? 'Descansando' : paused ? 'En pausa' : 'Listo';
     $('#rsets', app).textContent = s.sets ? `${s.sets} ${s.sets === 1 ? 'serie hecha' : 'series hechas'}` : '';
-    $('#rarc', app).style.strokeDashoffset = String(C * (1 - (idle ? 1 : sec / s.total)));
+    $('#rarc', app).style.width = (idle ? 1 : sec / s.total) * 100 + '%';
     $('#rbox', app).classList.toggle('done', s.done);
     $('#rbox', app).classList.toggle('running', s.running);
     $('#rmain', app).textContent = s.running ? 'Pausa' : paused ? 'Seguir' : s.done ? 'Descansar otra vez' : 'Empezar descanso';
@@ -68,7 +66,7 @@ export function render(app) {
   $('#rsound', app).onclick = () => { store.set({ sound: !store.get().sound }); paint(); };
   $('#rvoice', app).onclick = () => { setVoice(!voiceOn()); paint(); };
   $$('#rpre [data-secs]', app).forEach(b => b.onclick = () => choose(+b.dataset.secs));
-  $('#rring', app).onclick = () => clearDone();
+  $('#rtime', app).onclick = () => clearDone();
 
   paint();
   document.addEventListener('forja:rest', paint);

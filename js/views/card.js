@@ -39,7 +39,7 @@ export function cardOfEntry(h, prs = null) {
   const date = parseISO(h.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   const kpis = h.cardio ? [[fmtMin(h.secs), 'tiempo'], ...(h.cardio.km ? [[kmText(h.cardio.km), 'distancia']] : []), ...(h.cardio.int ? [[`${h.cardio.int.laps.length}`, 'intervalos']] : h.cardio.km ? [[paceText(h.cardio.kind, h.secs, h.cardio.km), 'ritmo']] : [])]
     : [[fmtMin(h.secs), 'tiempo'], [String(h.sets || log.length), 'series'], vol ? [vol >= 1000 ? `${nf(vol / 1000)} t` : `${Math.round(vol)} kg`, 'levantados'] : [String(ids.length), ids.length === 1 ? 'ejercicio' : 'ejercicios']];
-  return { title: h.name, sub: date, kpis, rows, ex: h.cardio ? CARDIO_EX[h.cardio.kind] : ids.find(id => EX[id].name === rows[0]?.name) || ids[0],
+  return { title: h.name, sub: date, kpis, rows, num: h.cardio ? (h.cardio.km ? nf(h.cardio.km) : String(Math.max(1, Math.round(h.secs / 60)))) : String(h.sets || log.length), ex: h.cardio ? CARDIO_EX[h.cardio.kind] : ids.find(id => EX[id].name === rows[0]?.name) || ids[0],
     hero: h.fmt ? { label: `${KINDS[h.fmt.kind].name} · resultado`, val: scoreText(h.fmt.kind, h.fmt.score, h.fmt.per) }
       : prs.length ? { label: prs.length === 1 ? 'Nuevo récord' : `${prs.length} récords nuevos`, val: `${EX[prs[0].id].name}: ${nf(prs[0].value)} ${prs[0].metric.unit}${prs[0].metric.key === 'rm' ? ' (1RM est.)' : ''}` } : null };
 }
@@ -47,7 +47,6 @@ export function cardOfEntry(h, prs = null) {
 const font = (w, s) => `${w} ${s}px "Hanken Grotesk", system-ui, sans-serif`;
 // Recorta con «…» lo que no quepa
 function fit(g, t, max) { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; }
-function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // Postura más reconocible: la mitad del recorrido
 const poseAt = ex => { const c = clipOf(ex), f = c.frames; return f[Math.min(f.length - 1, 1)].t0 + 1e-3; };
 
@@ -63,44 +62,39 @@ async function figura(g, ex, tono, pal, x, y, w, h) {
 }
 
 export async function drawCard(d) {
-  try { await Promise.all([800, 700, 600].map(w => document.fonts.load(font(w, 40)))); } catch { /* fuente del sistema */ }
+  try { await Promise.all([750, 650, 600, 500].map(w => document.fonts.load(font(w, 40)))); } catch { /* fuente del sistema */ }
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#0d0f14'; g.fillRect(0, 0, W, H);
-  const top = g.createLinearGradient(0, 0, W, 620); top.addColorStop(0, '#ff7a2f'); top.addColorStop(.5, '#f2401f'); top.addColorStop(1, '#e0234a');
-  g.save(); rr(g, 0, -60, W, 640, 60); g.clip(); g.fillStyle = top; g.fillRect(0, 0, W, 640);
-  g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 3; for (let x = -600; x < W; x += 34) { g.beginPath(); g.moveTo(x, 640); g.lineTo(x + 420, 0); g.stroke(); }
-  g.restore();
-  // Sin filas que enseñar (cardio), la figura va grande en la parte de abajo
-  const ex = d.ex && EX[d.ex], low = ex && !d.rows.length;
-  if (low) await figura(g, ex, 'oscuro', PAL, (W - 760) / 2, d.hero ? 940 : 836, 760, 400);
-  else if (ex) await figura(g, ex, 'blanco', { ...PAL, hl: '#16181d', hlFar: 'rgba(22,24,29,.4)' }, W - 470 - 40, 150, 470, 400);
-  // Marca
-  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.font = font(800, 44); g.fillText('Forja', M + 74, 118);
-  rr(g, M, 74, 58, 58, 18); g.fill(); g.strokeStyle = '#f2401f'; g.lineWidth = 7; g.lineCap = 'round';
-  [[14, 23, 14, 35], [22, 17, 22, 41], [36, 17, 36, 41], [44, 23, 44, 35], [22, 29, 36, 29]].forEach(([a, b, x, y]) => { g.beginPath(); g.moveTo(M + a, 74 + b); g.lineTo(M + x, 74 + y); g.stroke(); });
-  // Título en un máximo de tres líneas
-  const tw = ex && !low ? 500 : W - 2 * M, words = d.title.split(' '), lines = []; g.font = font(800, 76);
+  g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+  // La luz, el número gigante y la figura delante, como en la app
+  const luz = g.createRadialGradient(W / 2, 330, 0, W / 2, 330, 640); luz.addColorStop(0, '#3a3531'); luz.addColorStop(.5, '#191716'); luz.addColorStop(1, '#0b0b0d');
+  g.fillStyle = luz; g.fillRect(0, 0, W, 980);
+  const ex = d.ex && EX[d.ex], low = !d.rows.length, alto = low ? 660 : 500;
+  if (d.num) { let fs = alto * 1.15; g.font = font(750, fs); const mw = g.measureText(d.num).width; if (mw > W - 2 * M) g.font = font(750, fs *= (W - 2 * M) / mw);
+    const q = g.measureText(d.num); g.fillStyle = '#ff4b1f'; g.textAlign = 'center'; g.fillText(d.num, W / 2, 100 + alto / 2 + (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2); g.textAlign = 'left'; }
+  if (ex) await figura(g, ex, 'oscuro', PAL, 60, 90, W - 120, alto + 20);
+  g.fillStyle = '#f4f2ee'; g.font = font(650, 40); g.fillText('Forja', M, 98);
+  // Título en una o dos líneas
+  const tw = W - 2 * M, words = d.title.split(' '), lines = []; g.font = font(650, 84);
   for (const w of words) { const t = lines.length ? lines.at(-1) + ' ' + w : w; if (lines.length && g.measureText(t).width <= tw) lines[lines.length - 1] = t; else lines.push(w); }
-  if (lines.length > 3) { lines[2] = lines.slice(2).join(' '); lines.length = 3; }
-  let y = 540 - 60 - (lines.length - 1) * 82; g.fillStyle = '#fff';
-  lines.forEach(l => { g.fillText(fit(g, l, tw), M, y); y += 82; });
-  g.font = font(600, 32); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(fit(g, d.sub.charAt(0).toUpperCase() + d.sub.slice(1), W - 2 * M), M, 540);
+  if (lines.length > 2) { lines[1] = lines.slice(1).join(' '); lines.length = 2; }
+  let y = 90 + alto + 104; g.fillStyle = '#f4f2ee';
+  lines.forEach(l => { g.fillText(fit(g, l, tw), M, y); y += 84; });
+  g.font = font(500, 34); g.fillStyle = '#a19c96'; g.fillText(fit(g, d.sub.charAt(0).toUpperCase() + d.sub.slice(1), tw), M, y - 32); y += 56;
   // Cifras
   const kw = (W - 2 * M - (d.kpis.length - 1) * 20) / d.kpis.length;
-  d.kpis.forEach(([v, l], i) => { const x = M + i * (kw + 20); g.fillStyle = '#1b1e25'; rr(g, x, 624, kw, 150, 30); g.fill();
-    let fs = 54; g.font = font(800, fs); while (g.measureText(v).width > kw - 40 && fs > 26) g.font = font(800, fs -= 2);
-    g.fillStyle = '#fff'; g.fillText(v, x + 26, 696); g.font = font(600, 26); g.fillStyle = '#9aa1ae'; g.fillText(fit(g, l, kw - 40), x + 26, 742); });
-  y = 816;
-  if (d.hero) { const gr = g.createLinearGradient(M, 0, W - M, 0); gr.addColorStop(0, '#ff7a2f'); gr.addColorStop(1, '#e0234a'); g.fillStyle = gr; rr(g, M, y - 14, W - 2 * M, 116, 28); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.font = font(700, 25); g.fillText(d.hero.label, M + 28, y + 28); g.fillStyle = '#fff'; g.font = font(800, 36); g.fillText(fit(g, d.hero.val, W - 2 * M - 56), M + 28, y + 74); y += 142; }
+  d.kpis.forEach(([v, l], i) => { const x = M + i * (kw + 20);
+    let fs = 60; g.font = font(650, fs); while (g.measureText(v).width > kw && fs > 26) g.font = font(650, fs -= 2);
+    g.fillStyle = '#f4f2ee'; g.fillText(v, x, y); g.font = font(500, 28); g.fillStyle = '#a19c96'; g.fillText(fit(g, l, kw), x, y + 40); });
+  y += 78;
+  if (d.hero) { g.font = font(600, 28); g.fillStyle = '#ff6a3d'; g.fillText(d.hero.label, M, y + 26); g.font = font(650, 36); g.fillText(fit(g, d.hero.val, tw), M, y + 72); y += 96; }
   // Las filas se aprietan un poco si hay muchas; lo que no quepa se resume
-  const space = 1268 - y, rh = Math.max(48, Math.min(62, space / d.rows.length)), room = Math.floor(space / rh + .01), rows = d.rows.slice(0, d.rows.length > room ? room - 1 : room), base = rh * .62;
-  rows.forEach(r => { g.font = font(700, 32); const vw = g.measureText(r.val).width; g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(r.val, W - M, y + base);
-    g.textAlign = 'left'; g.font = font(600, 32); g.fillStyle = r.pr ? '#ff8a63' : '#c9ced8'; g.fillText(fit(g, r.name, W - 2 * M - vw - 40), M, y + base);
-    g.fillStyle = '#262a33'; g.fillRect(M, y + rh - 4, W - 2 * M, 2); y += rh; });
-  if (d.rows.length > rows.length) { g.font = font(600, 28); g.fillStyle = '#9aa1ae'; g.fillText(`y ${d.rows.length - rows.length} más`, M, y + base); }
-  g.font = font(600, 26); g.fillStyle = '#7d8492'; g.fillText('Entrenado con Forja', M, H - 48);
+  const space = 1268 - y, rh = Math.max(48, Math.min(62, space / (d.rows.length || 1))), room = Math.floor(space / rh + .01), rows = d.rows.slice(0, d.rows.length > room ? room - 1 : room), base = rh * .62;
+  rows.forEach(r => { g.font = font(650, 32); const vw = g.measureText(r.val).width; g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(r.val, W - M, y + base);
+    g.textAlign = 'left'; g.font = font(600, 32); g.fillStyle = r.pr ? '#ff6a3d' : '#cfcbc5'; g.fillText(fit(g, r.name, W - 2 * M - vw - 40), M, y + base);
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(M, y + rh - 4, W - 2 * M, 2); y += rh; });
+  if (d.rows.length > rows.length) { g.font = font(600, 28); g.fillStyle = '#a19c96'; g.fillText(`y ${d.rows.length - rows.length} más`, M, y + base); }
+  g.font = font(600, 26); g.fillStyle = '#8d8882'; g.fillText('Entrenado con Forja', M, H - 48);
   return c;
 }
 

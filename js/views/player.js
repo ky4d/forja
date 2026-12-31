@@ -6,7 +6,8 @@ import { fold } from './fold.js';
 import { EX } from '../data/exercises.js';
 import { SESSIONS, CIRCUITS } from '../data/routines.js';
 import { AnimationView, roomFor } from '../anim/view.js';
-import { buildSteps, totalSecs, circuitSession, plannedFor } from '../logic/workout.js';
+import { buildSteps, totalSecs, circuitSession, plannedFor, mainOf } from '../logic/workout.js';
+import { mountCanvases } from './ui.js';
 import { store } from '../logic/store.js';
 import { isWeighted, newRecords } from '../logic/stats.js';
 import { suggestKg, RPE } from '../logic/adapt.js';
@@ -124,7 +125,7 @@ export function beep(freq = 880, dur = .12) {
 
 export function render(app) {
   if (!W) return renderPicker(app);
-  if (W.done) return renderSummary(app);
+  if (W.done) { renderSummary(app); return () => { finView?.destroy(); finView = null; }; }
   return W.intro ? renderIntro(app) : renderLive(app);
 }
 const kgOf = id => isWeighted(id) ? W.kg[id] ?? (W.sugg[id] ??= suggestKg(store.get().history, id)).kg : null;
@@ -153,16 +154,16 @@ function renderPicker(app) {
   const fmCard = `<a class="restcard" href="#formatos"><span class="ic">${ICON.bolt}</span><span><strong>Formatos</strong><span>${formatActive() ? 'Tienes uno en pausa: sigue' : 'EMOM, AMRAP y Tabata con récord'}</span></span></a>`;
   const going = [...(intervalActive() ? [ivCard] : []), ...(formatActive() ? [fmCard] : [])];
   app.innerHTML = `<section class="wrap pad trainhub">
-    <header class="phead2"><span class="ctype">Elige qué hacer</span><h1>Entrenar</h1></header>
-    ${p.session ? `<article class="todaymini"><div><span class="ctype">Hoy toca · ${esc(p.source)}</span><strong>${esc(p.session.name)}</strong><span class="tm-meta">${ICON.clock}${fmtMin(ts.secs)} · ${esc(p.session.focus || '')}</span>${timePick(ts)}</div><button class="btn light" data-today>${ICON.play}Empezar</button></article>` : ''}
+    <header class="phead2"><h1>Entrenar</h1></header>
+    ${p.session ? `<article class="todaymini config"><canvas data-ex="${mainOf(ts.session)[0]}" aria-hidden="true"></canvas><div><div class="hoyq"><strong>${esc(p.session.name)}</strong><span>Hoy, ${fmtMin(ts.secs)}</span></div>${timePick(ts)}</div><button class="btn primary" type="button" data-today>Empezar</button></article>` : ''}
     ${going.length ? `<div class="restcards hub two2">${going.join('')}</div>` : ''}
     <h2>Por tu cuenta</h2>
     <div class="restcards hub two2">
       <a class="restcard" href="#libre"><span class="ic">${ICON.dumbbell}</span><span><strong>Entreno libre</strong><span>Series, reps y kilos a tu aire</span></span></a>
       <a class="restcard" href="#cardio"><span class="ic">${ICON.heart}</span><span><strong>Cardio</strong><span>Tiempo, distancia y ritmo</span></span></a>
     </div>
-    ${recent.length ? `<h2>Repetir un entreno reciente</h2>
-    <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series · con tus pesos de ahora`)).join('')}</div>` : ''}
+    ${recent.length ? `<h2>Repetir</h2>
+    <div class="card2 ilist">${recent.map((h, i) => item(`data-rep="${i}"`, ICON.repeat, h.name, `${new Date(h.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${h.sets} series`)).join('')}</div>` : ''}
     ${fex.length + fses.length + fcir.length ? `<h2>Favoritos</h2>
     <div class="card2 ilist">${fses.map(s => item(`data-s="${s.id}"`, ICON.star, s.name, `Sesión · ${fmtMin(totalSecs(buildSteps(s)))}`)).join('')}${fcir.map(c => item(`data-c="${c.id}"`, ICON.star, c.name, `Circuito · ${fmtMin(totalSecs(buildSteps(circuitSession(c))))}`)).join('')}${fex.map(id => item(`data-fx="${id}"`, ICON.star, EX[id].name, 'Ejercicio · historial y práctica')).join('')}</div>` : ''}
     <h2>Todo lo demás</h2>
@@ -180,6 +181,7 @@ function renderPicker(app) {
       <label class="lrow gympick"><span class="ic">${ICON.moon}</span><span class="tx"><strong>Modo gimnasio</strong><span>Pantalla oscura y siempre encendida, con botones grandes</span></span><input type="checkbox" role="switch" id="gympref" ${gymPref() ? 'checked' : ''}></label>
     </div>
   </section>`;
+  mountCanvases(app);
   app.querySelector('[data-today]')?.addEventListener('click', () => startWorkout(ts.session, ts.mod));
   bindTimePick(app, () => { const y = scrollY; renderPicker(app); scrollTo(0, y); });
   app.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => navigate('ejercicio=' + b.dataset.fx));
@@ -190,18 +192,24 @@ function renderPicker(app) {
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startWorkout(circuitSession(CIRCUITS.find(c => c.id === b.dataset.c))));
 }
 
+let finView = null;
 function renderSummary(app, fresh = false) {
+  finView?.destroy();
   const work = W.steps.filter(s => s.kind === 'work');
   const done = W.doneSets ?? work.filter(s => !s.mini).length;
   const vol = W.log.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
   const prs = W.prs || [], hist = store.get().history, entry = hist.find(x => x.date === W.entryDate && x.id === W.session.id);
   const canCmp = entry && (c => c.eq.length + c.some.length)(candidates(hist, entry));
-  app.innerHTML = `<section class="hero"><div class="wrap hgrid one">
-    <div class="sumbox"><span class="ctype">Sesión completada</span><h1>${esc(W.session.name)}</h1>
-    <div class="kpis"><div><b>${fmtTime(W.elapsed)}</b><span>tiempo total</span></div>
-    <div><b>${done}</b><span>series hechas</span></div>
-    <div><b>${new Set(W.log.map(s => s.ex)).size}</b><span>${new Set(W.log.map(s => s.ex)).size === 1 ? 'ejercicio' : 'ejercicios'}</span></div>
-    ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>volumen levantado</span></div>` : ''}</div>
+  // La figura es el ejercicio al que más series le diste, con el número de series detrás
+  const veces = {}; for (const s of W.log) if (!s.mini) veces[s.ex] = (veces[s.ex] || 0) + (EX[s.ex]?.type === 'fuerza' ? 10 : 1);
+  const top = Object.keys(veces).sort((a, b) => veces[b] - veces[a])[0] || mainOf(W.session)[0], nEx = new Set(W.log.map(s => s.ex)).size;
+  app.innerHTML = `<section class="fin"><div class="wrap">
+    <div class="foco"><div class="fo-fig"><div class="vi-num"><b id="fnum" style="--n:${String(done).length}">${done}</b></div><canvas id="fincv" aria-hidden="true"></canvas></div>
+      <div class="vi-txt"><h1>${esc(W.session.name)}</h1><p class="fo-sub">${done === 1 ? 'Una serie hecha' : `${done} series hechas`}. ¡Buen trabajo!</p></div></div>
+    <div class="sumbox">
+    <div class="kpis"><div><b>${fmtTime(W.elapsed)}</b><span>de entreno</span></div>
+    <div><b>${nEx}</b><span>${nEx === 1 ? 'ejercicio' : 'ejercicios'}</span></div>
+    ${vol ? `<div><b>${Math.round(vol).toLocaleString('es-ES')} kg</b><span>levantados</span></div>` : ''}</div>
     ${prs.length ? `<div class="prs"><strong>${prs.length === 1 ? 'Nuevo récord' : prs.length + ' récords nuevos'}</strong>${prs.map(p => `<span>${esc(EX[p.id].name)}: ${p.value.toLocaleString("es-ES")} ${p.metric.unit}${p.metric.key === "rm" ? " (1RM est.)" : ""}, antes ${p.prev.toLocaleString("es-ES")}</span>`).join('')}</div>` : ''}
     ${W.goals?.length ? `<div class="prs"><strong>¡Meta conseguida!</strong>${W.goals.map(t => `<span>${esc(EX[t.ex].name)}: ${esc(goalText(t))}</span>`).join('')}</div>` : ''}
     ${celebrateHTML(W.ach)}
@@ -211,13 +219,14 @@ function renderSummary(app, fresh = false) {
       <div class="rpebtns" role="group" aria-label="Esfuerzo de la sesión">${RPE.map(r => `<button class="${W.rpe === r.v ? 'on' : ''}" data-rpe="${r.v}" aria-pressed="${W.rpe === r.v}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')}</div>
       ${W.rpe ? `<span role="status">${W.rpe === 1 ? 'Anotado. Si sigues encontrándolas fáciles, el plan subirá el volumen.' : W.rpe === 3 ? 'Anotado. Si se repite, el plan bajará el volumen para que recuperes.' : 'Anotado. Vas en el punto justo.'}</span>` : ''}</div>` : ''}
     ${entry ? diaryHTML(entry) : ''}
-    <div class="actions">${W.log.length ? `<button class="btn light" type="button" id="simg">${ICON.image}Imagen para compartir</button>` : ''}${canCmp ? '<button class="btn ghost" type="button" id="scmp">Comparar con otro día</button>' : ''}<button class="btn ghost" id="again">Repetir</button><button class="btn ghost" id="prog">Ver mi progreso</button><button class="btn ghost" id="home">Volver al inicio</button></div></div>
+    <div class="actions"><button class="btn primary" id="home">Volver al inicio</button>${W.log.length ? `<button class="btn" type="button" id="simg">Imagen para compartir</button>` : ''}${canCmp ? '<button class="btn" type="button" id="scmp">Comparar con otro día</button>' : ''}<button class="btn" id="prog">Ver mi progreso</button><button class="btn" id="again">Repetir</button></div></div>
   </div></section>`;
+  finView = new AnimationView($('#fincv', app), EX[top], { autoplay: true, live: true, touch: true, crop: true });
   // Recién terminado: las cifras suben una detrás de otra
   if (fresh) {
-    const k = $$('.hero .kpis > div', app), to = [W.elapsed, done, new Set(W.log.map(s => s.ex)).size, Math.round(vol)];
-    k.forEach((x, i) => { rise(x, i * 220); count($('b', x), 0, to[i], 650, i === 0 ? fmtTime : i === 3 ? v => `${Math.round(v).toLocaleString('es-ES')} kg` : v => String(Math.round(v)), i * 220); });
-    [...$('.sumbox', app).children].filter(x => !x.matches('.ctype,h1,.kpis')).forEach((x, i) => rise(x, k.length * 220 + Math.min(i, 4) * 90));
+    const k = $$('.fin .kpis > div', app), to = [W.elapsed, nEx, Math.round(vol)];
+    k.forEach((x, i) => { rise(x, i * 220); count($('b', x), 0, to[i], 650, i === 0 ? fmtTime : i === 2 ? v => `${Math.round(v).toLocaleString('es-ES')} kg` : v => String(Math.round(v)), i * 220); });
+    [...$('.sumbox', app).children].filter(x => !x.matches('.kpis')).forEach((x, i) => rise(x, k.length * 220 + Math.min(i, 4) * 90));
     if (W.xp) playLevel($('.lvgain .lvring', app), W.xp[0], W.xp[1], k.length * 220 + 500);
   }
   $('#simg', app)?.addEventListener('click', () => openCard(cardOfEntry(store.get().history.find(x => x.date === W.entryDate && x.id === W.session.id) || { date: W.entryDate || iso(today()), name: W.session.name, secs: W.elapsed, sets: done, log: W.log }, prs)));
@@ -595,5 +604,5 @@ function renderLive(app) {
   gymLook(gymPref());
   show();
   if (W.announce) { W.announce = false; announce(); }
-  return () => { clearInterval(timer); plan?.destroy(); plan = null; gymLook(false); document.documentElement.classList.remove('inlive'); if (W && !W.done) W.running = false; };
+  return () => { clearInterval(timer); plan?.destroy(); plan = null; finView?.destroy(); finView = null; gymLook(false); document.documentElement.classList.remove('inlive'); if (W && !W.done) W.running = false; };
 }

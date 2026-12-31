@@ -87,6 +87,13 @@ export const groupName = n => n === 2 ? 'Biserie' : n === 3 ? 'Triserie' : n > 3
 export const stepSecs = s => s.kind === 'rest' || s.mode === 'time' ? s.secs : s.reps * secPerRep(EX[s.ex]);
 export const totalSecs = steps => steps.reduce((t, s) => t + stepSecs(s), 0);
 
+// Los ejercicios de la parte principal, sin el calentamiento: para enseñar de qué va la sesión
+export function mainOf(session) {
+  const main = session.blocks?.filter(b => !b.warm) || [];
+  const ids = exercisesOf(main.some(b => b.items?.some(i => EX[i.ex]?.type === 'fuerza')) ? { ...session, blocks: main } : session);
+  return [...ids.filter(id => EX[id].type === 'fuerza'), ...ids.filter(id => EX[id].type !== 'fuerza' && EX[id].type !== 'movilidad'), ...ids.filter(id => EX[id].type === 'movilidad')];
+}
+
 export function exercisesOf(session) {
   session = applyPain(applySwaps(session));
   const ids = [];

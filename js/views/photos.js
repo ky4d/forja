@@ -64,8 +64,8 @@ function draw(app) {
   const vi = v ? list.indexOf(v) : -1;
 
   app.innerHTML = `<section class="wrap pad photopage">
-    <div class="sechead"><h1>Fotos de progreso</h1><a href="#perfil=medidas">Mis medidas ›</a></div>
-    <p class="lead">El espejo engaña y la báscula no lo cuenta todo: una foto cada 2 a 4 semanas enseña los cambios que no ves día a día. <b>Las fotos se quedan solo en este móvil</b>; no se suben a ningún sitio.</p>
+    <header class="phead2"><h1>Fotos de progreso</h1></header>
+    <p class="lead">El espejo engaña y la báscula no lo cuenta todo: una foto cada 2 a 4 semanas enseña los cambios que no ves día a día. <b>Las fotos se quedan solo en este móvil</b>; no se suben a ningún sitio. <a href="#perfil=medidas">Mis medidas</a></p>
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
 
     <div class="panel phadd">

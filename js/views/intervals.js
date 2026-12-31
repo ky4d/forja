@@ -49,7 +49,7 @@ export function render(app) {
         return `<article class="card2 fmcard"><span class="fmk iv">${esc(x.custom ? 'Tuyo' : x.level)} · ${Math.round(totalGuess(y, kind) / 60)} min${x.work.some(w => w.m) ? ' aprox.' : ''}</span><h2>${esc(label(x.work))}</h2><p class="ivname"><b>${esc(x.name)}.</b> ${esc(x.desc || '')}</p>
           ${bars(y, kind)}<p class="muted small">Recuperación: ${recovery(x.work)}${y.warm ? ` · ${y.warm} min para calentar` : ''}${y.cool ? ` · ${y.cool} min al final` : ''}</p>
           ${n ? `<p class="fmbest">${ICON.trend}<span>${b ? `Tu mejor media: <b>${lapText(avgLap(b.cardio.int))}</b> · ` : ''}${n} ${n === 1 ? 'vez' : 'veces'}</span></p>` : ''}
-          <div class="actions"><button class="btn primary" type="button" data-start="${esc(x.id)}">${ICON.play}Empezar</button>${x.custom ? `<button class="btn" type="button" data-del="${esc(x.id)}">Borrar</button>` : ''}</div></article>`; }).join('')}
+          <div class="actions"><button class="btn primary" type="button" data-start="${esc(x.id)}">Empezar</button>${x.custom ? `<button class="btn" type="button" data-del="${esc(x.id)}">Borrar</button>` : ''}</div></article>`; }).join('')}
         <button class="newcard" type="button" id="ivnew"><strong>Crear los tuyos</strong><span>Cuántos, de cuánto y con qué recuperación.</span></button></div>
       <p class="muted small">Deja la pantalla encendida: con el iPhone bloqueado no suenan los avisos. Si tienes algún problema de corazón o llevas mucho sin moverte, consulta antes con un médico.</p></section>`;
     msg = '';
@@ -88,21 +88,18 @@ export function render(app) {
   function live() {
     const segs = segments(R.x), nWork = R.x.work.length, sgOf = i => i < 0 ? { k: 'prep', s: PREP } : segs[i], ex = EX[CARDIO_EX[R.kind]];
     const total = segs.reduce((t, s) => t + guess(s, R.kind), 0), last = attempts(R.kind, keyOf(R.x.work))[0];
-    app.innerHTML = `<section class="play live2 fmlive ivlive"><div class="wrap">
-      <div class="ptop"><button class="pround" id="ivq" type="button" aria-label="Salir sin terminar (queda en pausa)">${ICON.down}</button>
-        <div class="ptitle"><span class="ctype">${esc(KINDS[R.kind].name)} · intervalos</span><strong>${esc(label(R.x.work))}</strong></div>
-        <span class="clock" id="ivtot" title="Tiempo total"></span><button class="btn small pendbtn" id="ivend" type="button">Terminar</button></div>
+    app.innerHTML = `<section class="vivo fmlive ivlive"><div class="wrap"><div class="foco vi-foco">
+      <div class="vi-top"><button class="fi-b" id="ivq" type="button" aria-label="Salir sin terminar (queda en pausa)">${ICON.down}</button>
+        <span class="vi-set" id="ivset"></span><span class="vi-clock" id="ivtot" title="Tiempo total"></span></div>
       <div id="ivb"></div>
-      <div class="pgrid"><div class="stage big" id="ivstage"><canvas id="ivcv"></canvas></div>
-      <div class="pside"><div class="pcard"><div class="pmain"><p class="pset" id="ivset"></p><h1 id="ivname"></h1><p class="muted fmnext" id="ivnext"></p></div>
-        <div class="pring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rv" id="ivring" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="count" id="ivcount"></div></div></div>
-        <p class="hint" id="ivtip"></p><ol class="ivlaps" id="ivlaps" aria-label="Tramos hechos"></ol>
-        ${last ? `<p class="muted small">La última vez: ${esc(intText(last.cardio.int))}.</p>` : ''}
-        <div class="pdock"><button class="btn primary wide" id="ivgo" type="button"></button>
-          <div class="ctrls"><button class="pround big" id="ivprev" type="button" aria-label="Repetir este tramo o volver al anterior">${ICON.prev}</button><button class="pplay" id="ivplay" type="button"></button><button class="pround big" id="ivskip" type="button" aria-label="Pasar al siguiente tramo">${ICON.next}</button></div></div>
-      </div></div></div></section>`;
+      <div class="fo-fig" id="ivstage"><div class="vi-num" id="ivcount"></div><canvas id="ivcv"></canvas></div>
+      <div class="vi-txt"><h1 id="ivname"></h1><p class="fo-sub" id="ivnext"></p></div></div>
+      <div class="vi-mas"><p class="vi-hint" id="ivtip"></p><ol class="ivlaps" id="ivlaps" aria-label="Tramos hechos"></ol>
+        ${last ? `<p class="vi-hint">La última vez: ${esc(intText(last.cardio.int))}.</p>` : ''}</div>
+      </div><div class="pdock vi-dock"><button class="btn primary wide" id="ivgo" type="button"></button>
+        <div class="vi-row"><button id="ivplay" type="button"></button><button id="ivprev" type="button" aria-label="Repetir este tramo o volver al anterior">Atrás</button><button id="ivskip" type="button" aria-label="Pasar al siguiente tramo">Saltar</button><button id="ivend" type="button">Terminar</button></div></div></section>`;
     const $i = id => $('#' + id, app);
-    if (ex) view = new AnimationView($i('ivcv'), ex, { autoplay: true, live: true, touch: true }); else $i('ivstage').hidden = true;
+    if (ex) view = new AnimationView($i('ivcv'), ex, { autoplay: true, live: true, touch: true }); else $i('ivcv').remove();
     let drawn = null, tic = '';
     // Pasa al tramo siguiente; left: segundos de más que ya son del siguiente
     const advance = (left = 0, quiet = false) => {
@@ -123,20 +120,20 @@ export function render(app) {
       $i('ivstage').classList.toggle('resting', !work);
       app.querySelector('.ivlive').dataset.k = s.k;
       $i('ivtot').textContent = fmtTime(Math.floor(R.moved + (s.k === 'prep' ? 0 : e)));
-      $i('ivcount').innerHTML = `<b class="t">${fmtTime(left ?? Math.floor(e))}</b><span>${left != null ? (s.k === 'prep' ? 'empieza en' : 'quedan') : metersText(s.m)}</span>`;
-      $i('ivring').style.strokeDasharray = `${left != null ? Math.max(0, Math.min(1, left / s.s)) * 100 : 100} 100`;
+      const num = left != null && left < 60 ? String(Math.ceil(left)) : fmtTime(left ?? Math.floor(e)), big = `<b style="--n:${num.length}">${num}</b>`;
+      if ($i('ivcount').innerHTML !== big) $i('ivcount').innerHTML = big;
       if (drawn !== R.i) {
         drawn = R.i; const nx = segs[R.i + 1], w = work || s.k === 'rest';
         $i('ivb').innerHTML = bars(R.x, R.kind, R.i);
         $i('ivset').textContent = s.k === 'prep' ? 'Empezamos' : w ? `${work ? 'Tramo' : 'Recuperación'} ${s.n + 1} de ${work ? nWork : nWork - 1}` : NAME[s.k];
         $i('ivname').textContent = work ? `${NAME.work} · ${workText(s)}` : s.k === 'rest' ? `${NAME.rest} · ${secsText(s.s)}` : NAME[s.k];
-        $i('ivnext').textContent = nx ? `Después: ${nx.k === 'work' ? `fuerte ${workText(nx)}` : nx.k === 'rest' ? `suave ${secsText(nx.s)}` : NAME[nx.k].toLowerCase()}` : 'Último tramo';
+        $i('ivnext').textContent = nx ? `Después, ${nx.k === 'work' ? `fuerte ${workText(nx)}` : nx.k === 'rest' ? `suave ${secsText(nx.s)}` : NAME[nx.k].toLowerCase()}` : 'Último tramo';
         $i('ivtip').textContent = TIP[s.k] || '';
-        $i('ivgo').innerHTML = work && s.m ? `${ICON.check}He hecho los ${metersText(s.m)}` : s.k === 'rest' ? `${ICON.plus}15 s más de recuperación` : ''; $i('ivgo').hidden = !(work && s.m || s.k === 'rest');
+        $i('ivgo').innerHTML = work && s.m ? `He hecho los ${metersText(s.m)}` : s.k === 'rest' ? '15 s más' : ''; $i('ivgo').hidden = !(work && s.m || s.k === 'rest'); $i('ivgo').className = `btn wide ${work ? 'primary' : 'light'}`;
         $i('ivlaps').innerHTML = R.laps.map((l, k) => l != null && R.x.work[k].m ? `<li><span>${k + 1}</span><b>${lapText(l)}</b></li>` : '').join('');
         $i('ivprev').disabled = R.i < 0; tic = '';
       }
-      $i('ivplay').innerHTML = playing ? `${ICON.pause}<span>Pausa</span>` : `${ICON.play}<span>Seguir</span>`; $i('ivplay').classList.toggle('paused', !playing);
+      $i('ivplay').textContent = playing ? 'Pausa' : 'Seguir';
       const lc = left == null ? 0 : Math.ceil(left); if (playing && lc <= 3 && lc > 0 && tic !== R.i + '|' + lc) { tic = R.i + '|' + lc; beep(740, .1); }
     };
     const stop = () => { R.acc = el(); R.t0 = null; persist(); };

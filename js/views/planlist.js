@@ -37,12 +37,10 @@ export function planIntro(app, { session, steps, kgOf, onStart, onCancel }) {
   const items = overview(steps, 0, [], false), nEx = new Set(items.map(x => x.ex)).size, nSets = items.reduce((t, x) => t + x.of, 0);
   const kit = [...new Set(items.flatMap(x => EX[x.ex].equip))].filter(q => q !== 'corporal').map(q => EQUIP[q]);
   app.innerHTML = `<section class="wrap pad plpage icx"><button class="link exback" type="button" id="plback">‹ Volver</button>
-    <header class="phead2"><span class="ctype">Tu entreno</span><h1>${esc(session.name)}</h1></header>
-    <div class="plkpis"><div><b>${nEx}</b><span>ejercicios</span></div><div><b>${nSets}</b><span>${items.every(x => x.round) ? 'intervalos' : 'series'}</span></div><div><b>${fmtMin(totalSecs(steps))}</b><span>más o menos</span></div></div>
+    <header class="phead2"><span class="ctype">${fmtMin(totalSecs(steps))}, ${nEx} ${nEx === 1 ? 'ejercicio' : 'ejercicios'} y ${nSets} ${items.every(x => x.round) ? 'intervalos' : 'series'}</span><h1>${esc(session.name)}</h1></header>
     ${kit.length ? `<p class="muted plkit"><b>Necesitas:</b> ${esc(kit.join(', ').toLowerCase())}.</p>` : ''}
-    <p class="muted small">Toca un ejercicio para ver cómo se hace. Durante el entreno puedes volver a esta lista cuando quieras.</p>
     ${listHTML(items, kgOf)}
-    <div class="pldock"><button class="btn primary wide" type="button" id="plgo">${ICON.play}Empezar el entreno</button></div></section>`;
+    <div class="pldock"><button class="btn primary wide" type="button" id="plgo">Empezar</button></div></section>`;
   const views = mountCanvases(app); bind(app);
   $('#plgo', app).onclick = onStart; $('#plback', app).onclick = onCancel;
   return () => views.forEach(v => v.destroy());

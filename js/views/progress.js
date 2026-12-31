@@ -24,9 +24,9 @@ const table = (head, rows) => `<details class="tview"><summary>Ver como tabla</s
   <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
 
 const METRICS = {
-  mins: { name: 'Minutos', unit: 'min', of: w => w.mins },
-  sessions: { name: 'Sesiones', unit: 'sesiones', of: w => w.sessions },
-  sets: { name: 'Series', unit: 'series', of: w => w.sets },
+  mins: { name: 'Minutos', uno: 'minuto', muchos: 'minutos', of: w => w.mins },
+  sessions: { name: 'Sesiones', uno: 'sesión', muchos: 'sesiones', of: w => w.sessions },
+  sets: { name: 'Series', uno: 'serie', muchos: 'series', of: w => w.sets },
 };
 
 export function render(app, arg) {
@@ -71,20 +71,20 @@ function draw(app) {
   const lastBw = [...data.bodyWeight].sort((a, b) => a.date < b.date ? -1 : 1).at(-1);
 
   app.innerHTML = `<section class="wrap pad">
-    <header class="phead2"><span class="ctype">Tu evolución</span><h1>Progreso</h1></header>
+    <header class="phead2"><h1>Progreso</h1></header>
     ${demo ? `<div class="toast demo"><span>Datos de ejemplo, inventados para que veas cómo queda. No se guardan.</span><button class="btn small" id="real">Ver mis datos</button></div>` : ''}
     ${msg ? `<div class="toast" role="status"><span>${esc(msg)}</span></div>` : ''}
-    <div class="stats stats2">
-      <div><i class="si s1">${ICON.dumbbell}</i><b>${t.sessions}</b><span>sesiones</span></div>
-      <div><i class="si s2">${ICON.clock}</i><b>${nf(t.secs / 3600)} h</b><span>entrenando</span></div>
-      <div><i class="si s3">${ICON.layers}</i><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados en total</span></div>
-      <div><i class="si s4">${ICON.bolt}</i><b>${sk.cur}</b><span>semanas seguidas · mejor racha ${sk.best}</span></div>
-    </div>
-    <div class="sechead"><h2>${wk.at(-1).sessions ? `Esta semana: ${thisW} ${M.unit}` : `Esta semana aún no has entrenado`}${delta != null && wk.at(-1).sessions ? `<small class="${delta >= 0 ? 'up' : 'down'}"> ${delta >= 0 ? '+' : ''}${delta} % frente a tu media</small>` : ''}</h2>
-      <div class="seg" role="group" aria-label="Métrica">${Object.entries(METRICS).map(([k, v]) => `<button data-metric="${k}" class="${k === metric ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
-    <p class="muted small">${M.name} por semana, últimas 12 semanas. La barra de la derecha es la semana actual.</p>
-    <div id="cweek"></div>
+    <div class="prnum"><b class="l${String(thisW).length}">${thisW}</b><strong>${thisW === 1 ? M.uno : M.muchos} esta semana</strong><span>${!wk.at(-1).sessions ? 'Aún no has entrenado' : delta == null ? 'Tu primera semana' : delta === 0 ? 'Igual que tu media' : `Un ${Math.abs(delta)} % ${delta > 0 ? 'más' : 'menos'} que tu media`}</span></div>
+    <div class="seg txt" role="group" aria-label="Métrica">${Object.entries(METRICS).map(([k, v]) => `<button type="button" data-metric="${k}" class="${k === metric ? 'on' : ''}" aria-pressed="${k === metric}">${v.name}</button>`).join('')}</div>
+    <div id="cweek" aria-label="${M.name} por semana, últimas 12 semanas"></div>
     ${table(['Semana del', M.name], wk.map(w => [dshort(w.start), M.of(w)]))}
+    <h2>En total</h2>
+    <div class="stats stats2">
+      <div><b>${t.sessions}</b><span>sesiones</span></div>
+      <div><b>${nf(t.secs / 3600)} h</b><span>entrenando</span></div>
+      <div><b>${t.volume >= 1000 ? nf(t.volume / 1000) + ' t' : t.volume + ' kg'}</b><span>levantados</span></div>
+      <div><b>${sk.cur}</b><span>${sk.cur === 1 ? 'semana seguida' : 'semanas seguidas'}, la mejor racha ${sk.best}</span></div>
+    </div>
 
     <div class="folds">
       ${plats.length ? fold('estanc', { icon: ICON.gauge, title: 'Estancamientos', sub: `${plats.length} ${plats.length === 1 ? 'ejercicio' : 'ejercicios'}: ${esc(EX[plats[0].id].name)}${plats.length > 1 ? '…' : ''}`, body: `

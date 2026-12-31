@@ -161,10 +161,3 @@ export class AnimationView {
   redraw3d() { this.draw(); }
   destroy() { deja(this); views.delete(this); io.unobserve(this.c); ro.unobserve(this.c); }
 }
-
-// Paleta para dibujar sobre la franja roja
-export const ON_RED = {
-  fig: '#ffffff', far: 'rgba(255,255,255,.42)', hl: '#16181d', hlFar: 'rgba(22,24,29,.4)',
-  plate: '#16181d', hub: '#ffffff', floor: 'rgba(255,255,255,.45)', prop: 'rgba(255,255,255,.35)',
-  mat: 'rgba(0,0,0,.16)', shadow: 'rgba(0,0,0,.14)',
-};

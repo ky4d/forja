@@ -4,7 +4,7 @@ import { EX } from '../data/exercises.js';
 import { SESS } from '../data/routines.js';
 import { AnimationView } from '../anim/view.js';
 import { quiere3D, clave3D } from '../tresd/mapa.js';
-import { buildSteps, totalSecs, exercisesOf, plannedFor } from '../logic/workout.js';
+import { buildSteps, totalSecs, exercisesOf, mainOf, plannedFor } from '../logic/workout.js';
 import { store } from '../logic/store.js';
 import { goalInfo, planStart } from '../logic/planner.js';
 import { startWorkout, activeWorkout } from './player.js';
@@ -36,8 +36,7 @@ export function render(app) {
   const ts = p.session ? todaySession(p) : null; // recortada si hoy tienes menos tiempo
   const s = ts ? ts.session : SESS['movilidad'], mod = ts ? ts.mod : p.mod;
   const steps = buildSteps(s, mod);
-  const princ = s.blocks?.filter(b => !b.warm) || []; // la figura enseña la parte principal, no el calentamiento
-  const ids = exercisesOf(princ.some(b => b.items.some(i => EX[i.ex]?.type === 'fuerza')) ? { ...s, blocks: princ } : s).filter(id => EX[id].type !== 'movilidad' || !p.session);
+  const ids = mainOf(s).filter(id => EX[id].type !== 'movilidad' || !p.session);
   const live = activeWorkout();
 
   const mon = mondayOf(d0);

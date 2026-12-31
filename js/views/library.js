@@ -13,7 +13,7 @@ const f = { type: 'todos', muscle: '', equip: '', q: '' };
 
 export function render(app) {
   app.innerHTML = `<section class="wrap pad">
-    <header class="phead2"><span class="ctype">${EXERCISES.length} ejercicios animados</span><h1>Ejercicios</h1></header>
+    <header class="phead2"><span class="ctype">${EXERCISES.length} movimientos, con su figura y su técnica</span><h1>Ejercicios</h1></header>
     <label class="searchbar">${ICON.search}<input id="fq" type="search" placeholder="Buscar: sentadilla, plancha, comba…" autocomplete="off" aria-label="Buscar ejercicio"></label>
     <div class="typetiles scroll" role="group" aria-label="Tipo">
       ${[{ id: 'todos', name: 'Todos' }, { id: 'fav', name: 'Favoritos' }, ...TYPES].map(t => `<button type="button" data-type="${t.id}" class="${f.type === t.id ? 'on' : ''}" ${t.desc ? `title="${esc(t.desc)}"` : ''}><span class="ic">${TICON[t.id] || ICON.grid}</span><strong>${esc(t.name)}</strong><span>${t.id === 'todos' ? EXERCISES.length : t.id === 'fav' ? favs('ex').length : EXERCISES.filter(e => e.type === t.id).length}</span></button>`).join('')}

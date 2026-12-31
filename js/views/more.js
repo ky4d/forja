@@ -9,7 +9,7 @@ export const MORE = ['resumen', 'logros', 'metas', 'series', 'tests', 'comparar'
 export function render(app) {
   const L = evaluate().level, n = unseenCount(), y = today().getFullYear();
   app.innerHTML = `<section class="wrap pad morepage">
-    <header class="phead2"><span class="ctype">Progreso</span><h1>Más</h1></header>
+    <header class="phead2"><h1>Más</h1></header>
     <div class="folds">
       ${linkRow('resumen', { icon: ICON.cal, title: 'Resumen del mes', sub: 'Días, kilos, récords y cambios del cuerpo' })}
       ${linkRow('logros', { icon: ICON.star, title: 'Logros', sub: `Nivel ${L.n} · ${esc(L.title)}${n ? ` · ${n} ${n === 1 ? 'nuevo' : 'nuevos'}` : ''}`, cls: n ? 'newdot' : '' })}

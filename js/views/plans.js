@@ -35,7 +35,7 @@ export function renderWeekly(app) {
   const mins = p.days.reduce((t, sid) => t + (sid ? totalSecs(buildSteps(SESS[sid])) : 0), 0);
   app.innerHTML = `<section class="wrap pad">
     ${planHead('semanal', 'Plan semanal')}
-    <p class="lead">Qué sesión toca cada día de la semana. El plan activo decide lo que ves en Inicio.</p>
+    <p class="lead">Qué toca cada día. El plan activo decide lo que ves en Hoy.</p>
     ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, decide lo que toca cada día. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${WEEKLY.map(w => `<button role="tab" data-w="${w.id}" class="${w.id === selWeek ? 'on' : ''}">${esc(w.name)}${w.id === st.weekly ? ' · activo' : ''}</button>`).join('')}</div>
     <div class="phead">
@@ -67,7 +67,7 @@ export function renderMonthly(app) {
 
   app.innerHTML = `<section class="wrap pad">
     ${planHead('mensual', 'Programa mensual')}
-    <p class="lead">Cuatro semanas sobre un plan semanal con progresión: el volumen sube y la última semana se ajusta para recuperar.</p>
+    <p class="lead">Cuatro semanas que van subiendo; la última es más suave, para recuperar.</p>
     ${st.goal ? '<p class="gnote">Tienes un plan de objetivo activo: mientras dure, tiene prioridad sobre los programas mensuales. <a href="#objetivo">Ver mi objetivo</a></p>' : ''}
     <div class="chips scroll" role="tablist">${MONTHLY.map(x => `<button role="tab" data-m="${x.id}" class="${x.id === selMonth ? 'on' : ''}">${esc(x.name)}${x.id === st.monthly ? ' · activo' : ''}</button>`).join('')}</div>
     <div class="phead">

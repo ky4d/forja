@@ -6,7 +6,7 @@ import { exerciseSeries, metricOf, isWeighted, e1rm, records } from '../logic/st
 import { suggestKg, stepOf } from '../logic/adapt.js';
 import { exerciseSession } from '../logic/workout.js';
 import { startWorkout } from './player.js';
-import { openExercise, muscleList, typeName } from './ui.js';
+import { openExercise, muscleList } from './ui.js';
 import { favButton, bindFavs } from './fav.js';
 import { lineChart } from './charts.js';
 import { noteWidget } from './note.js';
@@ -50,9 +50,9 @@ export function render(app, id) {
 
   app.innerHTML = `<section class="wrap pad exhist">
     ${back ? '<button class="link exback" type="button" id="exback">‹ Volver</button>' : ''}
-    <header class="exhero card2"><canvas id="excv" aria-hidden="true"></canvas>
-      <div><span class="ctype">${esc(typeName(ex.type))}</span><h1>${esc(ex.name)}</h1><p class="muted">${esc(muscleList(ex.primary))}</p>
-        <div class="actions"><button class="btn primary" type="button" id="extrain">${ICON.play}Practicar</button><button class="btn" type="button" id="extech">Ver técnica</button></div></div>${favButton('ex', id, ex.name)}</header>
+    <header class="foco exfoco"><div class="fo-fig"><canvas id="excv" aria-hidden="true"></canvas></div>
+      <div class="fo-txt"><h1>${esc(ex.name)}</h1><p class="fo-sub">${esc(muscleList(ex.primary))}</p>
+        <div class="fo-act"><button class="btn primary" type="button" id="extrain">Practicar</button><button class="btn" type="button" id="extech">Ver técnica</button></div></div>${favButton('ex', id, ex.name)}</header>
     ${days.length ? `
     <div class="stats stats2">
       <div><i class="si s1">${ICON.target}</i><b>${bestDay ? `${nf(bestDay.y)} ${m.unit}` : '—'}</b><span>${w ? `mejor ${gl('1rm', '1RM')} estimado` : 'mejor marca'}</span></div>
@@ -73,7 +73,7 @@ export function render(app, id) {
     <div class="notebox" id="exnote"></div>
   </section>`;
 
-  new AnimationView($('#excv', app), ex, { live: true, touch: true, tempo: store.get().tempo });
+  new AnimationView($('#excv', app), ex, { live: true, touch: true, crop: true, tempo: store.get().tempo });
   $('#exback', app)?.addEventListener('click', () => history.back());
   $('#extrain', app).onclick = () => startWorkout(exerciseSession(ex));
   $('#extech', app).onclick = () => openExercise(ex);

@@ -1,7 +1,7 @@
 // Pantalla de bienvenida al abrir la app: logo, una figura entrenando y lo que toca hoy.
 // Se ve una vez por apertura (al recargar dentro de la misma sesión no vuelve a salir).
 import { EX } from './data/exercises.js';
-import { AnimationView, ON_RED } from './anim/view.js';
+import { AnimationView } from './anim/view.js';
 import { plannedFor } from './logic/workout.js';
 import { store } from './logic/store.js';
 import { today } from './util.js';
@@ -33,7 +33,7 @@ export function splash(mirada) {
 
   el.querySelector('#sphi').textContent = greeting();
   el.querySelector('#spline').textContent = todayLine();
-  const view = new AnimationView(el.querySelector('#spcanvas'), EX['sentadilla-barra'], { palette: ON_RED, at: .1, live: true, tone: 'blanco', first: true });
+  const view = new AnimationView(el.querySelector('#spcanvas'), EX['sentadilla-barra'], { at: .1, live: true, first: true, crop: true });
 
   let done = false;
   const close = () => {

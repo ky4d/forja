@@ -14,11 +14,10 @@ const WD = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'd
 const dur = s => s >= 5400 ? `${n0(s / 3600)} h` : fmtMin(s);
 const n0 = n => Math.round(n).toLocaleString('es-ES'), n1 = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
 const pl = (n, a, b) => n === 1 ? a : b;
-const PAL = { fig: '#ffffff', far: 'rgba(255,255,255,.4)', hl: '#ffd2a8', hlFar: 'rgba(255,210,168,.5)', plate: '#ffffff', hub: '#16181d', floor: 'rgba(255,255,255,.3)', prop: 'rgba(255,255,255,.3)', mat: 'rgba(255,255,255,.14)', shadow: 'rgba(0,0,0,.2)' };
 
 function slides(s) {
-  const out = [], add = (cls, top, big, txt, extra = '') => out.push({ cls, html: `<p class="ytop">${top}</p>${big ? `<p class="ybig">${big}</p>` : ''}<div class="ytxt">${txt}</div>${extra}` });
-  add('a', `Forja · ${s.y}`, s.open ? 'Tu año,<br>hasta hoy' : 'Tu año<br>en Forja', `<p>${s.sessions === 1 ? 'Un entreno' : `${n0(s.sessions)} entrenos`}, de principio a fin. Toca para pasar.</p>`);
+  const out = [], add = (cls, top, big, txt, extra = '') => out.push({ cls, html: `${top ? `<p class="ytop">${top}</p>` : ''}${big ? `<p class="ybig">${big}</p>` : ''}<div class="ytxt">${txt}</div>${extra}` });
+  add('a', '', `<b>${s.y}</b> ${s.open ? 'Tu año, hasta hoy' : 'Tu año en Forja'}`, `<p>${s.sessions === 1 ? 'Un entreno' : `${n0(s.sessions)} entrenos`}, de principio a fin. Toca para pasar.</p>`);
   const mx = Math.max(...s.months);
   add('b', 'Has entrenado', `<b>${n0(s.days)}</b> ${pl(s.days, 'día', 'días')}`, `<p>Tu mejor mes fue <strong>${MON[s.topMonth]}</strong>, con ${s.topMonthDays} ${pl(s.topMonthDays, 'día', 'días')}. Lo tuyo son <strong>${WD[s.weekday]}</strong>.</p>`,
     `<div class="ybars" role="img" aria-label="${esc(s.months.map((v, i) => `${MON[i]}: ${v}`).join(', '))}">${s.months.map((v, i) => `<span><em>${v || ''}</em><i class="${i === s.topMonth ? 'top' : ''}" style="height:${mx ? Math.max(v ? 5 : 2, v / mx * 100) : 2}%"></i><small>${MON[i][0].toUpperCase()}</small></span>`).join('')}</div>`);
@@ -31,7 +30,7 @@ function slides(s) {
   if (s.muscles.length > 2) { const m = s.muscles.slice(0, 5), t = m[0].n; add('b', 'Lo que más has trabajado', `<span class="yname">${esc(m[0].name)}</span>`, '', `<ul class="ymus">${m.map(x => `<li><span>${esc(x.name)}</span><i><b style="width:${x.n / t * 100}%"></b></i><em>${n0(x.n)}</em></li>`).join('')}</ul>`); }
   if (s.ach.length) add('c', 'Logros', `<b>${s.ach.length}</b> ${pl(s.ach.length, 'logro', 'logros')}`, `<p>Entre ellos: ${esc(s.ach.slice(-3).reverse().map(x => x.a.name).join(', '))}.</p>`);
   out.push({ cls: 'z', html: `<p class="ytop">Resumen de ${s.y}</p><div class="ysum"><div><b>${n0(s.days)}</b><span>${pl(s.days, 'día', 'días')}</span></div><div><b>${s.volume >= 1000 ? n1(s.volume / 1000) + ' t' : n0(s.volume) + ' kg'}</b><span>levantados</span></div><div><b>${n0(s.records)}</b><span>${pl(s.records, 'récord', 'récords')}</span></div><div><b>${s.streak}</b><span>${pl(s.streak, 'semana', 'semanas')} de racha</span></div></div>
-    <div class="ytxt"><p>${s.open ? 'El año aún no ha terminado: esto se actualiza con cada entreno.' : `Y ahora, a por ${s.y + 1}.`}</p></div><div class="yact"><button class="btn light" type="button" id="yshare">${ICON.share}Crear imagen</button><button class="btn ghostw" type="button" id="yagain">Volver a verlo</button></div>` });
+    <div class="ytxt"><p>${s.open ? 'El año aún no ha terminado: esto se actualiza con cada entreno.' : `Y ahora, a por ${s.y + 1}.`}</p></div><div class="yact"><button class="btn primary" type="button" id="yshare">${ICON.share}Crear imagen</button><button class="btn" type="button" id="yagain">Volver a verlo</button></div>` });
   return out;
 }
 
@@ -53,10 +52,11 @@ export function render(app, arg) {
     view?.destroy(); view = null;
     box.className = 'year y-' + sl[i].cls;
     $('#yslide', app).innerHTML = `<div class="yin">${sl[i].html}</div>`;
+    $$('.ybig b', box).forEach(b => b.style.setProperty('--n', b.textContent.length));
     $$('.yprog i', app).forEach((e, j) => e.classList.toggle('on', j <= i));
     $('#ycount', app).textContent = `${i + 1} de ${sl.length}`;
     $('#yprev', app).disabled = i === 0; $('#ynext', app).disabled = i === sl.length - 1;
-    const c = $('canvas', box); if (c) view = new AnimationView(c, EX[c.dataset.ex], { palette: PAL, live: true, tone: 'blanco' });
+    const c = $('canvas', box); if (c) view = new AnimationView(c, EX[c.dataset.ex], { live: true, crop: true });
     $('#yshare', app)?.addEventListener('click', () => openCard(cardOf(s)));
     $('#yagain', app)?.addEventListener('click', () => go(0));
   };
@@ -74,7 +74,7 @@ export function render(app, arg) {
   return () => { view?.destroy(); removeEventListener('keydown', key); document.documentElement.classList.remove('inlive'); };
 }
 
-const cardOf = s => ({ title: `Mi año ${s.y}`, sub: s.open ? 'Resumen hasta hoy' : 'Resumen del año', ex: s.fav?.id,
+const cardOf = s => ({ title: `Mi año ${s.y}`, sub: s.open ? 'Resumen hasta hoy' : 'Resumen del año', ex: s.fav?.id, num: n0(s.days),
   kpis: [[n0(s.days), pl(s.days, 'día entrenado', 'días entrenados')], [s.volume >= 1000 ? `${n1(s.volume / 1000)} t` : `${n0(s.volume)} kg`, 'levantados'], [n0(s.records), pl(s.records, 'récord', 'récords')]],
   hero: s.streak > 1 ? { label: 'Mejor racha', val: `${s.streak} semanas seguidas entrenando` } : null,
   rows: [{ name: 'Entrenos', val: n0(s.sessions) }, { name: 'Tiempo', val: dur(s.secs) }, ...(s.km ? [{ name: 'Cardio', val: `${n1(s.km)} km` }] : []),
