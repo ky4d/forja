@@ -3,8 +3,10 @@
 const URL_ = 'https://sediyestyyenbjgbffan.supabase.co', CLAVE = 'sb_publishable_vLOK_-WitqMeXjQ93FtI7w_matetGQ0';
 const KEY = 'forja.cuenta';
 
+// Cuentas cerradas hasta que funcione el correo que envía los códigos: entonces, poner true. En local se ven siempre, para probarlas.
+const ABIERTAS = false;
 // Dentro de Claude no se puede salir a internet: allí no hay cuentas
-export const hayCuentas = !/(^|\.)(claude|claudeusercontent|anthropic)\.(ai|com)$/.test(location.hostname) && location.protocol !== 'file:';
+export const hayCuentas = (ABIERTAS || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) && !/(^|\.)(claude|claudeusercontent|anthropic)\.(ai|com)$/.test(location.hostname) && location.protocol !== 'file:';
 
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 let mem; // por si el móvil no deja guardar

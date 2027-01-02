@@ -97,7 +97,7 @@ export function render(app) {
     const e = estadoCuenta(), caducada = e.fallo?.tipo === 'fuera' && e.fase !== 'fuera';
     if (caducada && !otraVez) { otraVez = true; correo ||= e.correo; }
     const y = scrollY;
-    app.innerHTML = `<section class="wrap pad cuenta">${!hayCuentas ? '<h1>Tu cuenta</h1><p class="cu-lead">Aquí no se puede usar la cuenta. Abre Kovat desde su web.</p>'
+    app.innerHTML = `<section class="wrap pad cuenta">${!hayCuentas ? '<h1>Tu cuenta</h1><p class="cu-lead">Las cuentas todavía no están disponibles aquí. Tus entrenos se guardan en este dispositivo.</p>'
       : e.fase === 'fuera' || caducada ? entrada() : e.fase === 'elige' ? eleccion(e) : dentro(e)}</section>`;
     scrollTo(0, y);
     const al = (s, f) => { const b = $(s, app); if (b) b.onclick = f; };

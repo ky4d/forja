@@ -1,7 +1,7 @@
 // Service worker de Kovat: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = 'f293b1ce2b';
+const VERSION = '3577660f73';
 const FILES = {
   "./": "e93577a518 6669",
   "css/foco.css": "3d4eecbe64 51872",
@@ -250,7 +250,7 @@ const FILES = {
   "js/anim/motion.js": "ee4ef3a963 8327",
   "js/anim/skeleton.js": "5de967f7c3 15824",
   "js/anim/view.js": "9c48cf306c 8908",
-  "js/cuenta/api.js": "b3e7826cc2 5441",
+  "js/cuenta/api.js": "3c30d57094 5672",
   "js/cuenta/mezcla.js": "2324313881 3770",
   "js/cuenta/sync.js": "3434b46d2a 7270",
   "js/data/catalog.js": "4227e357ab 1609",
@@ -344,7 +344,7 @@ const FILES = {
   "js/views/casa.js": "d62bdc08b9 4874",
   "js/views/charts.js": "ab878cf6d8 9203",
   "js/views/compare.js": "a29a2ecf44 9524",
-  "js/views/cuenta.js": "e46ae86d19 10934",
+  "js/views/cuenta.js": "df1902c51b 10970",
   "js/views/diary.js": "fe0c7359f2 1775",
   "js/views/exercise.js": "3036352f6f 7657",
   "js/views/fav.js": "bc17bf6f29 1116",

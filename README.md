@@ -98,6 +98,8 @@ El entreno guiado tiene una barra superior compacta (salir sin terminar, tiempo,
 
 ## Cuentas (opcionales)
 
+> Ocultas en la web por ahora: se abren con `ABIERTAS = true` en `js/cuenta/api.js`, cuando esté conectado el correo.
+
 Sin cuenta, todo se queda en el dispositivo. Con cuenta, los datos se guardan también en Supabase (proyecto «Forja», París) y se juntan entre dispositivos.
 
 - `js/cuenta/api.js`: entrar con un código por correo y leer o guardar los datos. La clave que lleva es pública; protegen los datos las reglas de `supabase/migrations`.
