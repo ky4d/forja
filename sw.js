@@ -1,7 +1,7 @@
 // Service worker de Kovat: guarda toda la app en el dispositivo para que funcione
 // sin internet (por ejemplo, en un gimnasio sin cobertura).
 // La lista y la versión las rellena tools/offline.py; no las edites a mano.
-const VERSION = '3577660f73';
+const VERSION = '8827e210eb';
 const FILES = {
   "./": "e93577a518 6669",
   "css/foco.css": "3d4eecbe64 51872",
@@ -294,7 +294,7 @@ const FILES = {
   "js/logic/repeat.js": "96ffd04166 2099",
   "js/logic/rest.js": "ab00030ba3 5374",
   "js/logic/search.js": "fafadfcee4 18028",
-  "js/logic/share.js": "8ebb92ceaf 4292",
+  "js/logic/share.js": "8f7d9b42f8 4291",
   "js/logic/short.js": "0fcc9868ee 6060",
   "js/logic/special.js": "f10f1df10b 1975",
   "js/logic/stats.js": "0e6666f50e 6697",

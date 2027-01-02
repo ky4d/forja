@@ -4,11 +4,11 @@ import { EX } from '../data/exercises.js';
 import { CIRC } from '../data/routines.js';
 import { normalizeSession, normalizeCircuit, saveSession, saveCircuit, newId } from './custom.js';
 
-export const SITE = 'https://ky4d.github.io/forja/';
+export const SITE = 'https://kovat.es/';
 // Base del enlace: la web actual si es la publicada (o local, para probar); si no, la publicada
 export function baseURL() {
   const here = location.origin + location.pathname;
-  return /ky4d\.github\.io|localhost|127\.0\.0\.1/.test(location.host) ? here : SITE;
+  return /^(www\.)?kovat\.es$|^(localhost|127\.0\.0\.1)(:|$)/.test(location.host) ? here : SITE;
 }
 
 const itemOut = it => [it.ex, it.sets, it.reps != null ? it.reps : -it.secs, it.rest, it.pair ? 1 : 0, ...(it.tech ? [it.tech] : [])];
